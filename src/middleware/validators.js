@@ -1,0 +1,258 @@
+const { body, param, query, validationResult } = require('express-validator');
+
+const validate = (req, res, next) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({
+      success: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Validation failed',
+        details: errors.array(),
+      },
+    });
+  }
+  next();
+};
+
+const userValidation = {
+  create: [
+    body('name')
+      .trim()
+      .notEmpty()
+      .withMessage('Name is required')
+      .isLength({ min: 2 })
+      .withMessage('Name must be at least 2 characters'),
+    body('email')
+      .optional()
+      .trim()
+      .isEmail()
+      .withMessage('Please provide a valid email')
+      .normalizeEmail(),
+    body('password')
+      .notEmpty()
+      .withMessage('Password is required')
+      .isLength({ min: 6 })
+      .withMessage('Password must be at least 6 characters'),
+    body('age')
+      .optional()
+      .isInt({ min: 1 })
+      .withMessage('Age must be a positive number'),
+    validate,
+  ],
+
+  login: [
+    body('email')
+      .trim()
+      .notEmpty()
+      .withMessage('Email is required')
+      .isEmail()
+      .withMessage('Please provide a valid email')
+      .normalizeEmail(),
+    body('password').notEmpty().withMessage('Password is required'),
+    validate,
+  ],
+
+  update: [
+    body('name')
+      .optional()
+      .trim()
+      .isLength({ min: 2 })
+      .withMessage('Name must be at least 2 characters'),
+    body('email')
+      .optional()
+      .trim()
+      .isEmail()
+      .withMessage('Please provide a valid email')
+      .normalizeEmail(),
+    body('age')
+      .optional()
+      .isInt({ min: 1 })
+      .withMessage('Age must be a positive number'),
+    validate,
+  ],
+};
+
+const gameValidation = {
+  create: [
+    body('type')
+      .notEmpty()
+      .withMessage('Game type is required')
+      .isIn([
+        'match_card',
+        'odd_one_out',
+        'write_letter',
+        'word_builder',
+        'shadow_match',
+        'color_match',
+        'sort_it',
+      ])
+      .withMessage('Invalid game type'),
+    body('level')
+      .notEmpty()
+      .withMessage('Level is required')
+      .isInt({ min: 1, max: 10 })
+      .withMessage('Level must be between 1 and 10'),
+    body('difficulty')
+      .notEmpty()
+      .withMessage('Difficulty is required')
+      .isIn(['easy', 'medium', 'hard'])
+      .withMessage('Difficulty must be easy, medium, or hard'),
+    body('content')
+      .notEmpty()
+      .withMessage('Content is required')
+      .isObject()
+      .withMessage('Content must be a valid object'),
+    body('correctAnswer')
+      .notEmpty()
+      .withMessage('Correct answer is required')
+      .isObject()
+      .withMessage('Correct answer must be a valid object'),
+    body('points')
+      .optional()
+      .isInt({ min: 1 })
+      .withMessage('Points must be a positive number'),
+    body('timeLimit')
+      .optional()
+      .isInt({ min: 1 })
+      .withMessage('Time limit must be a positive number'),
+    validate,
+  ],
+
+  update: [
+    body('type')
+      .optional()
+      .isIn([
+        'match_card',
+        'odd_one_out',
+        'write_letter',
+        'word_builder',
+        'shadow_match',
+        'color_match',
+        'sort_it',
+      ])
+      .withMessage('Invalid game type'),
+    body('level')
+      .optional()
+      .isInt({ min: 1, max: 10 })
+      .withMessage('Level must be between 1 and 10'),
+    body('difficulty')
+      .optional()
+      .isIn(['easy', 'medium', 'hard'])
+      .withMessage('Difficulty must be easy, medium, or hard'),
+    body('content')
+      .optional()
+      .isObject()
+      .withMessage('Content must be a valid object'),
+    body('correctAnswer')
+      .optional()
+      .isObject()
+      .withMessage('Correct answer must be a valid object'),
+    body('points')
+      .optional()
+      .isInt({ min: 1 })
+      .withMessage('Points must be a positive number'),
+    body('timeLimit')
+      .optional()
+      .isInt({ min: 1 })
+      .withMessage('Time limit must be a positive number'),
+    validate,
+  ],
+
+  query: [
+    query('type')
+      .optional()
+      .isIn([
+        'match_card',
+        'odd_one_out',
+        'write_letter',
+        'word_builder',
+        'shadow_match',
+        'color_match',
+        'sort_it',
+      ])
+      .withMessage('Invalid game type'),
+    query('level')
+      .optional()
+      .isInt({ min: 1, max: 10 })
+      .withMessage('Level must be between 1 and 10'),
+    query('difficulty')
+      .optional()
+      .isIn(['easy', 'medium', 'hard'])
+      .withMessage('Difficulty must be easy, medium, or hard'),
+    validate,
+  ],
+};
+
+const progressValidation = {
+  create: [
+    body('userId')
+      .notEmpty()
+      .withMessage('User ID is required')
+      .isMongoId()
+      .withMessage('Invalid user ID'),
+    body('gameId')
+      .notEmpty()
+      .withMessage('Game ID is required')
+      .isMongoId()
+      .withMessage('Invalid game ID'),
+    body('score')
+      .notEmpty()
+      .withMessage('Score is required')
+      .isInt({ min: 0, max: 100 })
+      .withMessage('Score must be between 0 and 100'),
+    body('timeSpent')
+      .optional()
+      .isInt({ min: 0 })
+      .withMessage('Time spent must be a positive number'),
+    body('userAnswer')
+      .notEmpty()
+      .withMessage('User answer is required')
+      .isObject()
+      .withMessage('User answer must be a valid object'),
+    body('isCorrect')
+      .notEmpty()
+      .withMessage('isCorrect field is required')
+      .isBoolean()
+      .withMessage('isCorrect must be a boolean'),
+    validate,
+  ],
+
+  query: [
+    query('limit')
+      .optional()
+      .isInt({ min: 1, max: 100 })
+      .withMessage('Limit must be between 1 and 100'),
+    query('gameType')
+      .optional()
+      .isIn([
+        'match_card',
+        'odd_one_out',
+        'write_letter',
+        'word_builder',
+        'shadow_match',
+        'color_match',
+        'sort_it',
+      ])
+      .withMessage('Invalid game type'),
+    validate,
+  ],
+};
+
+const paramValidation = {
+  mongoId: [
+    param('id').isMongoId().withMessage('Invalid ID format'),
+    validate,
+  ],
+  userId: [
+    param('userId').isMongoId().withMessage('Invalid user ID format'),
+    validate,
+  ],
+};
+
+module.exports = {
+  userValidation,
+  gameValidation,
+  progressValidation,
+  paramValidation,
+};

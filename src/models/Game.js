@@ -14,6 +14,7 @@ const gameSchema = new mongoose.Schema(
           'shadow_match',
           'color_match',
           'sort_it',
+          'group_match',
         ],
         message: '{VALUE} is not a valid game type',
       },
@@ -155,6 +156,56 @@ function validateGameContent(type, content, correctAnswer) {
       if (!correctAnswer || typeof correctAnswer !== 'object') {
         throw new Error('Sort it game must have category mappings in correctAnswer');
       }
+      break;
+
+    case 'group_match':
+      if (!content.categories || !Array.isArray(content.categories)) {
+        throw new Error('Group match game must have categories array');
+      }
+      if (content.categories.length < 1) {
+        throw new Error('Group match game must have at least one category');
+      }
+      content.categories.forEach((category, index) => {
+        if (!category.id) {
+          throw new Error(`Category at index ${index} must have an id`);
+        }
+        if (!category.text && !category.imageUrl) {
+          throw new Error(`Category at index ${index} must have either text or imageUrl`);
+        }
+      });
+
+      if (!content.options || !Array.isArray(content.options)) {
+        throw new Error('Group match game must have options array');
+      }
+      if (content.options.length < 2) {
+        throw new Error('Group match game must have at least two options');
+      }
+      content.options.forEach((option, index) => {
+        if (!option.id) {
+          throw new Error(`Option at index ${index} must have an id`);
+        }
+        if (!option.text && !option.imageUrl) {
+          throw new Error(`Option at index ${index} must have either text or imageUrl`);
+        }
+      });
+
+      if (!correctAnswer.answers || !Array.isArray(correctAnswer.answers)) {
+        throw new Error('Group match game must have answers array in correctAnswer');
+      }
+      if (correctAnswer.answers.length < 1) {
+        throw new Error('Group match game must have at least one correct answer');
+      }
+      correctAnswer.answers.forEach((answer, index) => {
+        if (!answer.categoryId) {
+          throw new Error(`Answer at index ${index} must have a categoryId`);
+        }
+        if (!answer.optionIds || !Array.isArray(answer.optionIds)) {
+          throw new Error(`Answer at index ${index} must have optionIds array`);
+        }
+        if (answer.optionIds.length < 1) {
+          throw new Error(`Answer at index ${index} must have at least one optionId`);
+        }
+      });
       break;
 
     default:

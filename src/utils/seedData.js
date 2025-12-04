@@ -1,19 +1,19 @@
-const mongoose = require('mongoose');
-const path = require('path');
-const Game = require('../models/Game');
-require('dotenv').config({ path: path.join(__dirname, '../../.env') });
+const mongoose = require("mongoose");
+const path = require("path");
+const Game = require("../models/Game");
+require("dotenv").config({ path: path.join(__dirname, "../../.env") });
 
 const sampleGames = [
   {
-    type: 'match_card',
+    type: "match_card",
     level: 1,
-    difficulty: 'easy',
+    difficulty: "easy",
     content: {
       pairs: [
-        { id: 1, type: 'image', value: '/images/cat.jpg' },
-        { id: 2, type: 'word', value: 'CAT' },
-        { id: 3, type: 'image', value: '/images/dog.jpg' },
-        { id: 4, type: 'word', value: 'DOG' },
+        { id: 1, type: "image", value: "/images/cat.jpg" },
+        { id: 2, type: "word", value: "CAT" },
+        { id: 3, type: "image", value: "/images/dog.jpg" },
+        { id: 4, type: "word", value: "DOG" },
       ],
     },
     correctAnswer: {
@@ -25,15 +25,15 @@ const sampleGames = [
     points: 10,
   },
   {
-    type: 'odd_one_out',
+    type: "odd_one_out",
     level: 1,
-    difficulty: 'easy',
+    difficulty: "easy",
     content: {
       items: [
-        { id: 1, value: 'apple', image: '/images/apple.jpg' },
-        { id: 2, value: 'banana', image: '/images/banana.jpg' },
-        { id: 3, value: 'car', image: '/images/car.jpg' },
-        { id: 4, value: 'orange', image: '/images/orange.jpg' },
+        { id: 1, value: "apple", image: "/images/apple.jpg" },
+        { id: 2, value: "banana", image: "/images/banana.jpg" },
+        { id: 3, value: "car", image: "/images/car.jpg" },
+        { id: 4, value: "orange", image: "/images/orange.jpg" },
       ],
     },
     correctAnswer: {
@@ -42,56 +42,56 @@ const sampleGames = [
     points: 15,
   },
   {
-    type: 'word_builder',
+    type: "word_builder",
     level: 2,
-    difficulty: 'medium',
+    difficulty: "medium",
     content: {
-      targetWord: 'CAT',
-      image: '/images/cat.jpg',
-      letters: ['C', 'A', 'T', 'D', 'O', 'G', 'R'],
+      targetWord: "CAT",
+      image: "/images/cat.jpg",
+      letters: ["C", "A", "T", "D", "O", "G", "R"],
     },
     correctAnswer: {
-      word: 'CAT',
-      order: ['C', 'A', 'T'],
+      word: "CAT",
+      order: ["C", "A", "T"],
     },
     points: 20,
   },
   {
-    type: 'color_match',
+    type: "color_match",
     level: 1,
-    difficulty: 'easy',
+    difficulty: "easy",
     content: {
       colors: [
-        { id: 1, color: '#FF0000', name: 'red' },
-        { id: 2, color: '#00FF00', name: 'green' },
+        { id: 1, color: "#FF0000", name: "red" },
+        { id: 2, color: "#00FF00", name: "green" },
       ],
       objects: [
-        { id: 'o1', image: '/images/apple.jpg' },
-        { id: 'o2', image: '/images/grass.jpg' },
+        { id: "o1", image: "/images/apple.jpg" },
+        { id: "o2", image: "/images/grass.jpg" },
       ],
     },
     correctAnswer: {
       matches: [
-        [1, 'o1'],
-        [2, 'o2'],
+        [1, "o1"],
+        [2, "o2"],
       ],
     },
     points: 10,
   },
   {
-    type: 'sort_it',
+    type: "sort_it",
     level: 2,
-    difficulty: 'medium',
+    difficulty: "medium",
     content: {
       categories: [
-        { id: 'cat1', name: 'Fruits' },
-        { id: 'cat2', name: 'Vehicles' },
+        { id: "cat1", name: "Fruits" },
+        { id: "cat2", name: "Vehicles" },
       ],
       items: [
-        { id: 1, value: 'apple', image: '/images/apple.jpg' },
-        { id: 2, value: 'car', image: '/images/car.jpg' },
-        { id: 3, value: 'banana', image: '/images/banana.jpg' },
-        { id: 4, value: 'bus', image: '/images/bus.jpg' },
+        { id: 1, value: "apple", image: "/images/apple.jpg" },
+        { id: 2, value: "car", image: "/images/car.jpg" },
+        { id: 3, value: "banana", image: "/images/banana.jpg" },
+        { id: 4, value: "bus", image: "/images/bus.jpg" },
       ],
     },
     correctAnswer: {
@@ -101,64 +101,107 @@ const sampleGames = [
     points: 25,
   },
   {
-    type: 'group_match',
+    type: "group_match",
     level: 1,
-    difficulty: 'easy',
+    difficulty: "easy",
     content: {
-      categories: [
-        { id: 'plov', text: 'Plov', imageUrl: '/images/plov.jpg' },
-      ],
+      categories: [{ id: "plov", text: "Plov", imageUrl: "/images/plov.jpg" }],
       options: [
-        { id: 'rice', text: 'Rice', imageUrl: '/images/rice.jpg' },
-        { id: 'carrot', text: 'Carrot', imageUrl: '/images/carrot.jpg' },
-        { id: 'meat', text: 'Meat', imageUrl: '/images/meat.jpg' },
-        { id: 'apple', text: 'Apple', imageUrl: '/images/apple.jpg' },
-        { id: 'banana', text: 'Banana', imageUrl: '/images/banana.jpg' },
-        { id: 'fish', text: 'Fish', imageUrl: '/images/fish.jpg' },
+        {
+          id: "onion",
+          text: "Onion",
+          imageUrl: "/images/onion.jpg",
+          order: 1,
+        },
+        {
+          id: "rice",
+          text: "Rice",
+          imageUrl: "/images/rice.jpg",
+          order: 2,
+        },
+        {
+          id: "meat",
+          text: "Meat",
+          imageUrl: "/images/meat.jpg",
+          order: 3,
+        },
+        {
+          id: "carrot",
+          text: "Carrot",
+          imageUrl: "/images/carrot.jpg",
+          order: 4,
+        },
+        {
+          id: "apple",
+          text: "Apple",
+          imageUrl: "/images/apple.jpg",
+          order: null,
+        },
+        {
+          id: "banana",
+          text: "Banana",
+          imageUrl: "/images/banana.jpg",
+          order: null,
+        },
+        {
+          id: "fish",
+          text: "Fish",
+          imageUrl: "/images/fish.jpg",
+          order: null,
+        },
       ],
-      instruction: 'Select the ingredients used to make Plov',
+      instruction: "Select the ingredients used to make Plov",
     },
     correctAnswer: {
       answers: [
         {
-          categoryId: 'plov',
-          optionIds: ['rice', 'carrot', 'meat'],
+          categoryId: "plov",
+          optionIds: ["onion", "rice", "meat", "carrot"],
         },
       ],
+    },
+    feedback: {
+      correctAudio: "/audio/feedback/correct.mp3",
+      incorrectAudio: "/audio/feedback/incorrect.mp3",
+      incorrectOptions: {
+        apple: "/audio/feedback/not-in-plov.mp3",
+        banana: "/audio/feedback/not-in-plov.mp3",
+        fish: "/audio/feedback/not-in-plov.mp3",
+      },
     },
     points: 20,
     timeLimit: 60,
   },
   {
-    type: 'group_match',
+    type: "group_match",
     level: 2,
-    difficulty: 'medium',
+    difficulty: "medium",
     content: {
       categories: [
-        { id: 'winter', text: 'Winter' },
-        { id: 'summer', text: 'Summer' },
+        { id: "winter", text: "Winter" },
+        { id: "summer", text: "Summer" },
       ],
       options: [
-        { id: 'december', text: 'December' },
-        { id: 'january', text: 'January' },
-        { id: 'february', text: 'February' },
-        { id: 'june', text: 'June' },
-        { id: 'july', text: 'July' },
-        { id: 'august', text: 'August' },
-        { id: 'march', text: 'March' },
-        { id: 'september', text: 'September' },
+        { id: "december", text: "December" },
+        { id: "january", text: "January" },
+        { id: "february", text: "February" },
+        { id: "june", text: "June" },
+        { id: "july", text: "July" },
+        { id: "august", text: "August" },
+        { id: "march", text: "March" },
+        { id: "september", text: "September" },
       ],
-      instruction: 'Match each month to its correct season',
+      instruction: "Match each month to its correct season",
     },
     correctAnswer: {
       answers: [
         {
-          categoryId: 'winter',
-          optionIds: ['december', 'january', 'february'],
+          categoryId: "winter",
+          optionIds: ["december", "january", "february"],
         },
         {
-          categoryId: 'summer',
-          optionIds: ['june', 'july', 'august'],
+          categoryId: "summer",
+          optionIds: ["june", "july", "august"],
         },
       ],
     },
@@ -166,41 +209,41 @@ const sampleGames = [
     timeLimit: 90,
   },
   {
-    type: 'group_match',
+    type: "group_match",
     level: 3,
-    difficulty: 'hard',
+    difficulty: "hard",
     content: {
       categories: [
-        { id: 'mammals', text: 'Mammals', imageUrl: '/images/mammals.jpg' },
-        { id: 'birds', text: 'Birds', imageUrl: '/images/birds.jpg' },
-        { id: 'fish', text: 'Fish', imageUrl: '/images/fish-category.jpg' },
+        { id: "mammals", text: "Mammals", imageUrl: "/images/mammals.jpg" },
+        { id: "birds", text: "Birds", imageUrl: "/images/birds.jpg" },
+        { id: "fish", text: "Fish", imageUrl: "/images/fish-category.jpg" },
       ],
       options: [
-        { id: 'dog', imageUrl: '/images/dog.jpg' },
-        { id: 'cat', imageUrl: '/images/cat.jpg' },
-        { id: 'eagle', imageUrl: '/images/eagle.jpg' },
-        { id: 'parrot', imageUrl: '/images/parrot.jpg' },
-        { id: 'shark', imageUrl: '/images/shark.jpg' },
-        { id: 'goldfish', imageUrl: '/images/goldfish.jpg' },
-        { id: 'elephant', imageUrl: '/images/elephant.jpg' },
-        { id: 'penguin', imageUrl: '/images/penguin.jpg' },
-        { id: 'tuna', imageUrl: '/images/tuna.jpg' },
+        { id: "dog", imageUrl: "/images/dog.jpg" },
+        { id: "cat", imageUrl: "/images/cat.jpg" },
+        { id: "eagle", imageUrl: "/images/eagle.jpg" },
+        { id: "parrot", imageUrl: "/images/parrot.jpg" },
+        { id: "shark", imageUrl: "/images/shark.jpg" },
+        { id: "goldfish", imageUrl: "/images/goldfish.jpg" },
+        { id: "elephant", imageUrl: "/images/elephant.jpg" },
+        { id: "penguin", imageUrl: "/images/penguin.jpg" },
+        { id: "tuna", imageUrl: "/images/tuna.jpg" },
       ],
-      instruction: 'Categorize each animal by its type',
+      instruction: "Categorize each animal by its type",
     },
     correctAnswer: {
       answers: [
         {
-          categoryId: 'mammals',
-          optionIds: ['dog', 'cat', 'elephant'],
+          categoryId: "mammals",
+          optionIds: ["dog", "cat", "elephant"],
         },
         {
-          categoryId: 'birds',
-          optionIds: ['eagle', 'parrot', 'penguin'],
+          categoryId: "birds",
+          optionIds: ["eagle", "parrot", "penguin"],
         },
         {
-          categoryId: 'fish',
-          optionIds: ['shark', 'goldfish', 'tuna'],
+          categoryId: "fish",
+          optionIds: ["shark", "goldfish", "tuna"],
         },
       ],
     },
@@ -208,33 +251,45 @@ const sampleGames = [
     timeLimit: 120,
   },
   {
-    type: 'group_match',
+    type: "group_match",
     level: 2,
-    difficulty: 'medium',
+    difficulty: "medium",
     content: {
       categories: [
-        { id: 'red', text: 'Red Objects' },
-        { id: 'blue', text: 'Blue Objects' },
+        { id: "red", text: "Red Objects" },
+        { id: "blue", text: "Blue Objects" },
       ],
       options: [
-        { id: 'apple', text: 'Apple', imageUrl: '/images/apple.jpg' },
-        { id: 'sky', text: 'Sky', imageUrl: '/images/sky.jpg' },
-        { id: 'strawberry', text: 'Strawberry', imageUrl: '/images/strawberry.jpg' },
-        { id: 'ocean', text: 'Ocean', imageUrl: '/images/ocean.jpg' },
-        { id: 'firetruck', text: 'Fire Truck', imageUrl: '/images/firetruck.jpg' },
-        { id: 'blueberry', text: 'Blueberry', imageUrl: '/images/blueberry.jpg' },
+        { id: "apple", text: "Apple", imageUrl: "/images/apple.jpg" },
+        { id: "sky", text: "Sky", imageUrl: "/images/sky.jpg" },
+        {
+          id: "strawberry",
+          text: "Strawberry",
+          imageUrl: "/images/strawberry.jpg",
+        },
+        { id: "ocean", text: "Ocean", imageUrl: "/images/ocean.jpg" },
+        {
+          id: "firetruck",
+          text: "Fire Truck",
+          imageUrl: "/images/firetruck.jpg",
+        },
+        {
+          id: "blueberry",
+          text: "Blueberry",
+          imageUrl: "/images/blueberry.jpg",
+        },
       ],
-      instruction: 'Group the objects by their primary color',
+      instruction: "Group the objects by their primary color",
     },
     correctAnswer: {
       answers: [
         {
-          categoryId: 'red',
-          optionIds: ['apple', 'strawberry', 'firetruck'],
+          categoryId: "red",
+          optionIds: ["apple", "strawberry", "firetruck"],
         },
         {
-          categoryId: 'blue',
-          optionIds: ['sky', 'ocean', 'blueberry'],
+          categoryId: "blue",
+          optionIds: ["sky", "ocean", "blueberry"],
         },
       ],
     },
@@ -246,18 +301,18 @@ const sampleGames = [
 const seedDatabase = async () => {
   try {
     await mongoose.connect(process.env.MONGODB_URI);
-    console.log('Connected to MongoDB');
+    console.log("Connected to MongoDB");
 
     await Game.deleteMany({});
-    console.log('Cleared existing games');
+    console.log("Cleared existing games");
 
     await Game.insertMany(sampleGames);
     console.log(`Inserted ${sampleGames.length} sample games`);
 
-    console.log('Database seeded successfully');
+    console.log("Database seeded successfully");
     process.exit(0);
   } catch (error) {
-    console.error('Error seeding database:', error);
+    console.error("Error seeding database:", error);
     process.exit(1);
   }
 };

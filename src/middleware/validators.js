@@ -86,6 +86,7 @@ const gameValidation = {
         'shadow_match',
         'color_match',
         'sort_it',
+        'group_match',
       ])
       .withMessage('Invalid game type'),
     body('level')
@@ -130,6 +131,7 @@ const gameValidation = {
         'shadow_match',
         'color_match',
         'sort_it',
+        'group_match',
       ])
       .withMessage('Invalid game type'),
     body('level')
@@ -170,6 +172,7 @@ const gameValidation = {
         'shadow_match',
         'color_match',
         'sort_it',
+        'group_match',
       ])
       .withMessage('Invalid game type'),
     query('level')
@@ -233,6 +236,7 @@ const progressValidation = {
         'shadow_match',
         'color_match',
         'sort_it',
+        'group_match',
       ])
       .withMessage('Invalid game type'),
     validate,

@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
+const path = require('path');
 const Game = require('../models/Game');
-require('dotenv').config();
+require('dotenv').config({ path: path.join(__dirname, '../../.env') });
 
 const sampleGames = [
   {
@@ -98,6 +99,147 @@ const sampleGames = [
       cat2: [2, 4],
     },
     points: 25,
+  },
+  {
+    type: 'group_match',
+    level: 1,
+    difficulty: 'easy',
+    content: {
+      categories: [
+        { id: 'plov', text: 'Plov', imageUrl: '/images/plov.jpg' },
+      ],
+      options: [
+        { id: 'rice', text: 'Rice', imageUrl: '/images/rice.jpg' },
+        { id: 'carrot', text: 'Carrot', imageUrl: '/images/carrot.jpg' },
+        { id: 'meat', text: 'Meat', imageUrl: '/images/meat.jpg' },
+        { id: 'apple', text: 'Apple', imageUrl: '/images/apple.jpg' },
+        { id: 'banana', text: 'Banana', imageUrl: '/images/banana.jpg' },
+        { id: 'fish', text: 'Fish', imageUrl: '/images/fish.jpg' },
+      ],
+      instruction: 'Select the ingredients used to make Plov',
+    },
+    correctAnswer: {
+      answers: [
+        {
+          categoryId: 'plov',
+          optionIds: ['rice', 'carrot', 'meat'],
+        },
+      ],
+    },
+    points: 20,
+    timeLimit: 60,
+  },
+  {
+    type: 'group_match',
+    level: 2,
+    difficulty: 'medium',
+    content: {
+      categories: [
+        { id: 'winter', text: 'Winter' },
+        { id: 'summer', text: 'Summer' },
+      ],
+      options: [
+        { id: 'december', text: 'December' },
+        { id: 'january', text: 'January' },
+        { id: 'february', text: 'February' },
+        { id: 'june', text: 'June' },
+        { id: 'july', text: 'July' },
+        { id: 'august', text: 'August' },
+        { id: 'march', text: 'March' },
+        { id: 'september', text: 'September' },
+      ],
+      instruction: 'Match each month to its correct season',
+    },
+    correctAnswer: {
+      answers: [
+        {
+          categoryId: 'winter',
+          optionIds: ['december', 'january', 'february'],
+        },
+        {
+          categoryId: 'summer',
+          optionIds: ['june', 'july', 'august'],
+        },
+      ],
+    },
+    points: 30,
+    timeLimit: 90,
+  },
+  {
+    type: 'group_match',
+    level: 3,
+    difficulty: 'hard',
+    content: {
+      categories: [
+        { id: 'mammals', text: 'Mammals', imageUrl: '/images/mammals.jpg' },
+        { id: 'birds', text: 'Birds', imageUrl: '/images/birds.jpg' },
+        { id: 'fish', text: 'Fish', imageUrl: '/images/fish-category.jpg' },
+      ],
+      options: [
+        { id: 'dog', imageUrl: '/images/dog.jpg' },
+        { id: 'cat', imageUrl: '/images/cat.jpg' },
+        { id: 'eagle', imageUrl: '/images/eagle.jpg' },
+        { id: 'parrot', imageUrl: '/images/parrot.jpg' },
+        { id: 'shark', imageUrl: '/images/shark.jpg' },
+        { id: 'goldfish', imageUrl: '/images/goldfish.jpg' },
+        { id: 'elephant', imageUrl: '/images/elephant.jpg' },
+        { id: 'penguin', imageUrl: '/images/penguin.jpg' },
+        { id: 'tuna', imageUrl: '/images/tuna.jpg' },
+      ],
+      instruction: 'Categorize each animal by its type',
+    },
+    correctAnswer: {
+      answers: [
+        {
+          categoryId: 'mammals',
+          optionIds: ['dog', 'cat', 'elephant'],
+        },
+        {
+          categoryId: 'birds',
+          optionIds: ['eagle', 'parrot', 'penguin'],
+        },
+        {
+          categoryId: 'fish',
+          optionIds: ['shark', 'goldfish', 'tuna'],
+        },
+      ],
+    },
+    points: 40,
+    timeLimit: 120,
+  },
+  {
+    type: 'group_match',
+    level: 2,
+    difficulty: 'medium',
+    content: {
+      categories: [
+        { id: 'red', text: 'Red Objects' },
+        { id: 'blue', text: 'Blue Objects' },
+      ],
+      options: [
+        { id: 'apple', text: 'Apple', imageUrl: '/images/apple.jpg' },
+        { id: 'sky', text: 'Sky', imageUrl: '/images/sky.jpg' },
+        { id: 'strawberry', text: 'Strawberry', imageUrl: '/images/strawberry.jpg' },
+        { id: 'ocean', text: 'Ocean', imageUrl: '/images/ocean.jpg' },
+        { id: 'firetruck', text: 'Fire Truck', imageUrl: '/images/firetruck.jpg' },
+        { id: 'blueberry', text: 'Blueberry', imageUrl: '/images/blueberry.jpg' },
+      ],
+      instruction: 'Group the objects by their primary color',
+    },
+    correctAnswer: {
+      answers: [
+        {
+          categoryId: 'red',
+          optionIds: ['apple', 'strawberry', 'firetruck'],
+        },
+        {
+          categoryId: 'blue',
+          optionIds: ['sky', 'ocean', 'blueberry'],
+        },
+      ],
+    },
+    points: 25,
+    timeLimit: 75,
   },
 ];
 

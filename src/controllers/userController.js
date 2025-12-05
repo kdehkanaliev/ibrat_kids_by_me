@@ -251,6 +251,39 @@ exports.updateUser = async (req, res) => {
   }
 };
 
+// @desc    Get all users
+// @route   GET /api/users
+// @access  Private
+exports.getAllUsers = async (req, res) => {
+  try {
+    const users = await User.find().select('-password');
+
+    res.status(200).json({
+      success: true,
+      data: users.map(user => ({
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        age: user.age,
+        totalScore: user.totalScore,
+        level: user.level,
+        isAdmin: user.isAdmin,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+      })),
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error fetching users',
+        details: error.message,
+      },
+    });
+  }
+};
+
 // @desc    Get current logged in user
 // @route   GET /api/users/me
 // @access  Private

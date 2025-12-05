@@ -56,6 +56,32 @@ Content-Type: application/json
 }
 ```
 
+#### Get All Users
+```http
+GET /api/users
+Authorization: Bearer <token>
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "...",
+      "name": "John Doe",
+      "email": "john@example.com",
+      "age": 8,
+      "totalScore": 100,
+      "level": 2,
+      "isAdmin": false,
+      "createdAt": "...",
+      "updatedAt": "..."
+    }
+  ]
+}
+```
+
 #### Get Current User
 ```http
 GET /api/users/me

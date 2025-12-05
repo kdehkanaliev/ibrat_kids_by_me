@@ -5,16 +5,12 @@ const Game = require('../models/Game');
 // @access  Private
 exports.getGames = async (req, res) => {
   try {
-    const { type, level, difficulty } = req.query;
+    const { type, difficulty } = req.query;
 
     const query = { isActive: true };
 
     if (type) {
       query.type = type;
-    }
-
-    if (level) {
-      query.level = parseInt(level);
     }
 
     if (difficulty) {
@@ -88,16 +84,12 @@ exports.getGame = async (req, res) => {
 // @access  Private
 exports.getRandomGame = async (req, res) => {
   try {
-    const { type, level } = req.query;
+    const { type } = req.query;
 
     const query = { isActive: true };
 
     if (type) {
       query.type = type;
-    }
-
-    if (level) {
-      query.level = parseInt(level);
     }
 
     const games = await Game.aggregate([

@@ -175,10 +175,6 @@ const gameValidation = {
         'group_match',
       ])
       .withMessage('Invalid game type'),
-    query('level')
-      .optional()
-      .isInt({ min: 1, max: 10 })
-      .withMessage('Level must be between 1 and 10'),
     query('difficulty')
       .optional()
       .isIn(['easy', 'medium', 'hard'])

@@ -21,7 +21,6 @@ const gameSchema = new mongoose.Schema(
     },
     level: {
       type: Number,
-      required: [true, 'Level is required'],
       min: [1, 'Level must be between 1 and 10'],
       max: [10, 'Level must be between 1 and 10'],
     },
@@ -57,6 +56,15 @@ const gameSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    toJSON: {
+      virtuals: true,
+      transform: function (_doc, ret) {
+        ret.id = ret._id.toString();
+        delete ret._id;
+        delete ret.__v;
+        return ret;
+      },
+    },
   }
 );
 

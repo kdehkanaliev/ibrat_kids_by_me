@@ -9,6 +9,7 @@ const { errorHandler, notFound } = require('./src/middleware/errorHandler');
 const userRoutes = require('./src/routes/userRoutes');
 const gameRoutes = require('./src/routes/gameRoutes');
 const progressRoutes = require('./src/routes/progressRoutes');
+const letterRoutes = require('./src/routes/letterRoutes');
 
 const app = express();
 
@@ -23,6 +24,7 @@ app.use(mongoSanitize());
 app.use('/api/users', userRoutes);
 app.use('/api/games', gameRoutes);
 app.use('/api/progress', progressRoutes);
+app.use('/api/letters', letterRoutes);
 
 app.get('/health', (req, res) => {
   res.status(200).json({
@@ -41,6 +43,7 @@ app.get('/', (req, res) => {
       users: '/api/users',
       games: '/api/games',
       progress: '/api/progress',
+      letters: '/api/letters',
       health: '/health',
     },
   });

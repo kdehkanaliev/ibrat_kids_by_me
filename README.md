@@ -215,6 +215,54 @@ Authorization: Bearer <token>
 
 ---
 
+### Letter Routes
+
+#### Get All Letters
+```http
+GET /api/letters
+Authorization: Bearer <token>
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "count": 26,
+  "data": [
+    {
+      "id": "...",
+      "letter": "A",
+      "letter_sound": "",
+      "words": [
+        {
+          "word": "Apple",
+          "image": "",
+          "audio": ""
+        }
+      ],
+      "createdAt": "...",
+      "updatedAt": "..."
+    },
+    {
+      "id": "...",
+      "letter": "B",
+      "letter_sound": "",
+      "words": [
+        {
+          "word": "Bus",
+          "image": "",
+          "audio": ""
+        }
+      ],
+      "createdAt": "...",
+      "updatedAt": "..."
+    }
+  ]
+}
+```
+
+---
+
 ## Game Types
 
 ### 1. Match Card

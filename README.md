@@ -263,6 +263,166 @@ Authorization: Bearer <token>
 
 ---
 
+### Course Routes
+
+#### Get All Courses
+```http
+GET /api/courses?level=1&difficulty=easy
+Authorization: Bearer <token>
+```
+
+**Query Parameters:**
+- `level` (optional): Level filter (1-10)
+- `difficulty` (optional): easy, medium, hard
+
+**Response:**
+```json
+{
+  "success": true,
+  "count": 2,
+  "data": [
+    {
+      "id": "...",
+      "title": "Learn the Alphabet",
+      "description": "Introduction to letters A-Z",
+      "level": 1,
+      "difficulty": "easy",
+      "thumbnail": "https://bucket.example.com/thumbnails/alphabet.jpg",
+      "duration": 3600,
+      "introduction_video": "https://bucket.example.com/videos/intro.mp4",
+      "introduction_text": "Welcome to the alphabet course!",
+      "course_videos": [
+        {
+          "title": "Letter A",
+          "description": "Learn the letter A",
+          "video_url": "https://bucket.example.com/videos/letter-a.mp4",
+          "tests": [
+            {
+              "question": "What letter is this?",
+              "options": ["A", "B", "C", "D"],
+              "correct_answer": "A",
+              "points": 10
+            }
+          ]
+        }
+      ],
+      "isActive": true,
+      "createdAt": "...",
+      "updatedAt": "..."
+    }
+  ]
+}
+```
+
+#### Get Course by ID
+```http
+GET /api/courses/:id
+Authorization: Bearer <token>
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "title": "Learn the Alphabet",
+    "description": "Introduction to letters A-Z",
+    "level": 1,
+    "difficulty": "easy",
+    "thumbnail": "https://bucket.example.com/thumbnails/alphabet.jpg",
+    "duration": 3600,
+    "introduction_video": "https://bucket.example.com/videos/intro.mp4",
+    "introduction_text": "Welcome to the alphabet course!",
+    "course_videos": [...],
+    "isActive": true,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+#### Create Course (Admin Only)
+```http
+POST /api/courses
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "title": "Learn the Alphabet",
+  "description": "Introduction to letters A-Z",
+  "level": 1,
+  "difficulty": "easy",
+  "thumbnail": "https://bucket.example.com/thumbnails/alphabet.jpg",
+  "duration": 3600,
+  "introduction_video": "https://bucket.example.com/videos/intro.mp4",
+  "introduction_text": "Welcome to the alphabet course!",
+  "course_videos": [
+    {
+      "title": "Letter A",
+      "description": "Learn the letter A",
+      "video_url": "https://bucket.example.com/videos/letter-a.mp4",
+      "tests": [
+        {
+          "question": "What letter is this?",
+          "options": ["A", "B", "C", "D"],
+          "correct_answer": "A",
+          "points": 10
+        }
+      ]
+    },
+    {
+      "title": "Letter B",
+      "description": "Learn the letter B",
+      "video_url": "https://bucket.example.com/videos/letter-b.mp4",
+      "tests": []
+    }
+  ]
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "title": "Learn the Alphabet",
+    ...
+  }
+}
+```
+
+#### Update Course (Admin Only)
+```http
+PUT /api/courses/:id
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "title": "Updated Course Title",
+  "description": "Updated description",
+  "course_videos": [...]
+}
+```
+
+#### Delete Course (Admin Only)
+```http
+DELETE /api/courses/:id
+Authorization: Bearer <token>
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "message": "Course deleted successfully",
+  "data": {}
+}
+```
+
+---
+
 ## Game Types
 
 ### 1. Match Card

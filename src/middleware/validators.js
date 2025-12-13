@@ -239,6 +239,162 @@ const progressValidation = {
   ],
 };
 
+const courseValidation = {
+  create: [
+    body('title')
+      .trim()
+      .notEmpty()
+      .withMessage('Course title is required')
+      .isLength({ min: 2 })
+      .withMessage('Title must be at least 2 characters'),
+    body('description')
+      .optional()
+      .trim(),
+    body('level')
+      .optional()
+      .isInt({ min: 1, max: 10 })
+      .withMessage('Level must be between 1 and 10'),
+    body('difficulty')
+      .optional()
+      .isIn(['easy', 'medium', 'hard'])
+      .withMessage('Difficulty must be easy, medium, or hard'),
+    body('thumbnail')
+      .optional()
+      .trim()
+      .isURL()
+      .withMessage('Thumbnail must be a valid URL'),
+    body('duration')
+      .optional()
+      .isInt({ min: 0 })
+      .withMessage('Duration must be a positive number'),
+    body('introduction_video')
+      .optional()
+      .trim()
+      .isURL()
+      .withMessage('Introduction video must be a valid URL'),
+    body('introduction_text')
+      .optional()
+      .trim(),
+    body('course_videos')
+      .optional()
+      .isArray()
+      .withMessage('Course videos must be an array'),
+    body('course_videos.*.title')
+      .notEmpty()
+      .withMessage('Video title is required'),
+    body('course_videos.*.video_url')
+      .notEmpty()
+      .withMessage('Video URL is required')
+      .isURL()
+      .withMessage('Video URL must be a valid URL'),
+    body('course_videos.*.description')
+      .optional()
+      .trim(),
+    body('course_videos.*.tests')
+      .optional()
+      .isArray()
+      .withMessage('Tests must be an array'),
+    body('course_videos.*.tests.*.question')
+      .notEmpty()
+      .withMessage('Test question is required'),
+    body('course_videos.*.tests.*.options')
+      .isArray({ min: 2 })
+      .withMessage('At least 2 options are required'),
+    body('course_videos.*.tests.*.correct_answer')
+      .notEmpty()
+      .withMessage('Correct answer is required'),
+    body('course_videos.*.tests.*.points')
+      .optional()
+      .isInt({ min: 1 })
+      .withMessage('Points must be a positive number'),
+    validate,
+  ],
+
+  update: [
+    body('title')
+      .optional()
+      .trim()
+      .isLength({ min: 2 })
+      .withMessage('Title must be at least 2 characters'),
+    body('description')
+      .optional()
+      .trim(),
+    body('level')
+      .optional()
+      .isInt({ min: 1, max: 10 })
+      .withMessage('Level must be between 1 and 10'),
+    body('difficulty')
+      .optional()
+      .isIn(['easy', 'medium', 'hard'])
+      .withMessage('Difficulty must be easy, medium, or hard'),
+    body('thumbnail')
+      .optional()
+      .trim()
+      .isURL()
+      .withMessage('Thumbnail must be a valid URL'),
+    body('duration')
+      .optional()
+      .isInt({ min: 0 })
+      .withMessage('Duration must be a positive number'),
+    body('introduction_video')
+      .optional()
+      .trim()
+      .isURL()
+      .withMessage('Introduction video must be a valid URL'),
+    body('introduction_text')
+      .optional()
+      .trim(),
+    body('course_videos')
+      .optional()
+      .isArray()
+      .withMessage('Course videos must be an array'),
+    body('course_videos.*.title')
+      .optional()
+      .notEmpty()
+      .withMessage('Video title is required'),
+    body('course_videos.*.video_url')
+      .optional()
+      .isURL()
+      .withMessage('Video URL must be a valid URL'),
+    body('course_videos.*.description')
+      .optional()
+      .trim(),
+    body('course_videos.*.tests')
+      .optional()
+      .isArray()
+      .withMessage('Tests must be an array'),
+    body('course_videos.*.tests.*.question')
+      .optional()
+      .notEmpty()
+      .withMessage('Test question is required'),
+    body('course_videos.*.tests.*.options')
+      .optional()
+      .isArray({ min: 2 })
+      .withMessage('At least 2 options are required'),
+    body('course_videos.*.tests.*.correct_answer')
+      .optional()
+      .notEmpty()
+      .withMessage('Correct answer is required'),
+    body('course_videos.*.tests.*.points')
+      .optional()
+      .isInt({ min: 1 })
+      .withMessage('Points must be a positive number'),
+    validate,
+  ],
+
+  query: [
+    query('level')
+      .optional()
+      .isInt({ min: 1, max: 10 })
+      .withMessage('Level must be between 1 and 10'),
+    query('difficulty')
+      .optional()
+      .isIn(['easy', 'medium', 'hard'])
+      .withMessage('Difficulty must be easy, medium, or hard'),
+    validate,
+  ],
+};
+
 const paramValidation = {
   mongoId: [
     param('id').isMongoId().withMessage('Invalid ID format'),
@@ -254,5 +410,6 @@ module.exports = {
   userValidation,
   gameValidation,
   progressValidation,
+  courseValidation,
   paramValidation,
 };

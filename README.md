@@ -1,3 +1,31 @@
+## Configuration
+
+### Environment Variables
+
+Create a `.env` file in the root directory with the following variables:
+
+```env
+PORT=5000
+MONGODB_URI=mongodb://localhost:27017/ibrat_kids
+JWT_SECRET=your_jwt_secret_key_here_change_in_production
+JWT_EXPIRE=30d
+NODE_ENV=development
+
+# AWS S3 Configuration for file uploads
+AWS_ACCESS_KEY_ID=your_aws_access_key_id
+AWS_SECRET_ACCESS_KEY=your_aws_secret_access_key
+AWS_REGION=us-east-1
+AWS_S3_BUCKET=your_s3_bucket_name
+```
+
+**Required for Course Video Uploads:**
+- `AWS_ACCESS_KEY_ID`: Your AWS access key
+- `AWS_SECRET_ACCESS_KEY`: Your AWS secret access key
+- `AWS_REGION`: AWS region where your S3 bucket is located
+- `AWS_S3_BUCKET`: Name of your S3 bucket for storing course media
+
+---
+
 ## API Documentation
 
 ### Authentication
@@ -346,39 +374,58 @@ Authorization: Bearer <token>
 ```http
 POST /api/courses
 Authorization: Bearer <token>
-Content-Type: application/json
+Content-Type: multipart/form-data
 
-{
-  "title": "Learn the Alphabet",
-  "description": "Introduction to letters A-Z",
-  "level": 1,
-  "difficulty": "easy",
-  "thumbnail": "https://bucket.example.com/thumbnails/alphabet.jpg",
-  "duration": 3600,
-  "introduction_video": "https://bucket.example.com/videos/intro.mp4",
-  "introduction_text": "Welcome to the alphabet course!",
-  "course_videos": [
-    {
-      "title": "Letter A",
-      "description": "Learn the letter A",
-      "video_url": "https://bucket.example.com/videos/letter-a.mp4",
-      "tests": [
-        {
-          "question": "What letter is this?",
-          "options": ["A", "B", "C", "D"],
-          "correct_answer": "A",
-          "points": 10
-        }
-      ]
-    },
-    {
-      "title": "Letter B",
-      "description": "Learn the letter B",
-      "video_url": "https://bucket.example.com/videos/letter-b.mp4",
-      "tests": []
-    }
-  ]
-}
+Form Fields:
+- title: "Learn the Alphabet" (required)
+- description: "Introduction to letters A-Z" (optional)
+- level: 1 (optional, default: 1)
+- difficulty: "easy" (optional, default: "easy")
+- duration: 3600 (optional)
+- introduction_text: "Welcome to the alphabet course!" (optional)
+- thumbnail: <image file> (optional)
+- introduction_video: <video file> (optional)
+- course_videos: <video file 1> (optional, can upload multiple)
+- course_videos: <video file 2> (optional)
+- course_videos_data: JSON string with video metadata (required if uploading course_videos)
+
+Example course_videos_data:
+[
+  {
+    "title": "Letter A",
+    "description": "Learn the letter A",
+    "tests": [
+      {
+        "question": "What letter is this?",
+        "options": ["A", "B", "C", "D"],
+        "correct_answer": "A",
+        "points": 10
+      }
+    ]
+  },
+  {
+    "title": "Letter B",
+    "description": "Learn the letter B",
+    "tests": []
+  }
+]
+```
+
+**cURL Example:**
+```bash
+curl -X POST http://localhost:5000/api/courses \
+  -H "Authorization: Bearer <token>" \
+  -F "title=Learn the Alphabet" \
+  -F "description=Introduction to letters A-Z" \
+  -F "level=1" \
+  -F "difficulty=easy" \
+  -F "duration=3600" \
+  -F "introduction_text=Welcome to the alphabet course!" \
+  -F "thumbnail=@/path/to/thumbnail.jpg" \
+  -F "introduction_video=@/path/to/intro.mp4" \
+  -F "course_videos=@/path/to/letter-a.mp4" \
+  -F "course_videos=@/path/to/letter-b.mp4" \
+  -F 'course_videos_data=[{"title":"Letter A","description":"Learn the letter A","tests":[{"question":"What letter is this?","options":["A","B","C","D"],"correct_answer":"A","points":10}]},{"title":"Letter B","description":"Learn the letter B","tests":[]}]'
 ```
 
 **Response:**
@@ -388,6 +435,14 @@ Content-Type: application/json
   "data": {
     "id": "...",
     "title": "Learn the Alphabet",
+    "thumbnail": "https://bucket.s3.amazonaws.com/courses/images/...",
+    "introduction_video": "https://bucket.s3.amazonaws.com/courses/videos/...",
+    "course_videos": [
+      {
+        "title": "Letter A",
+        "video_url": "https://bucket.s3.amazonaws.com/courses/videos/..."
+      }
+    ],
     ...
   }
 }
@@ -397,13 +452,32 @@ Content-Type: application/json
 ```http
 PUT /api/courses/:id
 Authorization: Bearer <token>
-Content-Type: application/json
+Content-Type: multipart/form-data
 
-{
-  "title": "Updated Course Title",
-  "description": "Updated description",
-  "course_videos": [...]
-}
+Form Fields (all optional):
+- title: "Updated Course Title"
+- description: "Updated description"
+- level: 2
+- difficulty: "medium"
+- duration: 4000
+- introduction_text: "Updated introduction"
+- thumbnail: <new image file>
+- introduction_video: <new video file>
+- course_videos: <video file 1> (replaces all existing videos)
+- course_videos: <video file 2>
+- course_videos_data: JSON string with video metadata (required if uploading new course_videos)
+
+Note: If you upload new course_videos, they will replace ALL existing course videos.
+If you want to keep existing videos, don't include the course_videos field.
+```
+
+**cURL Example:**
+```bash
+curl -X PUT http://localhost:5000/api/courses/:id \
+  -H "Authorization: Bearer <token>" \
+  -F "title=Updated Course Title" \
+  -F "description=Updated description" \
+  -F "thumbnail=@/path/to/new-thumbnail.jpg"
 ```
 
 #### Delete Course (Admin Only)

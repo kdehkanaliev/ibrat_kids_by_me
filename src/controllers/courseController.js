@@ -84,7 +84,40 @@ exports.getCourse = async (req, res) => {
 // @access  Private/Admin
 exports.createCourse = async (req, res) => {
   try {
-    const course = await Course.create(req.body);
+    const courseData = {
+      title: req.body.title,
+      description: req.body.description,
+      level: req.body.level,
+      difficulty: req.body.difficulty,
+      duration: req.body.duration,
+      introduction_text: req.body.introduction_text,
+    };
+
+    if (req.files) {
+      if (req.files.thumbnail && req.files.thumbnail[0]) {
+        courseData.thumbnail = req.files.thumbnail[0].location;
+      }
+
+      if (req.files.introduction_video && req.files.introduction_video[0]) {
+        courseData.introduction_video = req.files.introduction_video[0].location;
+      }
+
+      if (req.files.course_videos && req.files.course_videos.length > 0) {
+        const courseVideosData = JSON.parse(req.body.course_videos_data || '[]');
+
+        courseData.course_videos = req.files.course_videos.map((file, index) => {
+          const videoData = courseVideosData[index] || {};
+          return {
+            title: videoData.title,
+            description: videoData.description || '',
+            video_url: file.location,
+            tests: videoData.tests || [],
+          };
+        });
+      }
+    }
+
+    const course = await Course.create(courseData);
 
     res.status(201).json({
       success: true,
@@ -131,7 +164,46 @@ exports.updateCourse = async (req, res) => {
       });
     }
 
-    course = await Course.findByIdAndUpdate(req.params.id, req.body, {
+    const updateData = {
+      title: req.body.title,
+      description: req.body.description,
+      level: req.body.level,
+      difficulty: req.body.difficulty,
+      duration: req.body.duration,
+      introduction_text: req.body.introduction_text,
+    };
+
+    Object.keys(updateData).forEach(
+      (key) => updateData[key] === undefined && delete updateData[key]
+    );
+
+    if (req.files) {
+      if (req.files.thumbnail && req.files.thumbnail[0]) {
+        updateData.thumbnail = req.files.thumbnail[0].location;
+      }
+
+      if (req.files.introduction_video && req.files.introduction_video[0]) {
+        updateData.introduction_video = req.files.introduction_video[0].location;
+      }
+
+      if (req.files.course_videos && req.files.course_videos.length > 0) {
+        const courseVideosData = JSON.parse(req.body.course_videos_data || '[]');
+
+        updateData.course_videos = req.files.course_videos.map((file, index) => {
+          const videoData = courseVideosData[index] || {};
+          return {
+            title: videoData.title,
+            description: videoData.description || '',
+            video_url: file.location,
+            tests: videoData.tests || [],
+          };
+        });
+      }
+    } else if (req.body.course_videos_data) {
+      updateData.course_videos = JSON.parse(req.body.course_videos_data);
+    }
+
+    course = await Course.findByIdAndUpdate(req.params.id, updateData, {
       new: true,
       runValidators: true,
     });

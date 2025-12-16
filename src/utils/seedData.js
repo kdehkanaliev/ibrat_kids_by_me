@@ -312,7 +312,7 @@ const sampleGames = [
       instruction: "Match each animal name with its picture",
     },
     correctAnswer: {
-      matches: [
+      pairs: [
         [1, 4],
         [2, 5],
         [3, 6],

@@ -217,6 +217,9 @@ function validateGameContent(type, content, correctAnswer) {
       });
       break;
 
+    case 'matching_pairs':
+      break;
+
     default:
       throw new Error(`Unknown game type: ${type}`);
   }

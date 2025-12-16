@@ -83,6 +83,14 @@ const isBase64Image = (str) => {
 };
 
 /**
+ * Check if a string is a base64 encoded audio
+ */
+const isBase64Audio = (str) => {
+  if (typeof str !== 'string') return false;
+  return str.startsWith('data:audio/');
+};
+
+/**
  * Upload a base64 encoded image to S3
  * @param {string} base64String - The base64 encoded image string
  * @param {string} folder - The folder in S3 to upload to (default: 'games')
@@ -130,7 +138,59 @@ const uploadBase64ToS3 = async (base64String, folder = 'games') => {
 };
 
 /**
- * Process an object and upload all base64 images to S3
+ * Upload a base64 encoded audio to S3
+ * @param {string} base64String - The base64 encoded audio string
+ * @param {string} folder - The folder in S3 to upload to (default: 'games')
+ * @returns {Promise<string>} - The S3 URL of the uploaded audio
+ */
+const uploadBase64AudioToS3 = async (base64String, folder = 'games') => {
+  let base64Data = base64String;
+  let mimeType = 'audio/mpeg';
+  let extension = '.mp3';
+
+  // Extract mime type and base64 data if it's a data URL
+  if (base64String.startsWith('data:')) {
+    const matches = base64String.match(/^data:([^;]+);base64,(.+)$/);
+    if (matches) {
+      mimeType = matches[1];
+      base64Data = matches[2];
+      // Get extension from mime type
+      const mimeToExt = {
+        'audio/mpeg': '.mp3',
+        'audio/mp3': '.mp3',
+        'audio/wav': '.wav',
+        'audio/wave': '.wav',
+        'audio/x-wav': '.wav',
+        'audio/ogg': '.ogg',
+        'audio/webm': '.webm',
+        'audio/aac': '.aac',
+        'audio/m4a': '.m4a',
+        'audio/x-m4a': '.m4a',
+        'audio/flac': '.flac',
+      };
+      extension = mimeToExt[mimeType] || '.mp3';
+    }
+  }
+
+  const buffer = Buffer.from(base64Data, 'base64');
+  const uniqueId = crypto.randomBytes(16).toString('hex');
+  const key = `${folder}/audio/${uniqueId}${extension}`;
+
+  const command = new PutObjectCommand({
+    Bucket: process.env.AWS_S3_BUCKET,
+    Key: key,
+    Body: buffer,
+    ContentType: mimeType,
+  });
+
+  await s3Client.send(command);
+
+  // Return the S3 URL
+  return `https://${process.env.AWS_S3_BUCKET}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`;
+};
+
+/**
+ * Process an object and upload all base64 images and audio to S3
  * @param {any} obj - The object to process
  * @param {string} folder - The folder in S3 to upload to
  * @returns {Promise<any>} - The processed object with S3 URLs
@@ -141,6 +201,9 @@ const processBase64Images = async (obj, folder = 'games') => {
   if (typeof obj === 'string') {
     if (isBase64Image(obj)) {
       return await uploadBase64ToS3(obj, folder);
+    }
+    if (isBase64Audio(obj)) {
+      return await uploadBase64AudioToS3(obj, folder);
     }
     return obj;
   }
@@ -162,6 +225,14 @@ const processBase64Images = async (obj, folder = 'games') => {
         isBase64Image(value)
       ) {
         processed[key] = await uploadBase64ToS3(value, folder);
+      }
+      // Check for audio field names
+      else if (
+        key.toLowerCase() === 'audio' &&
+        typeof value === 'string' &&
+        isBase64Audio(value)
+      ) {
+        processed[key] = await uploadBase64AudioToS3(value, folder);
       } else {
         processed[key] = await processBase64Images(value, folder);
       }
@@ -175,6 +246,8 @@ const processBase64Images = async (obj, folder = 'games') => {
 module.exports = {
   uploadCourse,
   uploadBase64ToS3,
+  uploadBase64AudioToS3,
   processBase64Images,
   isBase64Image,
+  isBase64Audio,
 };

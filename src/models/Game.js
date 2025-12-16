@@ -217,21 +217,6 @@ function validateGameContent(type, content, correctAnswer) {
       });
       break;
 
-    case 'matching_pairs':
-      if (!content.pairs || !Array.isArray(content.pairs)) {
-        throw new Error('Matching pairs game must have pairs array in content');
-      }
-      if (content.pairs.length < 2) {
-        throw new Error('Matching pairs game must have at least two pairs in content');
-      }
-      if (!correctAnswer.pairs || !Array.isArray(correctAnswer.pairs)) {
-        throw new Error('Matching pairs game must have pairs array in correctAnswer');
-      }
-      if (correctAnswer.pairs.length < 2) {
-        throw new Error('Matching pairs game must have at least two pairs in correctAnswer');
-      }
-      break;
-
     default:
       throw new Error(`Unknown game type: ${type}`);
   }

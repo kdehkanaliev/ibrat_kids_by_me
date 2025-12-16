@@ -136,6 +136,7 @@ exports.createGame = async (req, res) => {
       data: game,
     });
   } catch (error) {
+    console.log(error)
     if (error.name === 'ValidationError') {
       const messages = Object.values(error.errors).map((err) => err.message);
       return res.status(400).json({

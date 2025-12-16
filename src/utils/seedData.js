@@ -296,6 +296,31 @@ const sampleGames = [
     points: 25,
     timeLimit: 75,
   },
+  {
+    type: "matching_pairs",
+    level: 1,
+    difficulty: "easy",
+    content: {
+      pairs: [
+        { id: 1, text: "Cat", imageUrl: "/images/cat.jpg" },
+        { id: 2, text: "Dog", imageUrl: "/images/dog.jpg" },
+        { id: 3, text: "Bird", imageUrl: "/images/bird.jpg" },
+        { id: 4, imageUrl: "/images/cat-match.jpg" },
+        { id: 5, imageUrl: "/images/dog-match.jpg" },
+        { id: 6, imageUrl: "/images/bird-match.jpg" },
+      ],
+      instruction: "Match each animal name with its picture",
+    },
+    correctAnswer: {
+      matches: [
+        [1, 4],
+        [2, 5],
+        [3, 6],
+      ],
+    },
+    points: 15,
+    timeLimit: 60,
+  },
 ];
 
 const seedDatabase = async () => {

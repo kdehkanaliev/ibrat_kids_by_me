@@ -87,11 +87,11 @@ const gameValidation = {
         'color_match',
         'sort_it',
         'group_match',
+        'matching_pairs',
       ])
       .withMessage('Invalid game type'),
     body('level')
-      .notEmpty()
-      .withMessage('Level is required')
+      .optional()
       .isInt({ min: 1, max: 10 })
       .withMessage('Level must be between 1 and 10'),
     body('difficulty')
@@ -132,6 +132,7 @@ const gameValidation = {
         'color_match',
         'sort_it',
         'group_match',
+        'matching_pairs',
       ])
       .withMessage('Invalid game type'),
     body('level')
@@ -173,6 +174,7 @@ const gameValidation = {
         'color_match',
         'sort_it',
         'group_match',
+        'matching_pairs',
       ])
       .withMessage('Invalid game type'),
     query('difficulty')
@@ -233,6 +235,7 @@ const progressValidation = {
         'color_match',
         'sort_it',
         'group_match',
+        'matching_pairs',
       ])
       .withMessage('Invalid game type'),
     validate,

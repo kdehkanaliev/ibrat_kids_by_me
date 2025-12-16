@@ -15,6 +15,7 @@ const gameSchema = new mongoose.Schema(
           'color_match',
           'sort_it',
           'group_match',
+          'matching_pairs',
         ],
         message: '{VALUE} is not a valid game type',
       },
@@ -214,6 +215,15 @@ function validateGameContent(type, content, correctAnswer) {
           throw new Error(`Answer at index ${index} must have at least one optionId`);
         }
       });
+      break;
+
+    case 'matching_pairs':
+      if (!correctAnswer.pairs || !Array.isArray(correctAnswer.pairs)) {
+        throw new Error('Matching pairs game must have pairs array');
+      }
+      if (correctAnswer.pairs.length < 2) {
+        throw new Error('Matching pairs game must have at least two pairs');
+      }
       break;
 
     default:

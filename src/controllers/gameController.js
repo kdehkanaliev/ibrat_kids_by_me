@@ -128,6 +128,7 @@ exports.getRandomGame = async (req, res) => {
 // @access  Private/Admin
 exports.createGame = async (req, res) => {
   try {
+    console.log("req: ", req.body)
     const game = await Game.create(req.body);
 
     res.status(201).json({

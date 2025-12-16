@@ -1,4 +1,5 @@
 const Game = require('../models/Game');
+const { processBase64Images } = require('../middleware/upload');
 
 // @desc    Get all games with filters
 // @route   GET /api/games
@@ -128,15 +129,17 @@ exports.getRandomGame = async (req, res) => {
 // @access  Private/Admin
 exports.createGame = async (req, res) => {
   try {
-    console.log("req: ", req.body)
-    const game = await Game.create(req.body);
+    // Process base64 images in content and upload to S3
+    const processedBody = await processBase64Images(req.body, 'games');
+
+    const game = await Game.create(processedBody);
 
     res.status(201).json({
       success: true,
       data: game,
     });
   } catch (error) {
-    console.log(error)
+    console.log(error);
     if (error.name === 'ValidationError') {
       const messages = Object.values(error.errors).map((err) => err.message);
       return res.status(400).json({
@@ -177,7 +180,10 @@ exports.updateGame = async (req, res) => {
       });
     }
 
-    game = await Game.findByIdAndUpdate(req.params.id, req.body, {
+    // Process base64 images in content and upload to S3
+    const processedBody = await processBase64Images(req.body, 'games');
+
+    game = await Game.findByIdAndUpdate(req.params.id, processedBody, {
       new: true,
       runValidators: true,
     });

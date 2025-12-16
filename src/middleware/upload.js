@@ -1,7 +1,8 @@
 const multer = require('multer');
 const multerS3 = require('multer-s3');
-const { S3Client } = require('@aws-sdk/client-s3');
+const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
 const path = require('path');
+const crypto = require('crypto');
 
 const s3Client = new S3Client({
   region: process.env.AWS_REGION,
@@ -73,6 +74,107 @@ const uploadCourse = (req, res, next) => {
   upload(req, res, next);
 };
 
+/**
+ * Check if a string is a base64 encoded image
+ */
+const isBase64Image = (str) => {
+  if (typeof str !== 'string') return false;
+  return str.startsWith('data:image/') || /^[A-Za-z0-9+/=]{100,}$/.test(str);
+};
+
+/**
+ * Upload a base64 encoded image to S3
+ * @param {string} base64String - The base64 encoded image string
+ * @param {string} folder - The folder in S3 to upload to (default: 'games')
+ * @returns {Promise<string>} - The S3 URL of the uploaded image
+ */
+const uploadBase64ToS3 = async (base64String, folder = 'games') => {
+  let base64Data = base64String;
+  let mimeType = 'image/png';
+  let extension = '.png';
+
+  // Extract mime type and base64 data if it's a data URL
+  if (base64String.startsWith('data:')) {
+    const matches = base64String.match(/^data:([^;]+);base64,(.+)$/);
+    if (matches) {
+      mimeType = matches[1];
+      base64Data = matches[2];
+      // Get extension from mime type
+      const mimeToExt = {
+        'image/png': '.png',
+        'image/jpeg': '.jpg',
+        'image/jpg': '.jpg',
+        'image/gif': '.gif',
+        'image/webp': '.webp',
+        'image/svg+xml': '.svg',
+      };
+      extension = mimeToExt[mimeType] || '.png';
+    }
+  }
+
+  const buffer = Buffer.from(base64Data, 'base64');
+  const uniqueId = crypto.randomBytes(16).toString('hex');
+  const key = `${folder}/${uniqueId}${extension}`;
+
+  const command = new PutObjectCommand({
+    Bucket: process.env.AWS_S3_BUCKET,
+    Key: key,
+    Body: buffer,
+    ContentType: mimeType,
+  });
+
+  await s3Client.send(command);
+
+  // Return the S3 URL
+  return `https://${process.env.AWS_S3_BUCKET}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`;
+};
+
+/**
+ * Process an object and upload all base64 images to S3
+ * @param {any} obj - The object to process
+ * @param {string} folder - The folder in S3 to upload to
+ * @returns {Promise<any>} - The processed object with S3 URLs
+ */
+const processBase64Images = async (obj, folder = 'games') => {
+  if (obj === null || obj === undefined) return obj;
+
+  if (typeof obj === 'string') {
+    if (isBase64Image(obj)) {
+      return await uploadBase64ToS3(obj, folder);
+    }
+    return obj;
+  }
+
+  if (Array.isArray(obj)) {
+    return await Promise.all(obj.map((item) => processBase64Images(item, folder)));
+  }
+
+  if (typeof obj === 'object') {
+    const processed = {};
+    for (const [key, value] of Object.entries(obj)) {
+      // Check for common image field names
+      if (
+        (key.toLowerCase().includes('image') ||
+          key.toLowerCase().includes('img') ||
+          key === 'imageUrl' ||
+          key === 'cardBackImage') &&
+        typeof value === 'string' &&
+        isBase64Image(value)
+      ) {
+        processed[key] = await uploadBase64ToS3(value, folder);
+      } else {
+        processed[key] = await processBase64Images(value, folder);
+      }
+    }
+    return processed;
+  }
+
+  return obj;
+};
+
 module.exports = {
   uploadCourse,
+  uploadBase64ToS3,
+  processBase64Images,
+  isBase64Image,
 };

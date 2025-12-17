@@ -328,9 +328,6 @@ const seedDatabase = async () => {
     await mongoose.connect(process.env.MONGODB_URI);
     console.log("Connected to MongoDB");
 
-    await Game.deleteMany({});
-    console.log("Cleared existing games");
-
     await Game.insertMany(sampleGames);
     console.log(`Inserted ${sampleGames.length} sample games`);
 

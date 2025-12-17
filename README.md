@@ -523,6 +523,9 @@ Categorize cards into correct categories.
 ### 8. Group & Match
 Categorization is a game where players identify and select items that belong to a specific target category.
 
+### 8. Match pairs
+User must match pairs. 4x4 grid
+
 ## Error Handling
 
 All errors follow a standard format:

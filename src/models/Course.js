@@ -91,12 +91,10 @@ const courseSchema = new mongoose.Schema(
       type: [courseVideoSchema],
       default: [],
     },
-    games: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Game",
-      },
-    ],
+    games: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Game" }],
+      default: [],
+    },
     isActive: {
       type: Boolean,
       default: true,

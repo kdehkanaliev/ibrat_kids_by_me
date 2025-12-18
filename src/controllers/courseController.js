@@ -91,6 +91,7 @@ exports.createCourse = async (req, res) => {
       difficulty: req.body.difficulty,
       duration: req.body.duration,
       introduction_text: req.body.introduction_text,
+      games: req.body.games ? JSON.parse(req.body.games) : undefined,
     };
 
     if (req.files) {
@@ -171,6 +172,7 @@ exports.updateCourse = async (req, res) => {
       difficulty: req.body.difficulty,
       duration: req.body.duration,
       introduction_text: req.body.introduction_text,
+      games: req.body.games ? JSON.parse(req.body.games) : undefined,
     };
 
     Object.keys(updateData).forEach(

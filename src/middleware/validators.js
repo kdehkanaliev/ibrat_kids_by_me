@@ -75,6 +75,12 @@ const userValidation = {
 
 const gameValidation = {
   create: [
+    body('name')
+      .trim()
+      .notEmpty()
+      .withMessage('Game name is required')
+      .isLength({ min: 2 })
+      .withMessage('Game name must be at least 2 characters'),
     body('type')
       .notEmpty()
       .withMessage('Game type is required')
@@ -121,6 +127,11 @@ const gameValidation = {
   ],
 
   update: [
+    body('name')
+      .optional()
+      .trim()
+      .isLength({ min: 2 })
+      .withMessage('Game name must be at least 2 characters'),
     body('type')
       .optional()
       .isIn([
@@ -310,6 +321,14 @@ const courseValidation = {
       .optional()
       .isInt({ min: 1 })
       .withMessage('Points must be a positive number'),
+    body('games')
+      .optional()
+      .isArray()
+      .withMessage('Games must be an array'),
+    body('games.*')
+      .optional()
+      .isMongoId()
+      .withMessage('Each game must be a valid game ID'),
     validate,
   ],
 
@@ -382,6 +401,14 @@ const courseValidation = {
       .optional()
       .isInt({ min: 1 })
       .withMessage('Points must be a positive number'),
+    body('games')
+      .optional()
+      .isArray()
+      .withMessage('Games must be an array'),
+    body('games.*')
+      .optional()
+      .isMongoId()
+      .withMessage('Each game must be a valid game ID'),
     validate,
   ],
 

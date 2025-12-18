@@ -2,6 +2,10 @@ const mongoose = require('mongoose');
 
 const gameSchema = new mongoose.Schema(
   {
+    name: {
+      type: String,
+      required: [true, 'Game name is required']
+    },
     type: {
       type: String,
       required: [true, 'Game type is required'],

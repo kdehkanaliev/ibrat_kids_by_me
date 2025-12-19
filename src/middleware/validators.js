@@ -92,7 +92,7 @@ const gameValidation = {
         'shadow_match',
         'color_match',
         'sort_it',
-        'group_match',
+        'look_and_find',
         'matching_pairs',
       ])
       .withMessage('Invalid game type'),
@@ -142,7 +142,7 @@ const gameValidation = {
         'shadow_match',
         'color_match',
         'sort_it',
-        'group_match',
+        'look_and_find',
         'matching_pairs',
       ])
       .withMessage('Invalid game type'),
@@ -184,7 +184,7 @@ const gameValidation = {
         'shadow_match',
         'color_match',
         'sort_it',
-        'group_match',
+        'look_and_find',
         'matching_pairs',
       ])
       .withMessage('Invalid game type'),
@@ -245,7 +245,7 @@ const progressValidation = {
         'shadow_match',
         'color_match',
         'sort_it',
-        'group_match',
+        'look_and_find',
         'matching_pairs',
       ])
       .withMessage('Invalid game type'),

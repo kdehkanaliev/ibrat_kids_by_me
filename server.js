@@ -11,6 +11,7 @@ const gameRoutes = require('./src/routes/gameRoutes');
 const progressRoutes = require('./src/routes/progressRoutes');
 const letterRoutes = require('./src/routes/letterRoutes');
 const courseRoutes = require('./src/routes/courseRoutes');
+const avatarRoutes = require('./src/routes/avatarRoutes');
 
 const app = express();
 
@@ -27,6 +28,7 @@ app.use('/api/games', gameRoutes);
 app.use('/api/progress', progressRoutes);
 app.use('/api/letters', letterRoutes);
 app.use('/api/courses', courseRoutes);
+app.use('/api/avatars', avatarRoutes);
 
 app.get('/health', (req, res) => {
   res.status(200).json({
@@ -47,6 +49,7 @@ app.get('/', (req, res) => {
       progress: '/api/progress',
       letters: '/api/letters',
       courses: '/api/courses',
+      avatars: '/api/avatars',
       health: '/health',
     },
   });

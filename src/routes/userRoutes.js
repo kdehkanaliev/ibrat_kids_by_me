@@ -6,6 +6,7 @@ const {
   updateUser,
   getMe,
   getAllUsers,
+  patchUserAvatar,
 } = require('../controllers/userController');
 const { protect } = require('../middleware/auth');
 const { userValidation, paramValidation } = require('../middleware/validators');
@@ -19,5 +20,6 @@ router.get('/', protect, getAllUsers);
 router.get('/me', protect, getMe);
 router.get('/:id', protect, paramValidation.mongoId, getUser);
 router.put('/:id', protect, paramValidation.mongoId, userValidation.update, updateUser);
+router.patch('/:id', protect, paramValidation.mongoId, userValidation.patchAvatar, patchUserAvatar);
 
 module.exports = router;

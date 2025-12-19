@@ -71,6 +71,15 @@ const userValidation = {
       .withMessage('Age must be a positive number'),
     validate,
   ],
+
+  patchAvatar: [
+    body('avatarId')
+      .notEmpty()
+      .withMessage('Avatar ID is required')
+      .isMongoId()
+      .withMessage('Invalid avatar ID format'),
+    validate,
+  ],
 };
 
 const gameValidation = {
@@ -425,6 +434,34 @@ const courseValidation = {
   ],
 };
 
+const avatarValidation = {
+  create: [
+    body('name')
+      .trim()
+      .notEmpty()
+      .withMessage('Avatar name is required')
+      .isLength({ min: 2 })
+      .withMessage('Avatar name must be at least 2 characters'),
+    body('imageUrl')
+      .notEmpty()
+      .withMessage('Avatar image is required'),
+    validate,
+  ],
+
+  update: [
+    body('name')
+      .optional()
+      .trim()
+      .isLength({ min: 2 })
+      .withMessage('Avatar name must be at least 2 characters'),
+    body('imageUrl')
+      .optional()
+      .notEmpty()
+      .withMessage('Avatar image cannot be empty'),
+    validate,
+  ],
+};
+
 const paramValidation = {
   mongoId: [
     param('id').isMongoId().withMessage('Invalid ID format'),
@@ -441,5 +478,6 @@ module.exports = {
   gameValidation,
   progressValidation,
   courseValidation,
+  avatarValidation,
   paramValidation,
 };

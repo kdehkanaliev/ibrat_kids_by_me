@@ -136,6 +136,146 @@ Content-Type: application/json
 
 ---
 
+### Avatar Routes
+
+#### Get All Avatars
+```http
+GET /api/avatars
+Authorization: Bearer <token>
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "count": 5,
+  "data": [
+    {
+      "id": "...",
+      "name": "Cool Cat",
+      "imageUrl": "https://bucket.s3.amazonaws.com/avatars/cool-cat.png",
+      "isActive": true,
+      "createdAt": "...",
+      "updatedAt": "..."
+    }
+  ]
+}
+```
+
+#### Get Avatar by ID
+```http
+GET /api/avatars/:id
+Authorization: Bearer <token>
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "name": "Cool Cat",
+    "imageUrl": "https://bucket.s3.amazonaws.com/avatars/cool-cat.png",
+    "isActive": true,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+#### Create Avatar (Admin Only)
+```http
+POST /api/avatars
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "name": "Cool Cat",
+  "imageUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA..."
+}
+```
+
+**Note:** The `imageUrl` field accepts either a base64 encoded image (will be uploaded to S3) or a direct S3 URL.
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "name": "Cool Cat",
+    "imageUrl": "https://bucket.s3.amazonaws.com/avatars/...",
+    "isActive": true,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+#### Update Avatar (Admin Only)
+```http
+PUT /api/avatars/:id
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "name": "Updated Avatar Name",
+  "imageUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA..."
+}
+```
+
+#### Delete Avatar (Admin Only)
+```http
+DELETE /api/avatars/:id
+Authorization: Bearer <token>
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "message": "Avatar deleted successfully",
+  "data": {}
+}
+```
+
+#### Assign Avatar to User
+```http
+PATCH /api/users/:id
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "avatarId": "avatar_id_here"
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "name": "John Doe",
+    "email": "john@example.com",
+    "age": 8,
+    "totalScore": 100,
+    "level": 2,
+    "isAdmin": false,
+    "avatar": {
+      "id": "...",
+      "name": "Cool Cat",
+      "imageUrl": "https://bucket.s3.amazonaws.com/avatars/cool-cat.png"
+    },
+    "updatedAt": "..."
+  }
+}
+```
+
+**Note:** All user GET endpoints (GET /api/users, GET /api/users/:id, GET /api/users/me, POST /api/users/login, POST /api/users) now include the `avatar` object in the response if the user has an avatar assigned.
+
+---
+
 ### Game Routes
 
 #### Get All Games

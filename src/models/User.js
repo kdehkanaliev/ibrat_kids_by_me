@@ -45,6 +45,10 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    avatarId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Avatar',
+    },
   },
   {
     timestamps: true,

@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const Avatar = require('../models/Avatar');
 
 // @desc    Register new user
 // @route   POST /api/users
@@ -40,6 +41,7 @@ exports.createUser = async (req, res) => {
           totalScore: user.totalScore,
           level: user.level,
           isAdmin: user.isAdmin,
+          avatar: null,
           createdAt: user.createdAt,
         },
         token,
@@ -86,7 +88,7 @@ exports.loginUser = async (req, res) => {
       });
     }
 
-    const user = await User.findOne({ email }).select('+password');
+    const user = await User.findOne({ email }).select('+password').populate('avatarId');
 
     if (!user) {
       return res.status(401).json({
@@ -123,6 +125,11 @@ exports.loginUser = async (req, res) => {
           totalScore: user.totalScore,
           level: user.level,
           isAdmin: user.isAdmin,
+          avatar: user.avatarId ? {
+            id: user.avatarId._id,
+            name: user.avatarId.name,
+            imageUrl: user.avatarId.imageUrl,
+          } : null,
         },
         token,
       },
@@ -144,7 +151,7 @@ exports.loginUser = async (req, res) => {
 // @access  Private
 exports.getUser = async (req, res) => {
   try {
-    const user = await User.findById(req.params.id);
+    const user = await User.findById(req.params.id).populate('avatarId');
 
     if (!user) {
       return res.status(404).json({
@@ -166,6 +173,11 @@ exports.getUser = async (req, res) => {
         totalScore: user.totalScore,
         level: user.level,
         isAdmin: user.isAdmin,
+        avatar: user.avatarId ? {
+          id: user.avatarId._id,
+          name: user.avatarId.name,
+          imageUrl: user.avatarId.imageUrl,
+        } : null,
         createdAt: user.createdAt,
         updatedAt: user.updatedAt,
       },
@@ -214,6 +226,8 @@ exports.updateUser = async (req, res) => {
     Object.assign(user, updateData);
     await user.save();
 
+    await user.populate('avatarId');
+
     res.status(200).json({
       success: true,
       data: {
@@ -224,6 +238,11 @@ exports.updateUser = async (req, res) => {
         totalScore: user.totalScore,
         level: user.level,
         isAdmin: user.isAdmin,
+        avatar: user.avatarId ? {
+          id: user.avatarId._id,
+          name: user.avatarId.name,
+          imageUrl: user.avatarId.imageUrl,
+        } : null,
         updatedAt: user.updatedAt,
       },
     });
@@ -256,7 +275,7 @@ exports.updateUser = async (req, res) => {
 // @access  Private
 exports.getAllUsers = async (req, res) => {
   try {
-    const users = await User.find().select('-password');
+    const users = await User.find().select('-password').populate('avatarId');
 
     res.status(200).json({
       success: true,
@@ -268,6 +287,11 @@ exports.getAllUsers = async (req, res) => {
         totalScore: user.totalScore,
         level: user.level,
         isAdmin: user.isAdmin,
+        avatar: user.avatarId ? {
+          id: user.avatarId._id,
+          name: user.avatarId.name,
+          imageUrl: user.avatarId.imageUrl,
+        } : null,
         createdAt: user.createdAt,
         updatedAt: user.updatedAt,
       })),
@@ -288,16 +312,130 @@ exports.getAllUsers = async (req, res) => {
 // @route   GET /api/users/me
 // @access  Private
 exports.getMe = async (req, res) => {
-  res.status(200).json({
-    success: true,
-    data: {
-      id: req.user._id,
-      name: req.user.name,
-      email: req.user.email,
-      age: req.user.age,
-      totalScore: req.user.totalScore,
-      level: req.user.level,
-      isAdmin: req.user.isAdmin,
-    },
-  });
+  try {
+    const user = await User.findById(req.user._id).populate('avatarId');
+
+    res.status(200).json({
+      success: true,
+      data: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        age: user.age,
+        totalScore: user.totalScore,
+        level: user.level,
+        isAdmin: user.isAdmin,
+        avatar: user.avatarId ? {
+          id: user.avatarId._id,
+          name: user.avatarId.name,
+          imageUrl: user.avatarId.imageUrl,
+        } : null,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error fetching user',
+        details: error.message,
+      },
+    });
+  }
+};
+
+// @desc    Update user avatar
+// @route   PATCH /api/users/:id
+// @access  Private
+exports.patchUserAvatar = async (req, res) => {
+  try {
+    const { avatarId } = req.body;
+
+    if (!avatarId) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Avatar ID is required',
+        },
+      });
+    }
+
+    // Check if avatar exists
+    const avatar = await Avatar.findById(avatarId);
+    if (!avatar) {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Avatar not found',
+        },
+      });
+    }
+
+    const user = await User.findById(req.params.id);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'User not found',
+        },
+      });
+    }
+
+    if (req.user._id.toString() !== req.params.id && !req.user.isAdmin) {
+      return res.status(403).json({
+        success: false,
+        error: {
+          code: 'FORBIDDEN',
+          message: 'Not authorized to update this user',
+        },
+      });
+    }
+
+    user.avatarId = avatarId;
+    await user.save();
+
+    await user.populate('avatarId');
+
+    res.status(200).json({
+      success: true,
+      data: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        age: user.age,
+        totalScore: user.totalScore,
+        level: user.level,
+        isAdmin: user.isAdmin,
+        avatar: user.avatarId ? {
+          id: user.avatarId._id,
+          name: user.avatarId.name,
+          imageUrl: user.avatarId.imageUrl,
+        } : null,
+        updatedAt: user.updatedAt,
+      },
+    });
+  } catch (error) {
+    if (error.kind === 'ObjectId') {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Invalid avatar ID format',
+        },
+      });
+    }
+
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error updating user avatar',
+        details: error.message,
+      },
+    });
+  }
 };

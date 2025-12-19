@@ -101,9 +101,10 @@ const sampleGames = [
     points: 25,
   },
   {
-    type: "group_match",
+    type: "look_and_find",
     level: 1,
     difficulty: "easy",
+    random: true,
     content: {
       categories: [{ id: "plov", text: "Plov", imageUrl: "/images/plov.jpg" }],
       options: [
@@ -173,9 +174,10 @@ const sampleGames = [
     timeLimit: 60,
   },
   {
-    type: "group_match",
+    type: "look_and_find",
     level: 2,
     difficulty: "medium",
+    random: true,
     content: {
       categories: [
         { id: "winter", text: "Winter" },
@@ -209,9 +211,10 @@ const sampleGames = [
     timeLimit: 90,
   },
   {
-    type: "group_match",
+    type: "look_and_find",
     level: 3,
     difficulty: "hard",
+    random: false,
     content: {
       categories: [
         { id: "mammals", text: "Mammals", imageUrl: "/images/mammals.jpg" },

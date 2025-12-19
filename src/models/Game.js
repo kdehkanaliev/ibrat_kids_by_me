@@ -18,7 +18,7 @@ const gameSchema = new mongoose.Schema(
           'shadow_match',
           'color_match',
           'sort_it',
-          'group_match',
+          'look_and_find',
           'matching_pairs',
         ],
         message: '{VALUE} is not a valid game type',
@@ -53,6 +53,10 @@ const gameSchema = new mongoose.Schema(
     timeLimit: {
       type: Number,
       min: [1, 'Time limit must be a positive number'],
+    },
+    random: {
+      type: Boolean,
+      default: false,
     },
     isActive: {
       type: Boolean,
@@ -171,12 +175,12 @@ function validateGameContent(type, content, correctAnswer) {
       }
       break;
 
-    case 'group_match':
+    case 'look_and_find':
       if (!content.categories || !Array.isArray(content.categories)) {
-        throw new Error('Group match game must have categories array');
+        throw new Error('Look and find game must have categories array');
       }
       if (content.categories.length < 1) {
-        throw new Error('Group match game must have at least one category');
+        throw new Error('Look and find game must have at least one category');
       }
       content.categories.forEach((category, index) => {
         if (!category.id) {
@@ -188,10 +192,10 @@ function validateGameContent(type, content, correctAnswer) {
       });
 
       if (!content.options || !Array.isArray(content.options)) {
-        throw new Error('Group match game must have options array');
+        throw new Error('Look and find game must have options array');
       }
       if (content.options.length < 2) {
-        throw new Error('Group match game must have at least two options');
+        throw new Error('Look and find game must have at least two options');
       }
       content.options.forEach((option, index) => {
         if (!option.id) {
@@ -203,10 +207,10 @@ function validateGameContent(type, content, correctAnswer) {
       });
 
       if (!correctAnswer.answers || !Array.isArray(correctAnswer.answers)) {
-        throw new Error('Group match game must have answers array in correctAnswer');
+        throw new Error('Look and find game must have answers array in correctAnswer');
       }
       if (correctAnswer.answers.length < 1) {
-        throw new Error('Group match game must have at least one correct answer');
+        throw new Error('Look and find game must have at least one correct answer');
       }
       correctAnswer.answers.forEach((answer, index) => {
         if (!answer.categoryId) {

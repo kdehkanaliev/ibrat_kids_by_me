@@ -1,6 +1,65 @@
 const Game = require('../models/Game');
 const { processBase64Images } = require('../middleware/upload');
 
+const shuffleArray = (arr = []) => {
+  const array = [...arr];
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+};
+
+const shuffleGameContent = (game) => {
+  if (!game.random) return;
+
+  if (['matching_pairs', 'match_card'].includes(game.type)) {
+    return;
+  }
+
+  switch (game.type) {
+    case 'look_and_find':
+      if (game.content?.options && Array.isArray(game.content.options)) {
+        game.content.options = shuffleArray(game.content.options);
+      }
+      break;
+
+    case 'odd_one_out':
+    case 'sort_it':
+      if (game.content?.items && Array.isArray(game.content.items)) {
+        game.content.items = shuffleArray(game.content.items);
+      }
+      break;
+
+    case 'word_builder':
+      if (game.content?.letters && Array.isArray(game.content.letters)) {
+        game.content.letters = shuffleArray(game.content.letters);
+      }
+      break;
+
+    case 'shadow_match':
+      if (game.content?.objects && Array.isArray(game.content.objects)) {
+        game.content.objects = shuffleArray(game.content.objects);
+      }
+      if (game.content?.shadows && Array.isArray(game.content.shadows)) {
+        game.content.shadows = shuffleArray(game.content.shadows);
+      }
+      break;
+
+    case 'color_match':
+      if (game.content?.colors && Array.isArray(game.content.colors)) {
+        game.content.colors = shuffleArray(game.content.colors);
+      }
+      if (game.content?.objects && Array.isArray(game.content.objects)) {
+        game.content.objects = shuffleArray(game.content.objects);
+      }
+      break;
+
+    default:
+      break;
+  }
+};
+
 // @desc    Get all games with filters
 // @route   GET /api/games
 // @access  Private
@@ -42,40 +101,25 @@ exports.getGames = async (req, res) => {
 // @access  Private
 exports.getGame = async (req, res) => {
   try {
-    const game = await Game.findById(req.params.id);
+    const game = await Game.findById(req.params.id).lean();
 
     if (!game) {
       return res.status(404).json({
         success: false,
-        error: {
-          code: 'NOT_FOUND',
-          message: 'Game not found',
-        },
+        error: { code: 'NOT_FOUND', message: 'Game not found' },
       });
     }
+
+    shuffleGameContent(game);
 
     res.status(200).json({
       success: true,
       data: game,
     });
   } catch (error) {
-    if (error.kind === 'ObjectId') {
-      return res.status(404).json({
-        success: false,
-        error: {
-          code: 'NOT_FOUND',
-          message: 'Game not found',
-        },
-      });
-    }
-
     res.status(500).json({
       success: false,
-      error: {
-        code: 'SERVER_ERROR',
-        message: 'Error fetching game',
-        details: error.message,
-      },
+      error: { code: 'SERVER_ERROR', message: 'Error fetching game' },
     });
   }
 };
@@ -88,38 +132,32 @@ exports.getRandomGame = async (req, res) => {
     const { type } = req.query;
 
     const query = { isActive: true };
-
-    if (type) {
-      query.type = type;
-    }
+    if (type) query.type = type;
 
     const games = await Game.aggregate([
       { $match: query },
       { $sample: { size: 1 } },
     ]);
 
-    if (games.length === 0) {
+    if (!games.length) {
       return res.status(404).json({
         success: false,
-        error: {
-          code: 'NOT_FOUND',
-          message: 'No games found matching criteria',
-        },
+        error: { code: 'NOT_FOUND', message: 'No games found' },
       });
     }
 
+    const game = games[0];
+
+    shuffleGameContent(game);
+
     res.status(200).json({
       success: true,
-      data: games[0],
+      data: game,
     });
   } catch (error) {
     res.status(500).json({
       success: false,
-      error: {
-        code: 'SERVER_ERROR',
-        message: 'Error fetching random game',
-        details: error.message,
-      },
+      error: { code: 'SERVER_ERROR', message: 'Error fetching random game' },
     });
   }
 };

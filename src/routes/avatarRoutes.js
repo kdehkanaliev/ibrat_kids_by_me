@@ -14,7 +14,7 @@ const router = express.Router();
 router.get('/', protect, getAvatars);
 router.get('/:id', protect, paramValidation.mongoId, getAvatar);
 
-router.post('/', protect, adminOnly, avatarValidation.create, createAvatar);
+router.post('/', protect, avatarValidation.create, createAvatar);
 router.put('/:id', protect, adminOnly, paramValidation.mongoId, avatarValidation.update, updateAvatar);
 router.delete('/:id', protect, adminOnly, paramValidation.mongoId, deleteAvatar);
 

@@ -183,7 +183,7 @@ Authorization: Bearer <token>
 }
 ```
 
-#### Create Avatar (Admin Only)
+#### Create Avatar
 ```http
 POST /api/avatars
 Authorization: Bearer <token>
@@ -195,7 +195,7 @@ Content-Type: application/json
 }
 ```
 
-**Note:** The `imageUrl` field accepts either a base64 encoded image (will be uploaded to S3) or a direct S3 URL.
+**Note:** The `imageUrl` field accepts either a base64 encoded image (will be uploaded to S3) or a direct S3 URL. Any authenticated user can upload avatars.
 
 **Response:**
 ```json

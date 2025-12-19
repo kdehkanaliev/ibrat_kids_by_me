@@ -60,7 +60,7 @@ exports.getAvatar = async (req, res) => {
 
 // @desc    Create new avatar
 // @route   POST /api/avatars
-// @access  Private/Admin
+// @access  Private
 exports.createAvatar = async (req, res) => {
   try {
     // Process base64 image and upload to S3

@@ -128,15 +128,28 @@ function validateGameContent(type, content, correctAnswer) {
       break;
 
     case 'word_builder':
-      if (!content.targetWord || typeof content.targetWord !== 'string') {
-        throw new Error('Word builder game must have targetWord string');
+      if (!content.words || !Array.isArray(content.words)) {
+        throw new Error('Word builder game must have words array');
       }
-      if (!content.letters || !Array.isArray(content.letters)) {
-        throw new Error('Word builder game must have letters array');
+      if (content.words.length < 1) {
+        throw new Error('Word builder game must have at least one word');
       }
-      if (!correctAnswer.word || !correctAnswer.order) {
-        throw new Error('Word builder game must have word and order in correctAnswer');
+      content.words.forEach((wordObj, index) => {
+        if (!wordObj.word || typeof wordObj.word !== 'string') {
+          throw new Error(`Word at index ${index} must have a word string`);
+        }
+        if (!wordObj.letters || !Array.isArray(wordObj.letters)) {
+          throw new Error(`Word at index ${index} must have letters array`);
+        }
+      });
+      if (!correctAnswer.words || !Array.isArray(correctAnswer.words)) {
+        throw new Error('Word builder game must have words array in correctAnswer');
       }
+      correctAnswer.words.forEach((answerWord, index) => {
+        if (!answerWord.word || !answerWord.order || !Array.isArray(answerWord.order)) {
+          throw new Error(`Answer word at index ${index} must have word string and order array`);
+        }
+      });
       break;
 
     case 'shadow_match':

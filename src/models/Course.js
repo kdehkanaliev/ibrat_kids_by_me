@@ -52,6 +52,10 @@ const courseSchema = new mongoose.Schema(
       required: [true, "Course title is required"],
       trim: true,
     },
+    title_text_image: {
+      type: String,
+      default: "",
+    },
     description: {
       type: String,
       default: "",

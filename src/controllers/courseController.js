@@ -1,4 +1,5 @@
 const Course = require('../models/Course');
+const { processBase64Images } = require('../middleware/upload');
 
 // @desc    Get all courses with filters
 // @route   GET /api/courses
@@ -84,14 +85,18 @@ exports.getCourse = async (req, res) => {
 // @access  Private/Admin
 exports.createCourse = async (req, res) => {
   try {
+    // Process base64 images (including title_text_image) to S3 URLs
+    const processedBody = await processBase64Images(req.body, 'courses');
+
     const courseData = {
-      title: req.body.title,
-      description: req.body.description,
-      level: req.body.level,
-      difficulty: req.body.difficulty,
-      duration: req.body.duration,
-      introduction_text: req.body.introduction_text,
-      games: req.body.games ? JSON.parse(req.body.games) : undefined,
+      title: processedBody.title,
+      title_text_image: processedBody.title_text_image,
+      description: processedBody.description,
+      level: processedBody.level,
+      difficulty: processedBody.difficulty,
+      duration: processedBody.duration,
+      introduction_text: processedBody.introduction_text,
+      games: processedBody.games ? JSON.parse(processedBody.games) : undefined,
     };
 
     if (req.files) {
@@ -165,14 +170,18 @@ exports.updateCourse = async (req, res) => {
       });
     }
 
+    // Process base64 images (including title_text_image) to S3 URLs
+    const processedBody = await processBase64Images(req.body, 'courses');
+
     const updateData = {
-      title: req.body.title,
-      description: req.body.description,
-      level: req.body.level,
-      difficulty: req.body.difficulty,
-      duration: req.body.duration,
-      introduction_text: req.body.introduction_text,
-      games: req.body.games ? JSON.parse(req.body.games) : undefined,
+      title: processedBody.title,
+      title_text_image: processedBody.title_text_image,
+      description: processedBody.description,
+      level: processedBody.level,
+      difficulty: processedBody.difficulty,
+      duration: processedBody.duration,
+      introduction_text: processedBody.introduction_text,
+      games: processedBody.games ? JSON.parse(processedBody.games) : undefined,
     };
 
     Object.keys(updateData).forEach(

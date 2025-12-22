@@ -452,6 +452,7 @@ Authorization: Bearer <token>
     {
       "id": "...",
       "title": "Learn the Alphabet",
+      "title_text_image": "https://bucket.s3.amazonaws.com/courses/title-image.png",
       "description": "Introduction to letters A-Z",
       "level": 1,
       "difficulty": "easy",
@@ -495,6 +496,7 @@ Authorization: Bearer <token>
   "data": {
     "id": "...",
     "title": "Learn the Alphabet",
+    "title_text_image": "https://bucket.s3.amazonaws.com/courses/title-image.png",
     "description": "Introduction to letters A-Z",
     "level": 1,
     "difficulty": "easy",
@@ -514,10 +516,11 @@ Authorization: Bearer <token>
 ```http
 POST /api/courses
 Authorization: Bearer <token>
-Content-Type: multipart/form-data
+Content-Type: multipart/form-data OR application/json
 
-Form Fields:
+Form Fields (multipart/form-data):
 - title: "Learn the Alphabet" (required)
+- title_text_image: base64 encoded image (optional) - Visual representation of the title
 - description: "Introduction to letters A-Z" (optional)
 - level: 1 (optional, default: 1)
 - difficulty: "easy" (optional, default: "easy")
@@ -528,6 +531,20 @@ Form Fields:
 - course_videos: <video file 1> (optional, can upload multiple)
 - course_videos: <video file 2> (optional)
 - course_videos_data: JSON string with video metadata (required if uploading course_videos)
+
+JSON Body (application/json) - For base64 uploads:
+{
+  "title": "Learn the Alphabet",
+  "title_text_image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...",
+  "description": "Introduction to letters A-Z",
+  "level": 1,
+  "difficulty": "easy",
+  "duration": 3600,
+  "introduction_text": "Welcome to the alphabet course!"
+}
+
+Note: The title_text_image field accepts base64 encoded images (PNG, JPEG, GIF, WebP, SVG)
+which will be automatically uploaded to S3 and replaced with the S3 URL.
 
 Example course_videos_data:
 [
@@ -575,6 +592,7 @@ curl -X POST http://localhost:5000/api/courses \
   "data": {
     "id": "...",
     "title": "Learn the Alphabet",
+    "title_text_image": "https://bucket.s3.amazonaws.com/courses/abc123.png",
     "thumbnail": "https://bucket.s3.amazonaws.com/courses/images/...",
     "introduction_video": "https://bucket.s3.amazonaws.com/courses/videos/...",
     "course_videos": [
@@ -592,10 +610,11 @@ curl -X POST http://localhost:5000/api/courses \
 ```http
 PUT /api/courses/:id
 Authorization: Bearer <token>
-Content-Type: multipart/form-data
+Content-Type: multipart/form-data OR application/json
 
 Form Fields (all optional):
 - title: "Updated Course Title"
+- title_text_image: base64 encoded image OR S3 URL - Visual representation of the title
 - description: "Updated description"
 - level: 2
 - difficulty: "medium"
@@ -607,8 +626,17 @@ Form Fields (all optional):
 - course_videos: <video file 2>
 - course_videos_data: JSON string with video metadata (required if uploading new course_videos)
 
-Note: If you upload new course_videos, they will replace ALL existing course videos.
-If you want to keep existing videos, don't include the course_videos field.
+JSON Body Example (application/json):
+{
+  "title": "Updated Course Title",
+  "title_text_image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...",
+  "description": "Updated description"
+}
+
+Note:
+- If you upload new course_videos, they will replace ALL existing course videos.
+- If you want to keep existing videos, don't include the course_videos field.
+- The title_text_image field accepts base64 encoded images which will be automatically uploaded to S3.
 ```
 
 **cURL Example:**

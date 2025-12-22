@@ -324,6 +324,82 @@ const sampleGames = [
     points: 15,
     timeLimit: 60,
   },
+  {
+    name: "Vocabulary Squares",
+    type: "squares",
+    level: 1,
+    difficulty: "easy",
+    content: {
+      gridSize: {
+        rows: 4,
+        cols: 4,
+      },
+      grid: [
+        ["A", "P", "P", "L"],
+        ["P", "O", "R", "E"],
+        ["E", "L", "O", "M"],
+        ["S", "T", "A", "R"],
+      ],
+      words: [
+        {
+          id: 1765974001,
+          text: "APPLE",
+          audio:
+            "https://ibrat-kids.s3.us-east-1.amazonaws.com/games/audio/apple.mp3",
+          image: "https://ibrat-kids.s3.us-east-1.amazonaws.com/games/apple.webp",
+        },
+        {
+          id: 1765974002,
+          text: "PEAR",
+          audio:
+            "https://ibrat-kids.s3.us-east-1.amazonaws.com/games/audio/pear.mp3",
+          image: "https://ibrat-kids.s3.us-east-1.amazonaws.com/games/pear.webp",
+        },
+        {
+          id: 1765974003,
+          text: "STAR",
+          audio:
+            "https://ibrat-kids.s3.us-east-1.amazonaws.com/games/audio/star.mp3",
+          image: "https://ibrat-kids.s3.us-east-1.amazonaws.com/games/star.webp",
+        },
+      ],
+      hintColor: "#FF5733",
+    },
+    correctAnswer: {
+      wordLocations: [
+        {
+          wordId: 1765974001,
+          path: [
+            [0, 0],
+            [0, 1],
+            [0, 2],
+            [0, 3],
+            [1, 3],
+          ],
+        },
+        {
+          wordId: 1765974002,
+          path: [
+            [1, 0],
+            [1, 1],
+            [1, 2],
+            [1, 3],
+          ],
+        },
+        {
+          wordId: 1765974003,
+          path: [
+            [3, 0],
+            [3, 1],
+            [3, 2],
+            [3, 3],
+          ],
+        },
+      ],
+    },
+    points: 15,
+    timeLimit: 90,
+  },
 ];
 
 const seedDatabase = async () => {

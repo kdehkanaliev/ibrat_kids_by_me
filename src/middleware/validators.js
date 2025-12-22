@@ -103,6 +103,7 @@ const gameValidation = {
         'sort_it',
         'look_and_find',
         'matching_pairs',
+        'squares',
       ])
       .withMessage('Invalid game type'),
     body('level')
@@ -153,6 +154,7 @@ const gameValidation = {
         'sort_it',
         'look_and_find',
         'matching_pairs',
+        'squares',
       ])
       .withMessage('Invalid game type'),
     body('level')
@@ -195,6 +197,7 @@ const gameValidation = {
         'sort_it',
         'look_and_find',
         'matching_pairs',
+        'squares',
       ])
       .withMessage('Invalid game type'),
     query('difficulty')
@@ -256,6 +259,7 @@ const progressValidation = {
         'sort_it',
         'look_and_find',
         'matching_pairs',
+        'squares',
       ])
       .withMessage('Invalid game type'),
     validate,

@@ -20,6 +20,7 @@ const gameSchema = new mongoose.Schema(
           'sort_it',
           'look_and_find',
           'matching_pairs',
+          'squares',
         ],
         message: '{VALUE} is not a valid game type',
       },
@@ -239,6 +240,71 @@ function validateGameContent(type, content, correctAnswer) {
       break;
 
     case 'matching_pairs':
+      break;
+
+    case 'squares':
+      if (!content.gridSize || typeof content.gridSize !== 'object') {
+        throw new Error('Squares game must have gridSize object');
+      }
+      if (typeof content.gridSize.rows !== 'number' || content.gridSize.rows < 1) {
+        throw new Error('Squares game gridSize must have valid rows number');
+      }
+      if (typeof content.gridSize.cols !== 'number' || content.gridSize.cols < 1) {
+        throw new Error('Squares game gridSize must have valid cols number');
+      }
+      if (!content.grid || !Array.isArray(content.grid)) {
+        throw new Error('Squares game must have grid array');
+      }
+      if (content.grid.length !== content.gridSize.rows) {
+        throw new Error('Squares game grid rows must match gridSize.rows');
+      }
+      content.grid.forEach((row, rowIndex) => {
+        if (!Array.isArray(row)) {
+          throw new Error(`Grid row at index ${rowIndex} must be an array`);
+        }
+        if (row.length !== content.gridSize.cols) {
+          throw new Error(`Grid row at index ${rowIndex} must have ${content.gridSize.cols} columns`);
+        }
+      });
+      if (!content.words || !Array.isArray(content.words)) {
+        throw new Error('Squares game must have words array');
+      }
+      if (content.words.length < 1) {
+        throw new Error('Squares game must have at least one word');
+      }
+      content.words.forEach((word, index) => {
+        if (!word.id) {
+          throw new Error(`Word at index ${index} must have an id`);
+        }
+        if (!word.text || typeof word.text !== 'string') {
+          throw new Error(`Word at index ${index} must have a text string`);
+        }
+      });
+      if (!correctAnswer.wordLocations || !Array.isArray(correctAnswer.wordLocations)) {
+        throw new Error('Squares game must have wordLocations array in correctAnswer');
+      }
+      if (correctAnswer.wordLocations.length !== content.words.length) {
+        throw new Error('Squares game must have wordLocation for each word');
+      }
+      correctAnswer.wordLocations.forEach((location, index) => {
+        if (!location.wordId) {
+          throw new Error(`Word location at index ${index} must have wordId`);
+        }
+        if (!location.path || !Array.isArray(location.path)) {
+          throw new Error(`Word location at index ${index} must have path array`);
+        }
+        if (location.path.length < 1) {
+          throw new Error(`Word location at index ${index} must have at least one coordinate`);
+        }
+        location.path.forEach((coord, coordIndex) => {
+          if (!Array.isArray(coord) || coord.length !== 2) {
+            throw new Error(`Path coordinate at index ${coordIndex} for word location ${index} must be [row, col] array`);
+          }
+          if (typeof coord[0] !== 'number' || typeof coord[1] !== 'number') {
+            throw new Error(`Path coordinate at index ${coordIndex} for word location ${index} must contain numbers`);
+          }
+        });
+      });
       break;
 
     default:

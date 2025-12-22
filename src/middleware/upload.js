@@ -21,13 +21,13 @@ const combinedFilter = (req, file, cb) => {
     'video/x-ms-wmv',
     'video/webm',
   ];
-  const imageMimeTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp'];
+  const imageMimeTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp', 'image/gif', 'image/svg+xml'];
 
-  if (file.fieldname === 'thumbnail') {
+  if (file.fieldname === 'thumbnail' || file.fieldname === 'title_text_image') {
     if (imageMimeTypes.includes(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error('Thumbnail must be an image (JPEG, PNG, WebP)'), false);
+      cb(new Error('Image must be JPEG, PNG, WebP, GIF, or SVG'), false);
     }
   } else if (
     file.fieldname === 'introduction_video' ||
@@ -64,6 +64,7 @@ const createUploadMiddleware = () => {
     },
   }).fields([
     { name: 'thumbnail', maxCount: 1 },
+    { name: 'title_text_image', maxCount: 1 },
     { name: 'introduction_video', maxCount: 1 },
     { name: 'course_videos', maxCount: 20 },
   ]);

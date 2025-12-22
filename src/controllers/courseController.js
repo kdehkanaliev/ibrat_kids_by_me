@@ -104,6 +104,10 @@ exports.createCourse = async (req, res) => {
         courseData.thumbnail = req.files.thumbnail[0].location;
       }
 
+      if (req.files.title_text_image && req.files.title_text_image[0]) {
+        courseData.title_text_image = req.files.title_text_image[0].location;
+      }
+
       if (req.files.introduction_video && req.files.introduction_video[0]) {
         courseData.introduction_video = req.files.introduction_video[0].location;
       }
@@ -191,6 +195,10 @@ exports.updateCourse = async (req, res) => {
     if (req.files) {
       if (req.files.thumbnail && req.files.thumbnail[0]) {
         updateData.thumbnail = req.files.thumbnail[0].location;
+      }
+
+      if (req.files.title_text_image && req.files.title_text_image[0]) {
+        updateData.title_text_image = req.files.title_text_image[0].location;
       }
 
       if (req.files.introduction_video && req.files.introduction_video[0]) {

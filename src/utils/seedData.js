@@ -5,6 +5,7 @@ require("dotenv").config({ path: path.join(__dirname, "../../.env") });
 
 const sampleGames = [
   {
+    name: "Match the Cards",
     type: "match_card",
     level: 1,
     difficulty: "easy",
@@ -25,6 +26,7 @@ const sampleGames = [
     points: 10,
   },
   {
+    name: "Find the Odd One Out",
     type: "odd_one_out",
     level: 1,
     difficulty: "easy",
@@ -42,6 +44,7 @@ const sampleGames = [
     points: 15,
   },
   {
+    name: "Build the Word",
     type: "word_builder",
     level: 2,
     difficulty: "medium",
@@ -57,6 +60,7 @@ const sampleGames = [
     points: 20,
   },
   {
+    name: "Color Matching",
     type: "color_match",
     level: 1,
     difficulty: "easy",
@@ -79,6 +83,7 @@ const sampleGames = [
     points: 10,
   },
   {
+    name: "Sort It Out",
     type: "sort_it",
     level: 2,
     difficulty: "medium",
@@ -101,6 +106,7 @@ const sampleGames = [
     points: 25,
   },
   {
+    name: "Plov Ingredients",
     type: "look_and_find",
     level: 1,
     difficulty: "easy",
@@ -174,6 +180,7 @@ const sampleGames = [
     timeLimit: 60,
   },
   {
+    name: "Seasons and Months",
     type: "look_and_find",
     level: 2,
     difficulty: "medium",
@@ -211,6 +218,7 @@ const sampleGames = [
     timeLimit: 90,
   },
   {
+    name: "Animal Categories",
     type: "look_and_find",
     level: 3,
     difficulty: "hard",
@@ -254,52 +262,7 @@ const sampleGames = [
     timeLimit: 120,
   },
   {
-    type: "group_match",
-    level: 2,
-    difficulty: "medium",
-    content: {
-      categories: [
-        { id: "red", text: "Red Objects" },
-        { id: "blue", text: "Blue Objects" },
-      ],
-      options: [
-        { id: "apple", text: "Apple", imageUrl: "/images/apple.jpg" },
-        { id: "sky", text: "Sky", imageUrl: "/images/sky.jpg" },
-        {
-          id: "strawberry",
-          text: "Strawberry",
-          imageUrl: "/images/strawberry.jpg",
-        },
-        { id: "ocean", text: "Ocean", imageUrl: "/images/ocean.jpg" },
-        {
-          id: "firetruck",
-          text: "Fire Truck",
-          imageUrl: "/images/firetruck.jpg",
-        },
-        {
-          id: "blueberry",
-          text: "Blueberry",
-          imageUrl: "/images/blueberry.jpg",
-        },
-      ],
-      instruction: "Group the objects by their primary color",
-    },
-    correctAnswer: {
-      answers: [
-        {
-          categoryId: "red",
-          optionIds: ["apple", "strawberry", "firetruck"],
-        },
-        {
-          categoryId: "blue",
-          optionIds: ["sky", "ocean", "blueberry"],
-        },
-      ],
-    },
-    points: 25,
-    timeLimit: 75,
-  },
-  {
+    name: "Match the Pairs",
     type: "matching_pairs",
     level: 1,
     difficulty: "easy",
@@ -399,6 +362,43 @@ const sampleGames = [
     },
     points: 15,
     timeLimit: 90,
+  },
+  {
+    name: "True or False Challenge",
+    type: "true_false",
+    level: 1,
+    difficulty: "easy",
+    content: {
+      instruction: "Decide if the statements are true or false",
+      items: [
+        {
+          id: 1,
+          statement: "A fish can fly in the sky.",
+          image: "/images/fish.jpg",
+          audio: "/audio/fish_statement.mp3",
+          correctAnswer: false,
+        },
+        {
+          id: 2,
+          statement: "The sun is yellow.",
+          image: "/images/sun.jpg",
+          audio: "/audio/sun_statement.mp3",
+          correctAnswer: true,
+        },
+        {
+          id: 3,
+          statement: "Elephants have long trunks.",
+          image: "/images/elephant.jpg",
+          audio: "/audio/elephant_statement.mp3",
+          correctAnswer: true,
+        },
+      ],
+    },
+    correctAnswer: {
+      totalRequired: 3,
+    },
+    points: 15,
+    timeLimit: 60,
   },
 ];
 

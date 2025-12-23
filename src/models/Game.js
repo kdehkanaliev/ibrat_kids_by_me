@@ -21,6 +21,7 @@ const gameSchema = new mongoose.Schema(
           'look_and_find',
           'matching_pairs',
           'squares',
+          'true_false',
         ],
         message: '{VALUE} is not a valid game type',
       },
@@ -305,6 +306,38 @@ function validateGameContent(type, content, correctAnswer) {
           }
         });
       });
+      break;
+
+    case 'true_false':
+      if (!content.instruction || typeof content.instruction !== 'string') {
+        throw new Error('True/False game must have instruction string');
+      }
+      if (!content.items || !Array.isArray(content.items)) {
+        throw new Error('True/False game must have items array');
+      }
+      if (content.items.length < 1) {
+        throw new Error('True/False game must have at least one item');
+      }
+      content.items.forEach((item, index) => {
+        if (!item.id) {
+          throw new Error(`Item at index ${index} must have an id`);
+        }
+        if (!item.statement || typeof item.statement !== 'string') {
+          throw new Error(`Item at index ${index} must have a statement string`);
+        }
+        if (typeof item.correctAnswer !== 'boolean') {
+          throw new Error(`Item at index ${index} must have a boolean correctAnswer`);
+        }
+      });
+      if (!correctAnswer.totalRequired || typeof correctAnswer.totalRequired !== 'number') {
+        throw new Error('True/False game must have totalRequired number in correctAnswer');
+      }
+      if (correctAnswer.totalRequired < 1) {
+        throw new Error('True/False game totalRequired must be at least 1');
+      }
+      if (correctAnswer.totalRequired > content.items.length) {
+        throw new Error('True/False game totalRequired cannot exceed number of items');
+      }
       break;
 
     default:

@@ -501,6 +501,14 @@ const letterValidation = {
       .optional()
       .isString()
       .withMessage('Audio must be a string'),
+    body('games')
+      .optional()
+      .isArray()
+      .withMessage('Games must be an array'),
+    body('games.*')
+      .optional()
+      .isMongoId()
+      .withMessage('Each game must be a valid game ID'),
     validate,
   ],
 
@@ -534,6 +542,14 @@ const letterValidation = {
       .optional()
       .isString()
       .withMessage('Audio must be a string'),
+    body('games')
+      .optional()
+      .isArray()
+      .withMessage('Games must be an array'),
+    body('games.*')
+      .optional()
+      .isMongoId()
+      .withMessage('Each game must be a valid game ID'),
     validate,
   ],
 

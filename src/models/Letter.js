@@ -32,6 +32,10 @@ const letterSchema = new mongoose.Schema(
         },
       },
     ],
+    games: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Game' }],
+      default: [],
+    },
     isActive: {
       type: Boolean,
       default: true,

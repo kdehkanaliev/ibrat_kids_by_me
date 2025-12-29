@@ -19,7 +19,7 @@ exports.getLetters = async (req, res) => {
       query.letter = letter.toUpperCase();
     }
 
-    const letters = await Letter.find(query).sort({ letter: 1 });
+    const letters = await Letter.find(query).populate('games').sort({ letter: 1 });
 
     res.status(200).json({
       success: true,
@@ -43,7 +43,7 @@ exports.getLetters = async (req, res) => {
 // @access  Private
 exports.getLetter = async (req, res) => {
   try {
-    const letter = await Letter.findById(req.params.id);
+    const letter = await Letter.findById(req.params.id).populate('games');
 
     if (!letter) {
       return res.status(404).json({
@@ -101,7 +101,8 @@ exports.createLetter = async (req, res) => {
     // Process base64 images and audio in words array
     letterData = await processBase64Images(letterData, 'letters');
 
-    const letter = await Letter.create(letterData);
+    let letter = await Letter.create(letterData);
+    letter = await letter.populate('games');
 
     res.status(201).json({
       success: true,
@@ -176,7 +177,7 @@ exports.updateLetter = async (req, res) => {
     letter = await Letter.findByIdAndUpdate(req.params.id, updateData, {
       new: true,
       runValidators: true,
-    });
+    }).populate('games');
 
     res.status(200).json({
       success: true,

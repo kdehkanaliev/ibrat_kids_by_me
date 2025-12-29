@@ -92,6 +92,14 @@ const isBase64Audio = (str) => {
 };
 
 /**
+ * Check if a string is a base64 encoded video
+ */
+const isBase64Video = (str) => {
+  if (typeof str !== 'string') return false;
+  return str.startsWith('data:video/');
+};
+
+/**
  * Upload a base64 encoded image to S3
  * @param {string} base64String - The base64 encoded image string
  * @param {string} folder - The folder in S3 to upload to (default: 'games')
@@ -191,6 +199,56 @@ const uploadBase64AudioToS3 = async (base64String, folder = 'games') => {
 };
 
 /**
+ * Upload a base64 encoded video to S3
+ * @param {string} base64String - The base64 encoded video string
+ * @param {string} folder - The folder in S3 to upload to (default: 'games')
+ * @returns {Promise<string>} - The S3 URL of the uploaded video
+ */
+const uploadBase64VideoToS3 = async (base64String, folder = 'games') => {
+  let base64Data = base64String;
+  let mimeType = 'video/mp4';
+  let extension = '.mp4';
+
+  // Extract mime type and base64 data if it's a data URL
+  if (base64String.startsWith('data:')) {
+    const matches = base64String.match(/^data:([^;]+);base64,(.+)$/);
+    if (matches) {
+      mimeType = matches[1];
+      base64Data = matches[2];
+      // Get extension from mime type
+      const mimeToExt = {
+        'video/mp4': '.mp4',
+        'video/mpeg': '.mpeg',
+        'video/quicktime': '.mov',
+        'video/x-msvideo': '.avi',
+        'video/x-ms-wmv': '.wmv',
+        'video/webm': '.webm',
+        'video/ogg': '.ogv',
+        'video/3gpp': '.3gp',
+        'video/x-flv': '.flv',
+      };
+      extension = mimeToExt[mimeType] || '.mp4';
+    }
+  }
+
+  const buffer = Buffer.from(base64Data, 'base64');
+  const uniqueId = crypto.randomBytes(16).toString('hex');
+  const key = `${folder}/videos/${uniqueId}${extension}`;
+
+  const command = new PutObjectCommand({
+    Bucket: process.env.AWS_S3_BUCKET,
+    Key: key,
+    Body: buffer,
+    ContentType: mimeType,
+  });
+
+  await s3Client.send(command);
+
+  // Return the S3 URL
+  return `https://${process.env.AWS_S3_BUCKET}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`;
+};
+
+/**
  * Process an object and upload all base64 images and audio to S3
  * @param {any} obj - The object to process
  * @param {string} folder - The folder in S3 to upload to
@@ -248,7 +306,9 @@ module.exports = {
   uploadCourse,
   uploadBase64ToS3,
   uploadBase64AudioToS3,
+  uploadBase64VideoToS3,
   processBase64Images,
   isBase64Image,
   isBase64Audio,
+  isBase64Video,
 };

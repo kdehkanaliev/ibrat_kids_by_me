@@ -470,6 +470,83 @@ const avatarValidation = {
   ],
 };
 
+const letterValidation = {
+  create: [
+    body('letter')
+      .trim()
+      .notEmpty()
+      .withMessage('Letter is required')
+      .isLength({ min: 1, max: 2 })
+      .withMessage('Letter must be 1-2 characters'),
+    body('letter_sound')
+      .optional()
+      .isString()
+      .withMessage('Letter sound must be a string'),
+    body('letter_video')
+      .optional()
+      .isString()
+      .withMessage('Letter video must be a string'),
+    body('words')
+      .optional()
+      .isArray()
+      .withMessage('Words must be an array'),
+    body('words.*.word')
+      .notEmpty()
+      .withMessage('Word is required'),
+    body('words.*.image')
+      .optional()
+      .isString()
+      .withMessage('Image must be a string'),
+    body('words.*.audio')
+      .optional()
+      .isString()
+      .withMessage('Audio must be a string'),
+    validate,
+  ],
+
+  update: [
+    body('letter')
+      .optional()
+      .trim()
+      .isLength({ min: 1, max: 2 })
+      .withMessage('Letter must be 1-2 characters'),
+    body('letter_sound')
+      .optional()
+      .isString()
+      .withMessage('Letter sound must be a string'),
+    body('letter_video')
+      .optional()
+      .isString()
+      .withMessage('Letter video must be a string'),
+    body('words')
+      .optional()
+      .isArray()
+      .withMessage('Words must be an array'),
+    body('words.*.word')
+      .optional()
+      .notEmpty()
+      .withMessage('Word cannot be empty'),
+    body('words.*.image')
+      .optional()
+      .isString()
+      .withMessage('Image must be a string'),
+    body('words.*.audio')
+      .optional()
+      .isString()
+      .withMessage('Audio must be a string'),
+    validate,
+  ],
+
+  query: [
+    query('letter')
+      .optional()
+      .trim()
+      .isLength({ min: 1, max: 2 })
+      .withMessage('Letter must be 1-2 characters'),
+    validate,
+  ],
+};
+
 const paramValidation = {
   mongoId: [
     param('id').isMongoId().withMessage('Invalid ID format'),
@@ -487,5 +564,6 @@ module.exports = {
   progressValidation,
   courseValidation,
   avatarValidation,
+  letterValidation,
   paramValidation,
 };

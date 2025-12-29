@@ -12,6 +12,10 @@ const letterSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    letter_video: {
+      type: String,
+      default: '',
+    },
     words: [
       {
         word: {
@@ -28,6 +32,10 @@ const letterSchema = new mongoose.Schema(
         },
       },
     ],
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
   },
   {
     timestamps: true,
@@ -44,5 +52,6 @@ const letterSchema = new mongoose.Schema(
 );
 
 letterSchema.index({ letter: 1 });
+letterSchema.index({ isActive: 1 });
 
 module.exports = mongoose.model('Letter', letterSchema);

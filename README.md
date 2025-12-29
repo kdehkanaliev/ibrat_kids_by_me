@@ -387,9 +387,12 @@ Authorization: Bearer <token>
 
 #### Get All Letters
 ```http
-GET /api/letters
+GET /api/letters?letter=A
 Authorization: Bearer <token>
 ```
+
+**Query Parameters:**
+- `letter` (optional): Filter by specific letter (e.g., "A", "B")
 
 **Response:**
 ```json
@@ -400,32 +403,154 @@ Authorization: Bearer <token>
     {
       "id": "...",
       "letter": "A",
-      "letter_sound": "",
+      "letter_sound": "https://bucket.s3.amazonaws.com/letters/audio/abc123.mp3",
+      "letter_video": "https://bucket.s3.amazonaws.com/letters/videos/xyz789.mp4",
       "words": [
         {
           "word": "Apple",
-          "image": "",
-          "audio": ""
+          "image": "https://bucket.s3.amazonaws.com/letters/def456.png",
+          "audio": "https://bucket.s3.amazonaws.com/letters/audio/ghi789.mp3"
         }
       ],
-      "createdAt": "...",
-      "updatedAt": "..."
-    },
-    {
-      "id": "...",
-      "letter": "B",
-      "letter_sound": "",
-      "words": [
-        {
-          "word": "Bus",
-          "image": "",
-          "audio": ""
-        }
-      ],
+      "isActive": true,
       "createdAt": "...",
       "updatedAt": "..."
     }
   ]
+}
+```
+
+#### Get Letter by ID
+```http
+GET /api/letters/:id
+Authorization: Bearer <token>
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "letter": "A",
+    "letter_sound": "https://bucket.s3.amazonaws.com/letters/audio/abc123.mp3",
+    "letter_video": "https://bucket.s3.amazonaws.com/letters/videos/xyz789.mp4",
+    "words": [
+      {
+        "word": "Apple",
+        "image": "https://bucket.s3.amazonaws.com/letters/def456.png",
+        "audio": "https://bucket.s3.amazonaws.com/letters/audio/ghi789.mp3"
+      }
+    ],
+    "isActive": true,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+#### Create Letter (Admin Only)
+```http
+POST /api/letters
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "letter": "A",
+  "letter_sound": "data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4...",
+  "letter_video": "data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAAIZnJlZQ...",
+  "words": [
+    {
+      "word": "Apple",
+      "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...",
+      "audio": "data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4..."
+    },
+    {
+      "word": "Ant",
+      "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...",
+      "audio": "data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4..."
+    }
+  ]
+}
+```
+
+**Note:** The `letter_sound`, `letter_video`, `words[].image`, and `words[].audio` fields accept base64 encoded files which will be automatically uploaded to S3 and replaced with S3 URLs. Supported video formats: MP4, MPEG, MOV, AVI, WMV, WebM.
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "letter": "A",
+    "letter_sound": "https://bucket.s3.amazonaws.com/letters/audio/abc123.mp3",
+    "letter_video": "https://bucket.s3.amazonaws.com/letters/videos/xyz789.mp4",
+    "words": [
+      {
+        "word": "Apple",
+        "image": "https://bucket.s3.amazonaws.com/letters/def456.png",
+        "audio": "https://bucket.s3.amazonaws.com/letters/audio/ghi789.mp3"
+      }
+    ],
+    "isActive": true,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+#### Update Letter (Admin Only)
+```http
+PUT /api/letters/:id
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "letter_sound": "data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4...",
+  "letter_video": "data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAAIZnJlZQ...",
+  "words": [
+    {
+      "word": "Apple",
+      "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...",
+      "audio": "data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4..."
+    }
+  ]
+}
+```
+
+**Note:** All fields are optional. Base64 encoded files (images, audio, video) will be automatically uploaded to S3.
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "letter": "A",
+    "letter_sound": "https://bucket.s3.amazonaws.com/letters/audio/abc123.mp3",
+    "letter_video": "https://bucket.s3.amazonaws.com/letters/videos/xyz789.mp4",
+    "words": [...],
+    "isActive": true,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+#### Delete Letter (Admin Only)
+```http
+DELETE /api/letters/:id
+Authorization: Bearer <token>
+```
+
+**Note:** This performs a soft delete (sets `isActive` to `false`).
+
+**Response:**
+```json
+{
+  "success": true,
+  "message": "Letter deleted successfully",
+  "data": {}
 }
 ```
 

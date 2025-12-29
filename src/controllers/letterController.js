@@ -1,11 +1,25 @@
 const Letter = require('../models/Letter');
+const {
+  processBase64Images,
+  isBase64Audio,
+  uploadBase64AudioToS3,
+  isBase64Video,
+  uploadBase64VideoToS3,
+} = require('../middleware/upload');
 
 // @desc    Get all letters
 // @route   GET /api/letters
 // @access  Private
 exports.getLetters = async (req, res) => {
   try {
-    const letters = await Letter.find().sort({ letter: 1 });
+    const { letter } = req.query;
+    const query = { isActive: true };
+
+    if (letter) {
+      query.letter = letter.toUpperCase();
+    }
+
+    const letters = await Letter.find(query).sort({ letter: 1 });
 
     res.status(200).json({
       success: true,
@@ -18,6 +32,231 @@ exports.getLetters = async (req, res) => {
       error: {
         code: 'SERVER_ERROR',
         message: 'Error fetching letters',
+        details: error.message,
+      },
+    });
+  }
+};
+
+// @desc    Get single letter
+// @route   GET /api/letters/:id
+// @access  Private
+exports.getLetter = async (req, res) => {
+  try {
+    const letter = await Letter.findById(req.params.id);
+
+    if (!letter) {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Letter not found',
+        },
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: letter,
+    });
+  } catch (error) {
+    if (error.kind === 'ObjectId') {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Letter not found',
+        },
+      });
+    }
+
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error fetching letter',
+        details: error.message,
+      },
+    });
+  }
+};
+
+// @desc    Create letter
+// @route   POST /api/letters
+// @access  Private/Admin
+exports.createLetter = async (req, res) => {
+  try {
+    let letterData = { ...req.body };
+
+    // Process letter_sound if it's base64 audio
+    if (letterData.letter_sound && isBase64Audio(letterData.letter_sound)) {
+      letterData.letter_sound = await uploadBase64AudioToS3(letterData.letter_sound, 'letters');
+    }
+
+    // Process letter_video if it's base64 video
+    if (letterData.letter_video && isBase64Video(letterData.letter_video)) {
+      letterData.letter_video = await uploadBase64VideoToS3(letterData.letter_video, 'letters');
+    }
+
+    // Process base64 images and audio in words array
+    letterData = await processBase64Images(letterData, 'letters');
+
+    const letter = await Letter.create(letterData);
+
+    res.status(201).json({
+      success: true,
+      data: letter,
+    });
+  } catch (error) {
+    if (error.name === 'ValidationError') {
+      const messages = Object.values(error.errors).map((err) => err.message);
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: messages.join(', '),
+          details: error.errors,
+        },
+      });
+    }
+
+    if (error.code === 11000) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'DUPLICATE_ENTRY',
+          message: 'Letter already exists',
+        },
+      });
+    }
+
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error creating letter',
+        details: error.message,
+      },
+    });
+  }
+};
+
+// @desc    Update letter
+// @route   PUT /api/letters/:id
+// @access  Private/Admin
+exports.updateLetter = async (req, res) => {
+  try {
+    let letter = await Letter.findById(req.params.id);
+
+    if (!letter) {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Letter not found',
+        },
+      });
+    }
+
+    let updateData = { ...req.body };
+
+    // Process letter_sound if it's base64 audio
+    if (updateData.letter_sound && isBase64Audio(updateData.letter_sound)) {
+      updateData.letter_sound = await uploadBase64AudioToS3(updateData.letter_sound, 'letters');
+    }
+
+    // Process letter_video if it's base64 video
+    if (updateData.letter_video && isBase64Video(updateData.letter_video)) {
+      updateData.letter_video = await uploadBase64VideoToS3(updateData.letter_video, 'letters');
+    }
+
+    // Process base64 images and audio in words array
+    updateData = await processBase64Images(updateData, 'letters');
+
+    letter = await Letter.findByIdAndUpdate(req.params.id, updateData, {
+      new: true,
+      runValidators: true,
+    });
+
+    res.status(200).json({
+      success: true,
+      data: letter,
+    });
+  } catch (error) {
+    if (error.kind === 'ObjectId') {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Letter not found',
+        },
+      });
+    }
+
+    if (error.name === 'ValidationError') {
+      const messages = Object.values(error.errors).map((err) => err.message);
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: messages.join(', '),
+          details: error.errors,
+        },
+      });
+    }
+
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error updating letter',
+        details: error.message,
+      },
+    });
+  }
+};
+
+// @desc    Delete letter (soft delete)
+// @route   DELETE /api/letters/:id
+// @access  Private/Admin
+exports.deleteLetter = async (req, res) => {
+  try {
+    const letter = await Letter.findById(req.params.id);
+
+    if (!letter) {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Letter not found',
+        },
+      });
+    }
+
+    letter.isActive = false;
+    await letter.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Letter deleted successfully',
+      data: {},
+    });
+  } catch (error) {
+    if (error.kind === 'ObjectId') {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Letter not found',
+        },
+      });
+    }
+
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error deleting letter',
         details: error.message,
       },
     });

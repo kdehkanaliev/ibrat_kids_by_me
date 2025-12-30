@@ -91,6 +91,7 @@ exports.createCourse = async (req, res) => {
     const courseData = {
       title: processedBody.title,
       title_text_image: processedBody.title_text_image,
+      background_image: processedBody.background_image,
       description: processedBody.description,
       level: processedBody.level,
       difficulty: processedBody.difficulty,
@@ -106,6 +107,10 @@ exports.createCourse = async (req, res) => {
 
       if (req.files.title_text_image && req.files.title_text_image[0]) {
         courseData.title_text_image = req.files.title_text_image[0].location;
+      }
+
+      if (req.files.background_image && req.files.background_image[0]) {
+        courseData.background_image = req.files.background_image[0].location;
       }
 
       if (req.files.introduction_video && req.files.introduction_video[0]) {
@@ -180,6 +185,7 @@ exports.updateCourse = async (req, res) => {
     const updateData = {
       title: processedBody.title,
       title_text_image: processedBody.title_text_image,
+      background_image: processedBody.background_image,
       description: processedBody.description,
       level: processedBody.level,
       difficulty: processedBody.difficulty,
@@ -199,6 +205,10 @@ exports.updateCourse = async (req, res) => {
 
       if (req.files.title_text_image && req.files.title_text_image[0]) {
         updateData.title_text_image = req.files.title_text_image[0].location;
+      }
+
+      if (req.files.background_image && req.files.background_image[0]) {
+        updateData.background_image = req.files.background_image[0].location;
       }
 
       if (req.files.introduction_video && req.files.introduction_video[0]) {

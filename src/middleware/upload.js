@@ -23,7 +23,7 @@ const combinedFilter = (req, file, cb) => {
   ];
   const imageMimeTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp', 'image/gif', 'image/svg+xml'];
 
-  if (file.fieldname === 'thumbnail' || file.fieldname === 'title_text_image') {
+  if (file.fieldname === 'thumbnail' || file.fieldname === 'title_text_image' || file.fieldname === 'background_image') {
     if (imageMimeTypes.includes(file.mimetype)) {
       cb(null, true);
     } else {
@@ -65,6 +65,7 @@ const createUploadMiddleware = () => {
   }).fields([
     { name: 'thumbnail', maxCount: 1 },
     { name: 'title_text_image', maxCount: 1 },
+    { name: 'background_image', maxCount: 1 },
     { name: 'introduction_video', maxCount: 1 },
     { name: 'course_videos', maxCount: 20 },
   ]);

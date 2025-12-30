@@ -78,6 +78,10 @@ const courseSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    background_image: {
+      type: String,
+      default: "",
+    },
     duration: {
       type: Number,
       min: [0, "Duration must be a positive number"],

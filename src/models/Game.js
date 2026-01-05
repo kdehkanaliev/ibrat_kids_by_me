@@ -143,6 +143,12 @@ function validateGameContent(type, content, correctAnswer) {
         if (!wordObj.letters || !Array.isArray(wordObj.letters)) {
           throw new Error(`Word at index ${index} must have letters array`);
         }
+        // Validate letters structure (each letter should be an object with letter and letter_audio)
+        wordObj.letters.forEach((letterObj, letterIndex) => {
+          if (typeof letterObj !== 'object' || !letterObj.letter) {
+            throw new Error(`Letter at index ${letterIndex} in word ${index} must be an object with letter property`);
+          }
+        });
       });
       if (!correctAnswer.words || !Array.isArray(correctAnswer.words)) {
         throw new Error('Word builder game must have words array in correctAnswer');

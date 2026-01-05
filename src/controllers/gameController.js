@@ -1,5 +1,6 @@
 const Game = require('../models/Game');
 const { processBase64Images } = require('../middleware/upload');
+const { processWordBuilderContent } = require('../utils/wordBuilderHelper');
 
 const shuffleArray = (arr = []) => {
   const array = [...arr];
@@ -32,8 +33,13 @@ const shuffleGameContent = (game) => {
       break;
 
     case 'word_builder':
-      if (game.content?.letters && Array.isArray(game.content.letters)) {
-        game.content.letters = shuffleArray(game.content.letters);
+      // New structure: letters are inside each word object
+      if (game.content?.words && Array.isArray(game.content.words)) {
+        game.content.words.forEach((wordObj) => {
+          if (wordObj.letters && Array.isArray(wordObj.letters)) {
+            wordObj.letters = shuffleArray(wordObj.letters);
+          }
+        });
       }
       break;
 
@@ -168,7 +174,17 @@ exports.getRandomGame = async (req, res) => {
 exports.createGame = async (req, res) => {
   try {
     // Process base64 images in content and upload to S3
-    const processedBody = await processBase64Images(req.body, 'games');
+    let processedBody = await processBase64Images(req.body, 'games');
+
+    // Process word_builder games: split words, add letter audio, generate TTS
+    if (processedBody.type === 'word_builder' && processedBody.content?.words) {
+      const { content, correctAnswer } = await processWordBuilderContent(processedBody.content);
+      processedBody.content = content;
+      // Only auto-generate correctAnswer if not provided
+      if (!processedBody.correctAnswer) {
+        processedBody.correctAnswer = correctAnswer;
+      }
+    }
 
     const game = await Game.create(processedBody);
 
@@ -219,7 +235,17 @@ exports.updateGame = async (req, res) => {
     }
 
     // Process base64 images in content and upload to S3
-    const processedBody = await processBase64Images(req.body, 'games');
+    let processedBody = await processBase64Images(req.body, 'games');
+
+    // Process word_builder games: split words, add letter audio, generate TTS
+    if (processedBody.type === 'word_builder' && processedBody.content?.words) {
+      const { content, correctAnswer } = await processWordBuilderContent(processedBody.content);
+      processedBody.content = content;
+      // Only auto-generate correctAnswer if not provided
+      if (!processedBody.correctAnswer) {
+        processedBody.correctAnswer = correctAnswer;
+      }
+    }
 
     game = await Game.findByIdAndUpdate(req.params.id, processedBody, {
       new: true,

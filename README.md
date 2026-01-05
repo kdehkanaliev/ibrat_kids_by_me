@@ -16,6 +16,9 @@ AWS_ACCESS_KEY_ID=your_aws_access_key_id
 AWS_SECRET_ACCESS_KEY=your_aws_secret_access_key
 AWS_REGION=us-east-1
 AWS_S3_BUCKET=your_s3_bucket_name
+
+# OpenAI API for Text-to-Speech (Word Builder game)
+OPENAI_API_KEY=your_openai_api_key
 ```
 
 **Required for Course Video Uploads:**
@@ -23,6 +26,9 @@ AWS_S3_BUCKET=your_s3_bucket_name
 - `AWS_SECRET_ACCESS_KEY`: Your AWS secret access key
 - `AWS_REGION`: AWS region where your S3 bucket is located
 - `AWS_S3_BUCKET`: Name of your S3 bucket for storing course media
+
+**Required for Word Builder TTS:**
+- `OPENAI_API_KEY`: Your OpenAI API key for generating word pronunciation audio
 
 ---
 
@@ -835,6 +841,83 @@ User draws letter correctly (drawing data stored, validation on frontend).
 
 ### 4. Word Builder
 Drag and drop letters to form correct word.
+
+**Simplified Creation:** Admin only needs to provide the word(s) - the system automatically:
+- Splits words into individual letters
+- Maps letter audio from pre-defined letter sounds (A-Z)
+- Generates word pronunciation audio using OpenAI TTS and uploads to S3
+- Auto-generates the `correctAnswer` structure
+
+**Create Word Builder Game (Admin Only):**
+```http
+POST /api/games
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "name": "Build the Word: CAT",
+  "type": "word_builder",
+  "level": 1,
+  "difficulty": "easy",
+  "content": {
+    "words": [
+      { "word": "CAT" },
+      { "word": "DOG" }
+    ]
+  },
+  "points": 10
+}
+```
+
+**Auto-Generated Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "name": "Build the Word: CAT",
+    "type": "word_builder",
+    "level": 1,
+    "difficulty": "easy",
+    "content": {
+      "words": [
+        {
+          "word": "CAT",
+          "word_audio": "https://bucket.s3.amazonaws.com/games/word_builder/audio/abc123.mp3",
+          "letters": [
+            { "letter": "C", "letter_audio": "https://bucket.s3.amazonaws.com/letters/audio/xxx.mp3" },
+            { "letter": "A", "letter_audio": "https://bucket.s3.amazonaws.com/letters/audio/yyy.mp3" },
+            { "letter": "T", "letter_audio": "https://bucket.s3.amazonaws.com/letters/audio/zzz.mp3" }
+          ]
+        },
+        {
+          "word": "DOG",
+          "word_audio": "https://bucket.s3.amazonaws.com/games/word_builder/audio/def456.mp3",
+          "letters": [
+            { "letter": "D", "letter_audio": "https://bucket.s3.amazonaws.com/letters/audio/..." },
+            { "letter": "O", "letter_audio": "https://bucket.s3.amazonaws.com/letters/audio/..." },
+            { "letter": "G", "letter_audio": "https://bucket.s3.amazonaws.com/letters/audio/..." }
+          ]
+        }
+      ]
+    },
+    "correctAnswer": {
+      "words": [
+        { "word": "CAT", "order": ["C", "A", "T"] },
+        { "word": "DOG", "order": ["D", "O", "G"] }
+      ]
+    },
+    "points": 10,
+    "isActive": true
+  }
+}
+```
+
+**Note:**
+- Word audio is generated using OpenAI TTS API (requires `OPENAI_API_KEY` in environment)
+- Letter audio URLs are mapped from pre-defined letter sounds (A-Z only)
+- Words are automatically converted to uppercase
+- When `random: true`, letters within each word are shuffled on fetch
 
 ### 5. Shadow Match
 Match objects with their shadows.

@@ -3,6 +3,9 @@ const multerS3 = require('multer-s3');
 const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
 const path = require('path');
 const crypto = require('crypto');
+const { spawn } = require('child_process');
+const ffmpegPath = require('ffmpeg-static');
+const ffprobePath = require('@ffprobe-installer/ffprobe').path;
 
 const s3Client = new S3Client({
   region: process.env.AWS_REGION,
@@ -44,20 +47,9 @@ const combinedFilter = (req, file, cb) => {
 };
 
 const createUploadMiddleware = () => {
-  const uploadToS3 = multerS3({
-    s3: s3Client,
-    bucket: process.env.AWS_S3_BUCKET,
-    contentType: multerS3.AUTO_CONTENT_TYPE,
-    key: function (req, file, cb) {
-      const folder = file.fieldname.includes('video') ? 'videos' : 'images';
-      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-      const ext = path.extname(file.originalname);
-      cb(null, `courses/${folder}/${uniqueSuffix}${ext}`);
-    },
-  });
-
+  // Use memory storage so we can process videos before uploading to S3
   return multer({
-    storage: uploadToS3,
+    storage: multer.memoryStorage(),
     fileFilter: combinedFilter,
     limits: {
       fileSize: 500 * 1024 * 1024,
@@ -69,6 +61,31 @@ const createUploadMiddleware = () => {
     { name: 'introduction_video', maxCount: 1 },
     { name: 'course_videos', maxCount: 20 },
   ]);
+};
+
+/**
+ * Upload a file buffer to S3
+ * @param {Buffer} buffer - The file buffer
+ * @param {string} folder - The S3 folder path
+ * @param {string} mimeType - The file mime type
+ * @param {string} originalName - Original filename for extension
+ * @returns {Promise<string>} - The S3 URL
+ */
+const uploadBufferToS3 = async (buffer, folder, mimeType, originalName) => {
+  const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+  const ext = path.extname(originalName);
+  const key = `${folder}/${uniqueSuffix}${ext}`;
+
+  const command = new PutObjectCommand({
+    Bucket: process.env.AWS_S3_BUCKET,
+    Key: key,
+    Body: buffer,
+    ContentType: mimeType,
+  });
+
+  await s3Client.send(command);
+
+  return `https://${process.env.AWS_S3_BUCKET}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`;
 };
 
 const uploadCourse = (req, res, next) => {
@@ -303,12 +320,200 @@ const processBase64Images = async (obj, folder = 'games') => {
   return obj;
 };
 
+/**
+ * Get video duration in seconds using ffprobe
+ * @param {Buffer} videoBuffer - The video buffer
+ * @returns {Promise<number>} - Duration in seconds
+ */
+const getVideoDuration = (videoBuffer) => {
+  return new Promise((resolve, reject) => {
+    const ffprobe = spawn(ffprobePath, [
+      '-v', 'error',
+      '-show_entries', 'format=duration',
+      '-of', 'default=noprint_wrappers=1:nokey=1',
+      '-i', 'pipe:0'
+    ]);
+
+    let output = '';
+    let errorOutput = '';
+
+    ffprobe.stdout.on('data', (data) => {
+      output += data.toString();
+    });
+
+    ffprobe.stderr.on('data', (data) => {
+      errorOutput += data.toString();
+    });
+
+    ffprobe.on('close', (code) => {
+      if (code !== 0) {
+        reject(new Error(`ffprobe failed: ${errorOutput}`));
+        return;
+      }
+      const duration = parseFloat(output.trim());
+      if (isNaN(duration)) {
+        reject(new Error('Could not parse video duration'));
+        return;
+      }
+      resolve(duration);
+    });
+
+    ffprobe.on('error', (err) => {
+      reject(err);
+    });
+
+    ffprobe.stdin.write(videoBuffer);
+    ffprobe.stdin.end();
+  });
+};
+
+/**
+ * Crop video using ffmpeg with re-encoding for frame-accurate cuts
+ * @param {Buffer} videoBuffer - The input video buffer
+ * @param {number} startSecond - Seconds to trim from the beginning
+ * @param {number} endSecond - Seconds to trim from the end
+ * @param {number} duration - Total video duration
+ * @returns {Promise<Buffer>} - The cropped video buffer
+ */
+const cropVideo = (videoBuffer, startSecond, endSecond, duration) => {
+  return new Promise((resolve, reject) => {
+    const outputDuration = duration - startSecond - endSecond;
+
+    const ffmpegArgs = [
+      '-i', 'pipe:0',
+      '-ss', String(startSecond),
+      '-t', String(outputDuration),
+      '-c:v', 'libx264',
+      '-c:a', 'aac',
+      '-preset', 'fast',
+      '-movflags', '+faststart',
+      '-f', 'mp4',
+      'pipe:1'
+    ];
+
+    const ffmpeg = spawn(ffmpegPath, ffmpegArgs);
+
+    const chunks = [];
+    let errorOutput = '';
+
+    ffmpeg.stdout.on('data', (chunk) => {
+      chunks.push(chunk);
+    });
+
+    ffmpeg.stderr.on('data', (data) => {
+      errorOutput += data.toString();
+    });
+
+    ffmpeg.on('close', (code) => {
+      if (code !== 0) {
+        reject(new Error(`ffmpeg failed with code ${code}: ${errorOutput}`));
+        return;
+      }
+      resolve(Buffer.concat(chunks));
+    });
+
+    ffmpeg.on('error', (err) => {
+      reject(err);
+    });
+
+    ffmpeg.stdin.write(videoBuffer);
+    ffmpeg.stdin.end();
+  });
+};
+
+/**
+ * Process video with optional cropping and upload to S3
+ * @param {Buffer} videoBuffer - The video buffer
+ * @param {string} folder - The S3 folder
+ * @param {string} mimeType - The video mime type
+ * @param {Object} cropOptions - Optional crop settings
+ * @param {number} cropOptions.start_second - Seconds to trim from beginning
+ * @param {number} cropOptions.end_second - Seconds to trim from end
+ * @returns {Promise<string>} - The S3 URL
+ */
+const processAndUploadVideo = async (videoBuffer, folder, mimeType, cropOptions = {}) => {
+  const { start_second, end_second } = cropOptions;
+  const needsCropping = (start_second != null && start_second > 0) || (end_second != null && end_second > 0);
+
+  let finalBuffer = videoBuffer;
+  let finalMimeType = mimeType;
+
+  if (needsCropping) {
+    const startTrim = start_second || 0;
+    const endTrim = end_second || 0;
+
+    // Get video duration
+    const duration = await getVideoDuration(videoBuffer);
+
+    // Validate crop parameters
+    if (startTrim >= duration) {
+      throw { status: 400, message: `start_second (${startTrim}) must be less than video duration (${duration}s)` };
+    }
+    if (endTrim >= duration) {
+      throw { status: 400, message: `end_second (${endTrim}) must be less than video duration (${duration}s)` };
+    }
+    if (startTrim + endTrim >= duration) {
+      throw { status: 400, message: `start_second (${startTrim}) + end_second (${endTrim}) must be less than video duration (${duration}s)` };
+    }
+
+    // Crop the video
+    finalBuffer = await cropVideo(videoBuffer, startTrim, endTrim, duration);
+    finalMimeType = 'video/mp4'; // Re-encoded videos are always mp4
+  }
+
+  // Upload to S3
+  const uniqueId = crypto.randomBytes(16).toString('hex');
+  const extension = finalMimeType === 'video/mp4' ? '.mp4' : '.mp4'; // Always mp4 after re-encoding
+  const key = `${folder}/videos/${uniqueId}${extension}`;
+
+  const command = new PutObjectCommand({
+    Bucket: process.env.AWS_S3_BUCKET,
+    Key: key,
+    Body: finalBuffer,
+    ContentType: finalMimeType,
+  });
+
+  await s3Client.send(command);
+
+  return `https://${process.env.AWS_S3_BUCKET}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`;
+};
+
+/**
+ * Upload a base64 encoded video to S3 with optional cropping
+ * @param {string} base64String - The base64 encoded video string
+ * @param {string} folder - The folder in S3 to upload to (default: 'games')
+ * @param {Object} cropOptions - Optional crop settings
+ * @param {number} cropOptions.start_second - Seconds to trim from beginning
+ * @param {number} cropOptions.end_second - Seconds to trim from end
+ * @returns {Promise<string>} - The S3 URL of the uploaded video
+ */
+const uploadBase64VideoToS3WithCrop = async (base64String, folder = 'games', cropOptions = {}) => {
+  let base64Data = base64String;
+  let mimeType = 'video/mp4';
+
+  // Extract mime type and base64 data if it's a data URL
+  if (base64String.startsWith('data:')) {
+    const matches = base64String.match(/^data:([^;]+);base64,(.+)$/);
+    if (matches) {
+      mimeType = matches[1];
+      base64Data = matches[2];
+    }
+  }
+
+  const buffer = Buffer.from(base64Data, 'base64');
+  return processAndUploadVideo(buffer, folder, mimeType, cropOptions);
+};
+
 module.exports = {
   uploadCourse,
   uploadBase64ToS3,
   uploadBase64AudioToS3,
   uploadBase64VideoToS3,
+  uploadBase64VideoToS3WithCrop,
+  uploadBufferToS3,
   processBase64Images,
+  processAndUploadVideo,
+  getVideoDuration,
   isBase64Image,
   isBase64Audio,
   isBase64Video,

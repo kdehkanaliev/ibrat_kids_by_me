@@ -5,6 +5,7 @@ const {
   uploadBase64AudioToS3,
   isBase64Video,
   uploadBase64VideoToS3,
+  uploadBase64VideoToS3WithCrop,
 } = require('../middleware/upload');
 
 // @desc    Get all letters
@@ -93,10 +94,22 @@ exports.createLetter = async (req, res) => {
       letterData.letter_sound = await uploadBase64AudioToS3(letterData.letter_sound, 'letters');
     }
 
-    // Process letter_video if it's base64 video
+    // Process letter_video if it's base64 video with optional cropping
     if (letterData.letter_video && isBase64Video(letterData.letter_video)) {
-      letterData.letter_video = await uploadBase64VideoToS3(letterData.letter_video, 'letters');
+      const cropOptions = {
+        start_second: parseFloat(letterData.letter_video_start_second) || null,
+        end_second: parseFloat(letterData.letter_video_end_second) || null,
+      };
+      letterData.letter_video = await uploadBase64VideoToS3WithCrop(
+        letterData.letter_video,
+        'letters',
+        cropOptions
+      );
     }
+
+    // Clean up crop params from letterData
+    delete letterData.letter_video_start_second;
+    delete letterData.letter_video_end_second;
 
     // Process base64 images and audio in words array
     letterData = await processBase64Images(letterData, 'letters');
@@ -109,6 +122,17 @@ exports.createLetter = async (req, res) => {
       data: letter,
     });
   } catch (error) {
+    // Handle video crop validation errors
+    if (error.status === 400) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: error.message,
+        },
+      });
+    }
+
     if (error.name === 'ValidationError') {
       const messages = Object.values(error.errors).map((err) => err.message);
       return res.status(400).json({
@@ -166,10 +190,22 @@ exports.updateLetter = async (req, res) => {
       updateData.letter_sound = await uploadBase64AudioToS3(updateData.letter_sound, 'letters');
     }
 
-    // Process letter_video if it's base64 video
+    // Process letter_video if it's base64 video with optional cropping
     if (updateData.letter_video && isBase64Video(updateData.letter_video)) {
-      updateData.letter_video = await uploadBase64VideoToS3(updateData.letter_video, 'letters');
+      const cropOptions = {
+        start_second: parseFloat(updateData.letter_video_start_second) || null,
+        end_second: parseFloat(updateData.letter_video_end_second) || null,
+      };
+      updateData.letter_video = await uploadBase64VideoToS3WithCrop(
+        updateData.letter_video,
+        'letters',
+        cropOptions
+      );
     }
+
+    // Clean up crop params from updateData
+    delete updateData.letter_video_start_second;
+    delete updateData.letter_video_end_second;
 
     // Process base64 images and audio in words array
     updateData = await processBase64Images(updateData, 'letters');
@@ -184,6 +220,17 @@ exports.updateLetter = async (req, res) => {
       data: letter,
     });
   } catch (error) {
+    // Handle video crop validation errors
+    if (error.status === 400) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: error.message,
+        },
+      });
+    }
+
     if (error.kind === 'ObjectId') {
       return res.status(404).json({
         success: false,

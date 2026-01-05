@@ -1,5 +1,9 @@
 const Course = require('../models/Course');
-const { processBase64Images } = require('../middleware/upload');
+const {
+  processBase64Images,
+  uploadBufferToS3,
+  processAndUploadVideo,
+} = require('../middleware/upload');
 
 // @desc    Get all courses with filters
 // @route   GET /api/courses
@@ -101,34 +105,79 @@ exports.createCourse = async (req, res) => {
     };
 
     if (req.files) {
+      // Handle image uploads (no cropping needed)
       if (req.files.thumbnail && req.files.thumbnail[0]) {
-        courseData.thumbnail = req.files.thumbnail[0].location;
+        const file = req.files.thumbnail[0];
+        courseData.thumbnail = await uploadBufferToS3(
+          file.buffer,
+          'courses/images',
+          file.mimetype,
+          file.originalname
+        );
       }
 
       if (req.files.title_text_image && req.files.title_text_image[0]) {
-        courseData.title_text_image = req.files.title_text_image[0].location;
+        const file = req.files.title_text_image[0];
+        courseData.title_text_image = await uploadBufferToS3(
+          file.buffer,
+          'courses/images',
+          file.mimetype,
+          file.originalname
+        );
       }
 
       if (req.files.background_image && req.files.background_image[0]) {
-        courseData.background_image = req.files.background_image[0].location;
+        const file = req.files.background_image[0];
+        courseData.background_image = await uploadBufferToS3(
+          file.buffer,
+          'courses/images',
+          file.mimetype,
+          file.originalname
+        );
       }
 
+      // Handle introduction_video with optional cropping
       if (req.files.introduction_video && req.files.introduction_video[0]) {
-        courseData.introduction_video = req.files.introduction_video[0].location;
+        const file = req.files.introduction_video[0];
+        const cropOptions = {
+          start_second: parseFloat(req.body.introduction_video_start_second) || null,
+          end_second: parseFloat(req.body.introduction_video_end_second) || null,
+        };
+        courseData.introduction_video = await processAndUploadVideo(
+          file.buffer,
+          'courses',
+          file.mimetype,
+          cropOptions
+        );
       }
 
+      // Handle course_videos with optional cropping per video
       if (req.files.course_videos && req.files.course_videos.length > 0) {
         const courseVideosData = JSON.parse(req.body.course_videos_data || '[]');
 
-        courseData.course_videos = req.files.course_videos.map((file, index) => {
+        const videoPromises = req.files.course_videos.map(async (file, index) => {
           const videoData = courseVideosData[index] || {};
+          const cropOptions = {
+            start_second: parseFloat(videoData.start_second) || null,
+            end_second: parseFloat(videoData.end_second) || null,
+          };
+
+          const videoUrl = await processAndUploadVideo(
+            file.buffer,
+            'courses',
+            file.mimetype,
+            cropOptions
+          );
+
           return {
             title: videoData.title,
             description: videoData.description || '',
-            video_url: file.location,
+            video_url: videoUrl,
             tests: videoData.tests || [],
           };
         });
+
+        courseData.course_videos = await Promise.all(videoPromises);
       }
     }
 
@@ -139,6 +188,17 @@ exports.createCourse = async (req, res) => {
       data: course,
     });
   } catch (error) {
+    // Handle video crop validation errors
+    if (error.status === 400) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: error.message,
+        },
+      });
+    }
+
     if (error.name === 'ValidationError') {
       const messages = Object.values(error.errors).map((err) => err.message);
       return res.status(400).json({
@@ -199,34 +259,79 @@ exports.updateCourse = async (req, res) => {
     );
 
     if (req.files) {
+      // Handle image uploads (no cropping needed)
       if (req.files.thumbnail && req.files.thumbnail[0]) {
-        updateData.thumbnail = req.files.thumbnail[0].location;
+        const file = req.files.thumbnail[0];
+        updateData.thumbnail = await uploadBufferToS3(
+          file.buffer,
+          'courses/images',
+          file.mimetype,
+          file.originalname
+        );
       }
 
       if (req.files.title_text_image && req.files.title_text_image[0]) {
-        updateData.title_text_image = req.files.title_text_image[0].location;
+        const file = req.files.title_text_image[0];
+        updateData.title_text_image = await uploadBufferToS3(
+          file.buffer,
+          'courses/images',
+          file.mimetype,
+          file.originalname
+        );
       }
 
       if (req.files.background_image && req.files.background_image[0]) {
-        updateData.background_image = req.files.background_image[0].location;
+        const file = req.files.background_image[0];
+        updateData.background_image = await uploadBufferToS3(
+          file.buffer,
+          'courses/images',
+          file.mimetype,
+          file.originalname
+        );
       }
 
+      // Handle introduction_video with optional cropping
       if (req.files.introduction_video && req.files.introduction_video[0]) {
-        updateData.introduction_video = req.files.introduction_video[0].location;
+        const file = req.files.introduction_video[0];
+        const cropOptions = {
+          start_second: parseFloat(req.body.introduction_video_start_second) || null,
+          end_second: parseFloat(req.body.introduction_video_end_second) || null,
+        };
+        updateData.introduction_video = await processAndUploadVideo(
+          file.buffer,
+          'courses',
+          file.mimetype,
+          cropOptions
+        );
       }
 
+      // Handle course_videos with optional cropping per video
       if (req.files.course_videos && req.files.course_videos.length > 0) {
         const courseVideosData = JSON.parse(req.body.course_videos_data || '[]');
 
-        updateData.course_videos = req.files.course_videos.map((file, index) => {
+        const videoPromises = req.files.course_videos.map(async (file, index) => {
           const videoData = courseVideosData[index] || {};
+          const cropOptions = {
+            start_second: parseFloat(videoData.start_second) || null,
+            end_second: parseFloat(videoData.end_second) || null,
+          };
+
+          const videoUrl = await processAndUploadVideo(
+            file.buffer,
+            'courses',
+            file.mimetype,
+            cropOptions
+          );
+
           return {
             title: videoData.title,
             description: videoData.description || '',
-            video_url: file.location,
+            video_url: videoUrl,
             tests: videoData.tests || [],
           };
         });
+
+        updateData.course_videos = await Promise.all(videoPromises);
       }
     } else if (req.body.course_videos_data) {
       updateData.course_videos = JSON.parse(req.body.course_videos_data);
@@ -242,6 +347,17 @@ exports.updateCourse = async (req, res) => {
       data: course,
     });
   } catch (error) {
+    // Handle video crop validation errors
+    if (error.status === 400) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: error.message,
+        },
+      });
+    }
+
     if (error.name === 'ValidationError') {
       const messages = Object.values(error.errors).map((err) => err.message);
       return res.status(400).json({

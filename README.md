@@ -459,6 +459,8 @@ Content-Type: application/json
   "letter": "A",
   "letter_sound": "data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4...",
   "letter_video": "data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAAIZnJlZQ...",
+  "letter_video_start_second": 2,
+  "letter_video_end_second": 1,
   "words": [
     {
       "word": "Apple",
@@ -475,6 +477,12 @@ Content-Type: application/json
 ```
 
 **Note:** The `letter_sound`, `letter_video`, `words[].image`, and `words[].audio` fields accept base64 encoded files which will be automatically uploaded to S3 and replaced with S3 URLs. Supported video formats: MP4, MPEG, MOV, AVI, WMV, WebM.
+
+**Video Cropping (letter_video):**
+- `letter_video_start_second`: Number of seconds to trim from the beginning (optional)
+- `letter_video_end_second`: Number of seconds to trim from the end (optional)
+- Example: A 10-second video with `start_second: 2` and `end_second: 1` will result in a 7-second video
+- If cropping params exceed video duration, a 400 Bad Request error is returned
 
 **Response:**
 ```json
@@ -508,6 +516,8 @@ Content-Type: application/json
 {
   "letter_sound": "data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4...",
   "letter_video": "data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAAIZnJlZQ...",
+  "letter_video_start_second": 2,
+  "letter_video_end_second": 1,
   "words": [
     {
       "word": "Apple",
@@ -518,7 +528,7 @@ Content-Type: application/json
 }
 ```
 
-**Note:** All fields are optional. Base64 encoded files (images, audio, video) will be automatically uploaded to S3.
+**Note:** All fields are optional. Base64 encoded files (images, audio, video) will be automatically uploaded to S3. Video cropping params (`letter_video_start_second`, `letter_video_end_second`) can be used when uploading a new video.
 
 **Response:**
 ```json
@@ -656,6 +666,8 @@ Form Fields (multipart/form-data):
 - thumbnail: <image file> (optional)
 - background_image: <image file> (optional) - Background image for the course
 - introduction_video: <video file> (optional)
+- introduction_video_start_second: 2 (optional) - Seconds to trim from beginning of introduction video
+- introduction_video_end_second: 1 (optional) - Seconds to trim from end of introduction video
 - course_videos: <video file 1> (optional, can upload multiple)
 - course_videos: <video file 2> (optional)
 - course_videos_data: JSON string with video metadata (required if uploading course_videos)
@@ -680,6 +692,8 @@ Example course_videos_data:
   {
     "title": "Letter A",
     "description": "Learn the letter A",
+    "start_second": 2,
+    "end_second": 1,
     "tests": [
       {
         "question": "What letter is this?",
@@ -692,9 +706,18 @@ Example course_videos_data:
   {
     "title": "Letter B",
     "description": "Learn the letter B",
+    "start_second": 0,
+    "end_second": 0,
     "tests": []
   }
 ]
+
+**Video Cropping:**
+- `start_second`: Number of seconds to trim from the beginning of the video (optional)
+- `end_second`: Number of seconds to trim from the end of the video (optional)
+- Example: A 10-second video with `start_second: 2` and `end_second: 1` will result in a 7-second video (seconds 2-9)
+- If cropping params exceed video duration, a 400 Bad Request error is returned
+- Videos are re-encoded for frame-accurate cuts (output format: MP4)
 ```
 
 **cURL Example:**
@@ -709,9 +732,11 @@ curl -X POST http://localhost:5000/api/courses \
   -F "introduction_text=Welcome to the alphabet course!" \
   -F "thumbnail=@/path/to/thumbnail.jpg" \
   -F "introduction_video=@/path/to/intro.mp4" \
+  -F "introduction_video_start_second=2" \
+  -F "introduction_video_end_second=1" \
   -F "course_videos=@/path/to/letter-a.mp4" \
   -F "course_videos=@/path/to/letter-b.mp4" \
-  -F 'course_videos_data=[{"title":"Letter A","description":"Learn the letter A","tests":[{"question":"What letter is this?","options":["A","B","C","D"],"correct_answer":"A","points":10}]},{"title":"Letter B","description":"Learn the letter B","tests":[]}]'
+  -F 'course_videos_data=[{"title":"Letter A","description":"Learn the letter A","start_second":2,"end_second":1,"tests":[{"question":"What letter is this?","options":["A","B","C","D"],"correct_answer":"A","points":10}]},{"title":"Letter B","description":"Learn the letter B","tests":[]}]'
 ```
 
 **Response:**

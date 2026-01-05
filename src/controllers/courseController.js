@@ -188,6 +188,7 @@ exports.createCourse = async (req, res) => {
       data: course,
     });
   } catch (error) {
+    console.log("Error creating course", error);
     // Handle video crop validation errors
     if (error.status === 400) {
       return res.status(400).json({

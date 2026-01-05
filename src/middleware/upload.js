@@ -4,6 +4,8 @@ const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
 const path = require('path');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
+const fs = require('fs');
+const os = require('os');
 const ffmpegPath = require('ffmpeg-static');
 const ffprobePath = require('@ffprobe-installer/ffprobe').path;
 
@@ -321,17 +323,45 @@ const processBase64Images = async (obj, folder = 'games') => {
 };
 
 /**
+ * Create a temporary file from buffer
+ * @param {Buffer} buffer - The buffer to write
+ * @param {string} extension - File extension
+ * @returns {Promise<string>} - The temp file path
+ */
+const createTempFile = (buffer, extension = '.mp4') => {
+  return new Promise((resolve, reject) => {
+    const tempPath = path.join(os.tmpdir(), `video_${crypto.randomBytes(8).toString('hex')}${extension}`);
+    fs.writeFile(tempPath, buffer, (err) => {
+      if (err) reject(err);
+      else resolve(tempPath);
+    });
+  });
+};
+
+/**
+ * Delete a temporary file
+ * @param {string} filePath - The file path to delete
+ */
+const deleteTempFile = (filePath) => {
+  fs.unlink(filePath, (err) => {
+    if (err) console.error(`Failed to delete temp file ${filePath}:`, err);
+  });
+};
+
+/**
  * Get video duration in seconds using ffprobe
  * @param {Buffer} videoBuffer - The video buffer
  * @returns {Promise<number>} - Duration in seconds
  */
-const getVideoDuration = (videoBuffer) => {
+const getVideoDuration = async (videoBuffer) => {
+  const tempPath = await createTempFile(videoBuffer);
+
   return new Promise((resolve, reject) => {
     const ffprobe = spawn(ffprobePath, [
       '-v', 'error',
       '-show_entries', 'format=duration',
       '-of', 'default=noprint_wrappers=1:nokey=1',
-      '-i', 'pipe:0'
+      '-i', tempPath
     ]);
 
     let output = '';
@@ -346,6 +376,7 @@ const getVideoDuration = (videoBuffer) => {
     });
 
     ffprobe.on('close', (code) => {
+      deleteTempFile(tempPath);
       if (code !== 0) {
         reject(new Error(`ffprobe failed: ${errorOutput}`));
         return;
@@ -359,11 +390,9 @@ const getVideoDuration = (videoBuffer) => {
     });
 
     ffprobe.on('error', (err) => {
+      deleteTempFile(tempPath);
       reject(err);
     });
-
-    ffprobe.stdin.write(videoBuffer);
-    ffprobe.stdin.end();
   });
 };
 
@@ -375,12 +404,15 @@ const getVideoDuration = (videoBuffer) => {
  * @param {number} duration - Total video duration
  * @returns {Promise<Buffer>} - The cropped video buffer
  */
-const cropVideo = (videoBuffer, startSecond, endSecond, duration) => {
+const cropVideo = async (videoBuffer, startSecond, endSecond, duration) => {
+  const inputPath = await createTempFile(videoBuffer);
+  const outputPath = path.join(os.tmpdir(), `video_out_${crypto.randomBytes(8).toString('hex')}.mp4`);
+
   return new Promise((resolve, reject) => {
     const outputDuration = duration - startSecond - endSecond;
 
     const ffmpegArgs = [
-      '-i', 'pipe:0',
+      '-i', inputPath,
       '-ss', String(startSecond),
       '-t', String(outputDuration),
       '-c:v', 'libx264',
@@ -388,36 +420,42 @@ const cropVideo = (videoBuffer, startSecond, endSecond, duration) => {
       '-preset', 'fast',
       '-movflags', '+faststart',
       '-f', 'mp4',
-      'pipe:1'
+      '-y',
+      outputPath
     ];
 
     const ffmpeg = spawn(ffmpegPath, ffmpegArgs);
 
-    const chunks = [];
     let errorOutput = '';
-
-    ffmpeg.stdout.on('data', (chunk) => {
-      chunks.push(chunk);
-    });
 
     ffmpeg.stderr.on('data', (data) => {
       errorOutput += data.toString();
     });
 
     ffmpeg.on('close', (code) => {
+      deleteTempFile(inputPath);
+
       if (code !== 0) {
+        deleteTempFile(outputPath);
         reject(new Error(`ffmpeg failed with code ${code}: ${errorOutput}`));
         return;
       }
-      resolve(Buffer.concat(chunks));
+
+      fs.readFile(outputPath, (err, data) => {
+        deleteTempFile(outputPath);
+        if (err) {
+          reject(new Error(`Failed to read output video: ${err.message}`));
+          return;
+        }
+        resolve(data);
+      });
     });
 
     ffmpeg.on('error', (err) => {
+      deleteTempFile(inputPath);
+      deleteTempFile(outputPath);
       reject(err);
     });
-
-    ffmpeg.stdin.write(videoBuffer);
-    ffmpeg.stdin.end();
   });
 };
 

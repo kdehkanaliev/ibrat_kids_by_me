@@ -6,7 +6,14 @@ const { processBase64Images } = require('../middleware/upload');
 // @access  Private
 exports.getAvatars = async (req, res) => {
   try {
-    const avatars = await Avatar.find({ isActive: true }).sort({ createdAt: -1 });
+    // Return avatars that are either pre-defined or created by the requesting user
+    const avatars = await Avatar.find({
+      isActive: true,
+      $or: [
+        { pre_defined: true },
+        { createdBy: req.user.id }
+      ]
+    }).sort({ createdAt: -1 });
 
     res.status(200).json({
       success: true,
@@ -63,8 +70,22 @@ exports.getAvatar = async (req, res) => {
 // @access  Private
 exports.createAvatar = async (req, res) => {
   try {
+    // Check if user is trying to set pre_defined to true without admin privileges
+    if (req.body.pre_defined === true && !req.user.isAdmin) {
+      return res.status(403).json({
+        success: false,
+        error: {
+          code: 'FORBIDDEN',
+          message: 'Only admins can create pre-defined avatars',
+        },
+      });
+    }
+
     // Process base64 image and upload to S3
     const processedBody = await processBase64Images(req.body, 'avatars');
+
+    // Add createdBy field
+    processedBody.createdBy = req.user.id;
 
     const avatar = await Avatar.create(processedBody);
 

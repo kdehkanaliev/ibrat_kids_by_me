@@ -15,6 +15,15 @@ const avatarSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    pre_defined: {
+      type: Boolean,
+      default: false,
+    },
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: [true, 'Creator is required'],
+    },
   },
   {
     timestamps: true,
@@ -31,5 +40,7 @@ const avatarSchema = new mongoose.Schema(
 );
 
 avatarSchema.index({ isActive: 1 });
+avatarSchema.index({ pre_defined: 1 });
+avatarSchema.index({ createdBy: 1 });
 
 module.exports = mongoose.model('Avatar', avatarSchema);

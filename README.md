@@ -150,6 +150,8 @@ GET /api/avatars
 Authorization: Bearer <token>
 ```
 
+**Note:** This endpoint returns avatars that are either pre-defined (system avatars) or created by the requesting user. Users will not see avatars uploaded by other users unless they are marked as pre-defined.
+
 **Response:**
 ```json
 {
@@ -161,6 +163,8 @@ Authorization: Bearer <token>
       "name": "Cool Cat",
       "imageUrl": "https://bucket.s3.amazonaws.com/avatars/cool-cat.png",
       "isActive": true,
+      "pre_defined": true,
+      "createdBy": "user_id",
       "createdAt": "...",
       "updatedAt": "..."
     }
@@ -183,6 +187,8 @@ Authorization: Bearer <token>
     "name": "Cool Cat",
     "imageUrl": "https://bucket.s3.amazonaws.com/avatars/cool-cat.png",
     "isActive": true,
+    "pre_defined": true,
+    "createdBy": "user_id",
     "createdAt": "...",
     "updatedAt": "..."
   }
@@ -197,11 +203,21 @@ Content-Type: application/json
 
 {
   "name": "Cool Cat",
-  "imageUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA..."
+  "imageUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...",
+  "pre_defined": false
 }
 ```
 
-**Note:** The `imageUrl` field accepts either a base64 encoded image (will be uploaded to S3) or a direct S3 URL. Any authenticated user can upload avatars.
+**Parameters:**
+- `name` (required): Name of the avatar
+- `imageUrl` (required): Base64 encoded image (will be uploaded to S3) or a direct S3 URL
+- `pre_defined` (optional, default: `false`): Set to `true` to mark as a system avatar. **Admin only** - non-admin users will receive a 403 error if they try to set this to `true`
+
+**Notes:**
+- Any authenticated user can upload avatars
+- The `createdBy` field is automatically set to the requesting user
+- Only admins can create pre-defined avatars by setting `pre_defined: true`
+- Pre-defined avatars are visible to all users, while regular avatars are only visible to their creator
 
 **Response:**
 ```json
@@ -212,6 +228,8 @@ Content-Type: application/json
     "name": "Cool Cat",
     "imageUrl": "https://bucket.s3.amazonaws.com/avatars/...",
     "isActive": true,
+    "pre_defined": false,
+    "createdBy": "user_id",
     "createdAt": "...",
     "updatedAt": "..."
   }

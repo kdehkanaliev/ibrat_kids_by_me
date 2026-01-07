@@ -12,6 +12,7 @@ const progressRoutes = require("./src/routes/progressRoutes");
 const letterRoutes = require("./src/routes/letterRoutes");
 const courseRoutes = require("./src/routes/courseRoutes");
 const avatarRoutes = require("./src/routes/avatarRoutes");
+const taskRoutes = require("./src/routes/taskRoutes");
 
 const app = express();
 
@@ -132,6 +133,102 @@ const swaggerOpts = {
             updatedAt: { type: "string", format: "date-time" },
           },
         },
+        Task: {
+          type: "object",
+          properties: {
+            id: { type: "string" },
+            type: {
+              type: "string",
+              enum: ["assemble_sentence"],
+              description: "Type of task",
+            },
+            title: { type: "string", description: "Task title" },
+            description: {
+              type: "string",
+              description: "Task description",
+            },
+            level: {
+              type: "integer",
+              minimum: 1,
+              maximum: 10,
+              description: "Learning level",
+            },
+            difficulty: {
+              type: "string",
+              enum: ["easy", "medium", "hard"],
+              description: "Task difficulty",
+            },
+            resultSentence: {
+              type: "string",
+              description: "The correct complete sentence",
+            },
+            finalSentenceAudio: {
+              type: "string",
+              format: "uri",
+              description: "S3 URL for complete sentence audio",
+            },
+            words: {
+              type: "array",
+              description: "Array of word objects for assembly",
+              items: {
+                type: "object",
+                properties: {
+                  word: { type: "string", description: "Word text" },
+                  audio: {
+                    type: "string",
+                    format: "uri",
+                    description: "S3 URL for word audio",
+                  },
+                  order: {
+                    type: "integer",
+                    description: "Word position in correct sequence",
+                  },
+                },
+              },
+            },
+            correctSequence: {
+              type: "array",
+              items: { type: "integer" },
+              description: "Array of order numbers showing correct sequence",
+            },
+            video: {
+              type: "string",
+              format: "uri",
+              description: "S3 URL for instructional video",
+            },
+            audio: {
+              type: "string",
+              format: "uri",
+              description: "S3 URL for additional audio",
+            },
+            points: {
+              type: "integer",
+              minimum: 1,
+              description: "Points awarded for completion",
+            },
+            timeLimit: {
+              type: "integer",
+              minimum: 1,
+              description: "Time limit in seconds",
+            },
+            relatedLetters: {
+              type: "array",
+              items: { type: "string" },
+              description: "Related letter IDs",
+            },
+            relatedCourse: {
+              type: "string",
+              description: "Related course ID",
+            },
+            isActive: { type: "boolean", description: "Task active status" },
+            createdBy: {
+              type: "string",
+              description: "User who created the task",
+            },
+            createdAt: { type: "string", format: "date-time" },
+            updatedAt: { type: "string", format: "date-time" },
+          },
+        },
       },
       securitySchemes: {
         bearerAuth: {
@@ -153,6 +250,7 @@ app.use("/api/progress", progressRoutes);
 app.use("/api/letters", letterRoutes);
 app.use("/api/courses", courseRoutes);
 app.use("/api/avatars", avatarRoutes);
+app.use("/api/tasks", taskRoutes);
 
 app.get("/health", (req, res) => {
   res.status(200).json({
@@ -174,6 +272,7 @@ app.get("/", (req, res) => {
       letters: "/api/letters",
       courses: "/api/courses",
       avatars: "/api/avatars",
+      tasks: "/api/tasks",
       health: "/health",
     },
   });

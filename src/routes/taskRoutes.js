@@ -1,0 +1,375 @@
+const express = require('express');
+const {
+  getTasks,
+  getTask,
+  getRandomTask,
+  createTask,
+  updateTask,
+  deleteTask,
+} = require('../controllers/taskController');
+const { protect, adminOnly } = require('../middleware/auth');
+const { paramValidation } = require('../middleware/validators');
+
+const router = express.Router();
+
+/**
+ * @swagger
+ * /api/tasks/random:
+ *   get:
+ *     summary: Get random task
+ *     tags: [Tasks]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: type
+ *         schema: { type: string, enum: [assemble_sentence] }
+ *         description: Optional task type filter
+ *       - in: query
+ *         name: level
+ *         schema: { type: integer, minimum: 1, maximum: 10 }
+ *         description: Optional level filter
+ *       - in: query
+ *         name: difficulty
+ *         schema: { type: string, enum: [easy, medium, hard] }
+ *         description: Optional difficulty filter
+ *     responses:
+ *       200:
+ *         description: Random task
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean }
+ *                 data: { $ref: '#/components/schemas/Task' }
+ *       404:
+ *         description: No tasks found
+ *       500:
+ *         description: Server error
+ */
+router.get('/random', protect, getRandomTask);
+
+/**
+ * @swagger
+ * /api/tasks:
+ *   get:
+ *     summary: Get tasks (with optional filters)
+ *     tags: [Tasks]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: type
+ *         schema: { type: string, enum: [assemble_sentence] }
+ *         description: Filter by task type
+ *       - in: query
+ *         name: level
+ *         schema: { type: integer, minimum: 1, maximum: 10 }
+ *         description: Filter by level
+ *       - in: query
+ *         name: difficulty
+ *         schema: { type: string, enum: [easy, medium, hard] }
+ *         description: Filter by difficulty
+ *     responses:
+ *       200:
+ *         description: List of tasks
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean }
+ *                 count: { type: integer }
+ *                 data:
+ *                   type: array
+ *                   items: { $ref: '#/components/schemas/Task' }
+ *       500:
+ *         description: Server error
+ */
+router.get('/', protect, getTasks);
+
+/**
+ * @swagger
+ * /api/tasks/{id}:
+ *   get:
+ *     summary: Get single task by ID
+ *     tags: [Tasks]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string, pattern: "^[0-9a-fA-F]{24}$" }
+ *         description: Task ID
+ *       - in: query
+ *         name: shuffle
+ *         schema: { type: string, enum: [true, false] }
+ *         description: Shuffle words array (default true)
+ *     responses:
+ *       200:
+ *         description: Task details
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean }
+ *                 data: { $ref: '#/components/schemas/Task' }
+ *       404:
+ *         description: Task not found
+ *       500:
+ *         description: Server error
+ */
+router.get('/:id', protect, paramValidation.mongoId, getTask);
+
+/**
+ * @swagger
+ * /api/tasks:
+ *   post:
+ *     summary: Create new task (admin only)
+ *     tags: [Tasks]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [title, type, resultSentence, finalSentenceAudio, words, correctSequence]
+ *             properties:
+ *               title:
+ *                 type: string
+ *                 description: Task title
+ *               description:
+ *                 type: string
+ *                 description: Task description
+ *               type:
+ *                 type: string
+ *                 enum: [assemble_sentence]
+ *                 description: Task type
+ *               level:
+ *                 type: integer
+ *                 minimum: 1
+ *                 maximum: 10
+ *                 description: Learning level
+ *               difficulty:
+ *                 type: string
+ *                 enum: [easy, medium, hard]
+ *                 description: Task difficulty
+ *               resultSentence:
+ *                 type: string
+ *                 description: The correct complete sentence
+ *               finalSentenceAudio:
+ *                 type: string
+ *                 description: S3 URL for the complete sentence audio
+ *               words:
+ *                 type: array
+ *                 description: Array of word objects for assembly
+ *                 items:
+ *                   type: object
+ *                   required: [word, audio, order]
+ *                   properties:
+ *                     word:
+ *                       type: string
+ *                       description: The word text
+ *                     audio:
+ *                       type: string
+ *                       description: S3 URL for word audio
+ *                     order:
+ *                       type: integer
+ *                       description: Word position in correct sequence
+ *               correctSequence:
+ *                 type: array
+ *                 items:
+ *                   type: integer
+ *                 description: Array of order numbers showing correct sequence
+ *               video:
+ *                 type: string
+ *                 description: S3 URL for instructional video
+ *               audio:
+ *                 type: string
+ *                 description: S3 URL for additional audio
+ *               points:
+ *                 type: integer
+ *                 minimum: 1
+ *                 description: Points awarded for completion
+ *               timeLimit:
+ *                 type: integer
+ *                 minimum: 1
+ *                 description: Time limit in seconds
+ *               relatedLetters:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                   pattern: "^[0-9a-fA-F]{24}$"
+ *                 description: Related letter IDs
+ *               relatedCourse:
+ *                 type: string
+ *                 pattern: "^[0-9a-fA-F]{24}$"
+ *                 description: Related course ID
+ *     responses:
+ *       201:
+ *         description: Task created
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean }
+ *                 data: { $ref: '#/components/schemas/Task' }
+ *       400:
+ *         description: Validation error
+ *       500:
+ *         description: Server error
+ */
+router.post('/', protect, adminOnly, createTask);
+
+/**
+ * @swagger
+ * /api/tasks/{id}:
+ *   put:
+ *     summary: Update task (admin only)
+ *     tags: [Tasks]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string, pattern: "^[0-9a-fA-F]{24}$" }
+ *         description: Task ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               title:
+ *                 type: string
+ *                 description: Task title
+ *               description:
+ *                 type: string
+ *                 description: Task description
+ *               type:
+ *                 type: string
+ *                 enum: [assemble_sentence]
+ *                 description: Task type
+ *               level:
+ *                 type: integer
+ *                 minimum: 1
+ *                 maximum: 10
+ *                 description: Learning level
+ *               difficulty:
+ *                 type: string
+ *                 enum: [easy, medium, hard]
+ *                 description: Task difficulty
+ *               resultSentence:
+ *                 type: string
+ *                 description: The correct complete sentence
+ *               finalSentenceAudio:
+ *                 type: string
+ *                 description: S3 URL for the complete sentence audio
+ *               words:
+ *                 type: array
+ *                 description: Array of word objects for assembly
+ *                 items:
+ *                   type: object
+ *                   required: [word, audio, order]
+ *                   properties:
+ *                     word:
+ *                       type: string
+ *                       description: The word text
+ *                     audio:
+ *                       type: string
+ *                       description: S3 URL for word audio
+ *                     order:
+ *                       type: integer
+ *                       description: Word position in correct sequence
+ *               correctSequence:
+ *                 type: array
+ *                 items:
+ *                   type: integer
+ *                 description: Array of order numbers showing correct sequence
+ *               video:
+ *                 type: string
+ *                 description: S3 URL for instructional video
+ *               audio:
+ *                 type: string
+ *                 description: S3 URL for additional audio
+ *               points:
+ *                 type: integer
+ *                 minimum: 1
+ *                 description: Points awarded for completion
+ *               timeLimit:
+ *                 type: integer
+ *                 minimum: 1
+ *                 description: Time limit in seconds
+ *               relatedLetters:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                   pattern: "^[0-9a-fA-F]{24}$"
+ *                 description: Related letter IDs
+ *               relatedCourse:
+ *                 type: string
+ *                 pattern: "^[0-9a-fA-F]{24}$"
+ *                 description: Related course ID
+ *               isActive:
+ *                 type: boolean
+ *                 description: Task active status
+ *     responses:
+ *       200:
+ *         description: Task updated
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean }
+ *                 data: { $ref: '#/components/schemas/Task' }
+ *       400:
+ *         description: Validation error
+ *       404:
+ *         description: Task not found
+ *       500:
+ *         description: Server error
+ */
+router.put('/:id', protect, adminOnly, paramValidation.mongoId, updateTask);
+
+/**
+ * @swagger
+ * /api/tasks/{id}:
+ *   delete:
+ *     summary: Soft-delete task (admin only)
+ *     tags: [Tasks]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string, pattern: "^[0-9a-fA-F]{24}$" }
+ *         description: Task ID
+ *     responses:
+ *       200:
+ *         description: Task marked as inactive
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean }
+ *                 message: { type: string }
+ *                 data: { type: object }
+ *       404:
+ *         description: Task not found
+ *       500:
+ *         description: Server error
+ */
+router.delete('/:id', protect, adminOnly, paramValidation.mongoId, deleteTask);
+
+module.exports = router;

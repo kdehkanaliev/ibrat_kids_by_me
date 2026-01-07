@@ -923,6 +923,333 @@ Authorization: Bearer <token>
 
 ---
 
+### Task Routes
+
+Tasks are interactive exercises for sentence assembly activities where students arrange words in the correct order.
+
+#### Get All Tasks
+```http
+GET /api/tasks?type=assemble_sentence&level=1&difficulty=easy
+Authorization: Bearer <token>
+```
+
+**Query Parameters:**
+- `type` (optional): Task type filter (currently only `assemble_sentence`)
+- `level` (optional): Level filter (1-10)
+- `difficulty` (optional): easy, medium, hard
+
+**Response:**
+```json
+{
+  "success": true,
+  "count": 5,
+  "data": [
+    {
+      "id": "...",
+      "type": "assemble_sentence",
+      "title": "Build a Greeting Sentence",
+      "description": "Learn to build simple greeting sentences",
+      "level": 1,
+      "difficulty": "easy",
+      "resultSentence": "Hello, how are you?",
+      "finalSentenceAudio": "https://bucket.s3.amazonaws.com/tasks/audio/hello-complete.mp3",
+      "words": [
+        {
+          "word": "Hello",
+          "audio": "https://bucket.s3.amazonaws.com/tasks/audio/hello.mp3",
+          "order": 0
+        },
+        {
+          "word": "how",
+          "audio": "https://bucket.s3.amazonaws.com/tasks/audio/how.mp3",
+          "order": 1
+        },
+        {
+          "word": "are",
+          "audio": "https://bucket.s3.amazonaws.com/tasks/audio/are.mp3",
+          "order": 2
+        },
+        {
+          "word": "you",
+          "audio": "https://bucket.s3.amazonaws.com/tasks/audio/you.mp3",
+          "order": 3
+        }
+      ],
+      "correctSequence": [0, 1, 2, 3],
+      "video": "https://bucket.s3.amazonaws.com/tasks/videos/instruction.mp4",
+      "audio": "https://bucket.s3.amazonaws.com/tasks/audio/instruction.mp3",
+      "points": 10,
+      "timeLimit": 60,
+      "relatedLetters": [],
+      "relatedCourse": null,
+      "isActive": true,
+      "createdBy": "user_id",
+      "createdAt": "...",
+      "updatedAt": "..."
+    }
+  ]
+}
+```
+
+#### Get Task by ID
+```http
+GET /api/tasks/:id?shuffle=true
+Authorization: Bearer <token>
+```
+
+**Query Parameters:**
+- `shuffle` (optional): Shuffle words array for display (default: true). Set to `false` to get words in their original order.
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "type": "assemble_sentence",
+    "title": "Build a Greeting Sentence",
+    "description": "Learn to build simple greeting sentences",
+    "level": 1,
+    "difficulty": "easy",
+    "resultSentence": "Hello, how are you?",
+    "finalSentenceAudio": "https://bucket.s3.amazonaws.com/tasks/audio/hello-complete.mp3",
+    "words": [
+      {
+        "word": "you",
+        "audio": "https://bucket.s3.amazonaws.com/tasks/audio/you.mp3",
+        "order": 3
+      },
+      {
+        "word": "Hello",
+        "audio": "https://bucket.s3.amazonaws.com/tasks/audio/hello.mp3",
+        "order": 0
+      },
+      {
+        "word": "are",
+        "audio": "https://bucket.s3.amazonaws.com/tasks/audio/are.mp3",
+        "order": 2
+      },
+      {
+        "word": "how",
+        "audio": "https://bucket.s3.amazonaws.com/tasks/audio/how.mp3",
+        "order": 1
+      }
+    ],
+    "correctSequence": [0, 1, 2, 3],
+    "video": "https://bucket.s3.amazonaws.com/tasks/videos/instruction.mp4",
+    "audio": "https://bucket.s3.amazonaws.com/tasks/audio/instruction.mp3",
+    "points": 10,
+    "timeLimit": 60,
+    "relatedLetters": [],
+    "relatedCourse": null,
+    "isActive": true,
+    "createdBy": "user_id",
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+**Note:** When `shuffle=true` (default), the words array is randomized to make the task challenging. The `correctSequence` array indicates the correct order using the `order` values from each word object.
+
+#### Get Random Task
+```http
+GET /api/tasks/random?type=assemble_sentence&level=1&difficulty=easy
+Authorization: Bearer <token>
+```
+
+**Query Parameters:**
+- `type` (optional): Task type filter
+- `level` (optional): Level filter (1-10)
+- `difficulty` (optional): easy, medium, hard
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "type": "assemble_sentence",
+    "title": "Build a Greeting Sentence",
+    "words": [...],
+    "correctSequence": [0, 1, 2, 3],
+    ...
+  }
+}
+```
+
+#### Create Task (Admin Only)
+```http
+POST /api/tasks
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "title": "Build a Greeting Sentence",
+  "description": "Learn to build simple greeting sentences",
+  "type": "assemble_sentence",
+  "level": 1,
+  "difficulty": "easy",
+  "resultSentence": "Hello, how are you?",
+  "finalSentenceAudio": "https://bucket.s3.amazonaws.com/tasks/audio/hello-complete.mp3",
+  "words": [
+    {
+      "word": "Hello",
+      "audio": "https://bucket.s3.amazonaws.com/tasks/audio/hello.mp3",
+      "order": 0
+    },
+    {
+      "word": "how",
+      "audio": "https://bucket.s3.amazonaws.com/tasks/audio/how.mp3",
+      "order": 1
+    },
+    {
+      "word": "are",
+      "audio": "https://bucket.s3.amazonaws.com/tasks/audio/are.mp3",
+      "order": 2
+    },
+    {
+      "word": "you",
+      "audio": "https://bucket.s3.amazonaws.com/tasks/audio/you.mp3",
+      "order": 3
+    }
+  ],
+  "correctSequence": [0, 1, 2, 3],
+  "video": "https://bucket.s3.amazonaws.com/tasks/videos/instruction.mp4",
+  "audio": "https://bucket.s3.amazonaws.com/tasks/audio/instruction.mp3",
+  "points": 10,
+  "timeLimit": 60,
+  "relatedLetters": ["letter_id_1", "letter_id_2"],
+  "relatedCourse": "course_id"
+}
+```
+
+**Required Fields:**
+- `title` - Task title
+- `type` - Task type (currently only `assemble_sentence`)
+- `resultSentence` - The correct complete sentence
+- `finalSentenceAudio` - S3 URL or base64 encoded audio for the complete sentence
+- `words` - Array of word objects (at least one required)
+  - Each word must have: `word` (text), `audio` (S3 URL or base64), `order` (integer)
+- `correctSequence` - Array of order numbers showing the correct sequence
+
+**Optional Fields:**
+- `description` - Task description
+- `level` - Learning level (1-10, default: 1)
+- `difficulty` - Task difficulty (easy/medium/hard, default: easy)
+- `video` - S3 URL or base64 encoded instructional video
+- `audio` - S3 URL or base64 encoded additional audio
+- `points` - Points awarded for completion (default: 10)
+- `timeLimit` - Time limit in seconds (default: 60)
+- `relatedLetters` - Array of related letter IDs
+- `relatedCourse` - Related course ID
+
+**Note:**
+- Base64 encoded files (audio, video, images) in the request body will be automatically uploaded to S3
+- The `createdBy` field is automatically set to the authenticated user
+- The `correctSequence` array must contain order numbers that exist in the `words` array
+- Example: If your words have orders [0, 1, 2, 3], your correctSequence must use these numbers
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "type": "assemble_sentence",
+    "title": "Build a Greeting Sentence",
+    "resultSentence": "Hello, how are you?",
+    "finalSentenceAudio": "https://bucket.s3.amazonaws.com/tasks/audio/...",
+    "words": [...],
+    "correctSequence": [0, 1, 2, 3],
+    "isActive": true,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+#### Update Task (Admin Only)
+```http
+PUT /api/tasks/:id
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "title": "Updated Task Title",
+  "description": "Updated description",
+  "level": 2,
+  "difficulty": "medium",
+  "resultSentence": "Hi, how are you doing?",
+  "finalSentenceAudio": "https://bucket.s3.amazonaws.com/tasks/audio/hi-complete.mp3",
+  "words": [
+    {
+      "word": "Hi",
+      "audio": "https://bucket.s3.amazonaws.com/tasks/audio/hi.mp3",
+      "order": 0
+    },
+    {
+      "word": "how",
+      "audio": "https://bucket.s3.amazonaws.com/tasks/audio/how.mp3",
+      "order": 1
+    },
+    {
+      "word": "are",
+      "audio": "https://bucket.s3.amazonaws.com/tasks/audio/are.mp3",
+      "order": 2
+    },
+    {
+      "word": "you",
+      "audio": "https://bucket.s3.amazonaws.com/tasks/audio/you.mp3",
+      "order": 3
+    },
+    {
+      "word": "doing",
+      "audio": "https://bucket.s3.amazonaws.com/tasks/audio/doing.mp3",
+      "order": 4
+    }
+  ],
+  "correctSequence": [0, 1, 2, 3, 4],
+  "points": 15,
+  "timeLimit": 90
+}
+```
+
+**Note:** All fields are optional. Base64 encoded files will be automatically uploaded to S3 and replaced with S3 URLs.
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "title": "Updated Task Title",
+    "level": 2,
+    "difficulty": "medium",
+    ...
+  }
+}
+```
+
+#### Delete Task (Admin Only)
+```http
+DELETE /api/tasks/:id
+Authorization: Bearer <token>
+```
+
+**Note:** This performs a soft delete (sets `isActive` to `false`).
+
+**Response:**
+```json
+{
+  "success": true,
+  "message": "Task deleted successfully",
+  "data": {}
+}
+```
+
+---
+
 ## Game Types
 
 ### 1. Match Card

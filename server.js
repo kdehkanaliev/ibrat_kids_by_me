@@ -102,6 +102,36 @@ const swaggerOpts = {
             updatedAt: { type: "string", format: "date-time" },
           },
         },
+        Letter: {
+          type: "object",
+          properties: {
+            id: { type: "string" },
+            letter: { type: "string", maxLength: 1 },
+            letter_sound: { type: "string", format: "uri" },
+            letter_video: { type: "string", format: "uri" },
+            words: { type: "array", items: { type: "object" } },
+            games: { type: "array", items: { type: "string" } },
+            isActive: { type: "boolean" },
+            createdAt: { type: "string", format: "date-time" },
+            updatedAt: { type: "string", format: "date-time" },
+          },
+        },
+        Progress: {
+          type: "object",
+          properties: {
+            id: { type: "string" },
+            userId: { type: "string" },
+            gameId: { type: "string" },
+            score: { type: "integer", minimum: 0 },
+            timeSpent: { type: "integer", minimum: 0 },
+            userAnswer: { type: "string" },
+            isCorrect: { type: "boolean" },
+            completed: { type: "boolean" },
+            attempts: { type: "integer", minimum: 1 },
+            createdAt: { type: "string", format: "date-time" },
+            updatedAt: { type: "string", format: "date-time" },
+          },
+        },
       },
       securitySchemes: {
         bearerAuth: {

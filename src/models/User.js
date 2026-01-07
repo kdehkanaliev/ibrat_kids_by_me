@@ -23,7 +23,9 @@ const userSchema = new mongoose.Schema(
     },
     password: {
       type: String,
-      required: [true, 'Please provide a password'],
+      required: function() {
+        return !this.guest;
+      },
       minlength: [6, 'Password must be at least 6 characters'],
       select: false,
     },
@@ -45,6 +47,10 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    guest: {
+      type: Boolean,
+      default: false,
+    },
     avatarId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Avatar',
@@ -58,7 +64,7 @@ const userSchema = new mongoose.Schema(
 userSchema.index({ email: 1 });
 
 userSchema.pre('save', async function (next) {
-  if (!this.isModified('password')) {
+  if (!this.isModified('password') || !this.password) {
     next();
   }
   const salt = await bcrypt.genSalt(10);
@@ -71,11 +77,8 @@ userSchema.methods.comparePassword = async function (enteredPassword) {
 
 userSchema.methods.generateToken = function () {
   return jwt.sign(
-    { id: this._id, isAdmin: this.isAdmin },
-    process.env.JWT_SECRET,
-    {
-      expiresIn: process.env.JWT_EXPIRE,
-    }
+    { id: this._id, isAdmin: this.isAdmin, guest: this.guest },
+    process.env.JWT_SECRET
   );
 };
 

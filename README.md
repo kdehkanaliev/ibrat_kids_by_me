@@ -8,7 +8,6 @@ Create a `.env` file in the root directory with the following variables:
 PORT=5000
 MONGODB_URI=mongodb://localhost:27017/ibrat_kids
 JWT_SECRET=your_jwt_secret_key_here_change_in_production
-JWT_EXPIRE=30d
 NODE_ENV=development
 
 # AWS S3 Configuration for file uploads
@@ -89,6 +88,84 @@ Content-Type: application/json
   "password": "password123"
 }
 ```
+
+#### Create Guest User
+```http
+POST /api/users/guest
+```
+
+Creates a guest user account with auto-generated credentials. No request body required.
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "user": {
+      "id": "...",
+      "name": "Guest_a1b2c3d4e5f6",
+      "guest": true,
+      "totalScore": 0,
+      "level": 1,
+      "createdAt": "..."
+    },
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  }
+}
+```
+
+**Notes:**
+- Public endpoint (no authentication required)
+- Guest name is auto-generated in format `Guest_<random12chars>`
+- No password required for guest accounts
+- JWT token includes `guest: true` flag
+- Guest users can play games and track progress
+- Business logic should restrict what guest users can do
+
+#### Convert Guest to Regular User
+```http
+POST /api/users/convert
+Authorization: Bearer <guest_token>
+Content-Type: application/json
+
+{
+  "username": "JohnDoe",
+  "email": "john@example.com",
+  "password": "password123"
+}
+```
+
+Converts a guest user account to a regular user account. Requires guest JWT token.
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "user": {
+      "id": "...",
+      "name": "JohnDoe",
+      "email": "john@example.com",
+      "age": null,
+      "totalScore": 150,
+      "level": 3,
+      "isAdmin": false,
+      "guest": false,
+      "avatar": null
+    },
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  }
+}
+```
+
+**Notes:**
+- Protected endpoint (requires guest JWT token)
+- Only works for guest users (returns 400 if user is not a guest)
+- All fields (username, email, password) are required
+- Returns 400 error if username or email already exists
+- Preserves guest user's progress (totalScore, level, etc.)
+- Returns new JWT token with `guest: false`
+- Old token becomes invalid after conversion
 
 #### Get All Users
 ```http

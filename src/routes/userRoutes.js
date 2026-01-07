@@ -2,6 +2,8 @@ const express = require('express');
 const {
   createUser,
   loginUser,
+  createGuest,
+  convertGuest,
   getUser,
   updateUser,
   getMe,
@@ -15,6 +17,8 @@ const router = express.Router();
 
 router.post('/', userValidation.create, createUser);
 router.post('/login', userValidation.login, loginUser);
+router.post('/guest', createGuest);
+router.post('/convert', protect, userValidation.convert, convertGuest);
 
 router.get('/', protect, getAllUsers);
 router.get('/me', protect, getMe);

@@ -1,5 +1,6 @@
 const User = require('../models/User');
 const Avatar = require('../models/Avatar');
+const crypto = require('crypto');
 
 // @desc    Register new user
 // @route   POST /api/users
@@ -140,6 +141,149 @@ exports.loginUser = async (req, res) => {
       error: {
         code: 'SERVER_ERROR',
         message: 'Error logging in',
+        details: error.message,
+      },
+    });
+  }
+};
+
+// @desc    Create guest user
+// @route   POST /api/users/guest
+// @access  Public
+exports.createGuest = async (req, res) => {
+  try {
+    // Generate unique guest name
+    const randomId = crypto.randomBytes(6).toString('hex');
+    const guestName = `Guest_${randomId}`;
+
+    const user = await User.create({
+      name: guestName,
+      guest: true,
+    });
+
+    const token = user.generateToken();
+
+    res.status(201).json({
+      success: true,
+      data: {
+        user: {
+          id: user._id,
+          name: user.name,
+          guest: user.guest,
+          totalScore: user.totalScore,
+          level: user.level,
+          createdAt: user.createdAt,
+        },
+        token,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error creating guest user',
+        details: error.message,
+      },
+    });
+  }
+};
+
+// @desc    Convert guest user to regular user
+// @route   POST /api/users/convert
+// @access  Private (requires guest JWT)
+exports.convertGuest = async (req, res) => {
+  try {
+    const { username, email, password } = req.body;
+
+    // Check if current user is a guest
+    if (!req.user.guest) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'BAD_REQUEST',
+          message: 'Only guest users can be converted',
+        },
+      });
+    }
+
+    // Check if username already exists
+    const existingUserByName = await User.findOne({ name: username });
+    if (existingUserByName && existingUserByName._id.toString() !== req.user._id.toString()) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'DUPLICATE_ENTRY',
+          message: 'Username already taken',
+        },
+      });
+    }
+
+    // Check if email already exists
+    const existingUserByEmail = await User.findOne({ email });
+    if (existingUserByEmail) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'DUPLICATE_ENTRY',
+          message: 'Email already exists',
+        },
+      });
+    }
+
+    // Update guest user to regular user
+    const user = await User.findById(req.user._id);
+
+    user.name = username;
+    user.email = email;
+    user.password = password;
+    user.guest = false;
+
+    await user.save();
+
+    const token = user.generateToken();
+
+    await user.populate('avatarId');
+
+    res.status(200).json({
+      success: true,
+      data: {
+        user: {
+          id: user._id,
+          name: user.name,
+          email: user.email,
+          age: user.age,
+          totalScore: user.totalScore,
+          level: user.level,
+          isAdmin: user.isAdmin,
+          guest: user.guest,
+          avatar: user.avatarId ? {
+            id: user.avatarId._id,
+            name: user.avatarId.name,
+            imageUrl: user.avatarId.imageUrl,
+          } : null,
+        },
+        token,
+      },
+    });
+  } catch (error) {
+    if (error.name === 'ValidationError') {
+      const messages = Object.values(error.errors).map((err) => err.message);
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: messages.join(', '),
+          details: error.errors,
+        },
+      });
+    }
+
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error converting guest user',
         details: error.message,
       },
     });

@@ -57,6 +57,27 @@ const swaggerOpts = {
             isActive: { type: 'boolean' },
             createdAt: { type: 'string', format: 'date-time' }
           }
+        },
+        Course: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            title: { type: 'string' },
+            title_text_image: { type: 'string', format: 'uri' },
+            background_image: { type: 'string', format: 'uri' },
+            thumbnail: { type: 'string', format: 'uri' },
+            description: { type: 'string' },
+            level: { type: 'integer' },
+            difficulty: { type: 'string', enum: ['easy', 'medium', 'hard'] },
+            duration: { type: 'integer' },
+            introduction_text: { type: 'string' },
+            introduction_video: { type: 'string', format: 'uri' },
+            course_videos: { type: 'array', items: { type: 'object' } },
+            games: { type: 'array', items: { type: 'string' } },
+            isActive: { type: 'boolean' },
+            createdAt: { type: 'string', format: 'date-time' },
+            updatedAt: { type: 'string', format: 'date-time' }
+          }
         }
       },
       securitySchemes: {

@@ -23,6 +23,56 @@ app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 app.use(mongoSanitize());
 
+// Swagger
+const swaggerUi = require('swagger-ui-express');
+const swaggerJsdoc = require('swagger-jsdoc');
+const swaggerOpts = {
+  definition: {
+    openapi: '3.0.0',
+    info: { title: 'Koko API', version: '1.0.0' },
+    components: {
+      schemas: {
+        User: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            name: { type: 'string' },
+            email: { type: 'string', format: 'email' },
+            age: { type: 'integer' },
+            totalScore: { type: 'integer' },
+            level: { type: 'integer' },
+            isAdmin: { type: 'boolean' },
+            guest: { type: 'boolean' },
+            avatar: { type: 'object', nullable: true }
+          }
+        },
+        Avatar: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            name: { type: 'string' },
+            imageUrl: { type: 'string', format: 'uri' },
+            pre_defined: { type: 'boolean' },
+            createdBy: { type: 'string' },
+            isActive: { type: 'boolean' },
+            createdAt: { type: 'string', format: 'date-time' }
+          }
+        }
+      },
+      securitySchemes: {
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT'
+        }
+      }
+    }
+  },
+  apis: ['./src/routes/*.js']
+};
+const swaggerSpec = swaggerJsdoc(swaggerOpts);
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
 app.use('/api/users', userRoutes);
 app.use('/api/games', gameRoutes);
 app.use('/api/progress', progressRoutes);

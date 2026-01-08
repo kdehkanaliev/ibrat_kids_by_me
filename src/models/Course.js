@@ -149,6 +149,16 @@ courseSchema.post('save', async function (doc) {
   }
 });
 
+// Store old document before update for comparison
+courseSchema.pre('findOneAndUpdate', async function (next) {
+  try {
+    this._oldDoc = await this.model.findOne(this.getQuery());
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
 courseSchema.post('findOneAndUpdate', async function (doc) {
   try {
     if (!doc) return;
@@ -158,7 +168,7 @@ courseSchema.post('findOneAndUpdate', async function (doc) {
 
     if (newTaskIds && Array.isArray(newTaskIds)) {
       const Task = mongoose.model('Task');
-      const oldTaskIds = doc.tasks || [];
+      const oldTaskIds = this._oldDoc?.tasks || [];
 
       // Find tasks that were removed
       const removedTaskIds = oldTaskIds.filter(

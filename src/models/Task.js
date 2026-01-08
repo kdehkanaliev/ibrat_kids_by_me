@@ -316,13 +316,23 @@ taskSchema.post('save', async function (doc) {
   }
 });
 
+// Store old document before update for comparison
+taskSchema.pre('findOneAndUpdate', async function (next) {
+  try {
+    this._oldDoc = await this.model.findOne(this.getQuery());
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
 taskSchema.post('findOneAndUpdate', async function (doc) {
   try {
     if (!doc) return;
 
     const update = this.getUpdate();
     const newCourseId = update.$set?.relatedCourse || update.relatedCourse;
-    const oldCourseId = doc.relatedCourse;
+    const oldCourseId = this._oldDoc?.relatedCourse;
 
     if (newCourseId && newCourseId.toString() !== oldCourseId?.toString()) {
       const Course = mongoose.model('Course');

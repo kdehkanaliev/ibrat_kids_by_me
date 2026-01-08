@@ -23,7 +23,7 @@ const router = express.Router();
  *     parameters:
  *       - in: query
  *         name: type
- *         schema: { type: string, enum: [assemble_sentence] }
+ *         schema: { type: string, enum: [assemble_sentence, fill_in_gaps] }
  *         description: Optional task type filter
  *       - in: query
  *         name: level
@@ -61,7 +61,7 @@ router.get('/random', protect, getRandomTask);
  *     parameters:
  *       - in: query
  *         name: type
- *         schema: { type: string, enum: [assemble_sentence] }
+ *         schema: { type: string, enum: [assemble_sentence, fill_in_gaps] }
  *         description: Filter by task type
  *       - in: query
  *         name: level
@@ -138,7 +138,7 @@ router.get('/:id', protect, paramValidation.mongoId, getTask);
  *         application/json:
  *           schema:
  *             type: object
- *             required: [title, type, resultSentence, finalSentenceAudio, words, correctSequence]
+ *             required: [title, type]
  *             properties:
  *               title:
  *                 type: string
@@ -148,7 +148,7 @@ router.get('/:id', protect, paramValidation.mongoId, getTask);
  *                 description: Task description
  *               type:
  *                 type: string
- *                 enum: [assemble_sentence]
+ *                 enum: [assemble_sentence, fill_in_gaps]
  *                 description: Task type
  *               level:
  *                 type: integer
@@ -185,7 +185,36 @@ router.get('/:id', protect, paramValidation.mongoId, getTask);
  *                 type: array
  *                 items:
  *                   type: integer
- *                 description: Array of order numbers showing correct sequence
+ *                 description: Array of order numbers showing correct sequence (required for assemble_sentence)
+ *               sentence:
+ *                 type: string
+ *                 description: The complete sentence with all words (required for fill_in_gaps)
+ *               sentenceAudio:
+ *                 type: string
+ *                 description: S3 URL for sentence audio (required for fill_in_gaps)
+ *               gaps:
+ *                 type: array
+ *                 description: Array of gap objects for fill-in-the-gaps tasks
+ *                 items:
+ *                   type: object
+ *                   required: [order, audio, options, correctAnswerIndex]
+ *                   properties:
+ *                     order:
+ *                       type: integer
+ *                       minimum: 1
+ *                       description: Word position in sentence (1-indexed)
+ *                     audio:
+ *                       type: string
+ *                       description: S3 URL for gap word audio
+ *                     options:
+ *                       type: array
+ *                       items:
+ *                         type: string
+ *                       description: Array of word options (at least 2)
+ *                     correctAnswerIndex:
+ *                       type: integer
+ *                       minimum: 0
+ *                       description: Index of correct option (0-indexed)
  *               video:
  *                 type: string
  *                 description: S3 URL for instructional video
@@ -256,7 +285,7 @@ router.post('/', protect, adminOnly, createTask);
  *                 description: Task description
  *               type:
  *                 type: string
- *                 enum: [assemble_sentence]
+ *                 enum: [assemble_sentence, fill_in_gaps]
  *                 description: Task type
  *               level:
  *                 type: integer
@@ -293,7 +322,36 @@ router.post('/', protect, adminOnly, createTask);
  *                 type: array
  *                 items:
  *                   type: integer
- *                 description: Array of order numbers showing correct sequence
+ *                 description: Array of order numbers showing correct sequence (required for assemble_sentence)
+ *               sentence:
+ *                 type: string
+ *                 description: The complete sentence with all words (required for fill_in_gaps)
+ *               sentenceAudio:
+ *                 type: string
+ *                 description: S3 URL for sentence audio (required for fill_in_gaps)
+ *               gaps:
+ *                 type: array
+ *                 description: Array of gap objects for fill-in-the-gaps tasks
+ *                 items:
+ *                   type: object
+ *                   required: [order, audio, options, correctAnswerIndex]
+ *                   properties:
+ *                     order:
+ *                       type: integer
+ *                       minimum: 1
+ *                       description: Word position in sentence (1-indexed)
+ *                     audio:
+ *                       type: string
+ *                       description: S3 URL for gap word audio
+ *                     options:
+ *                       type: array
+ *                       items:
+ *                         type: string
+ *                       description: Array of word options (at least 2)
+ *                     correctAnswerIndex:
+ *                       type: integer
+ *                       minimum: 0
+ *                       description: Index of correct option (0-indexed)
  *               video:
  *                 type: string
  *                 description: S3 URL for instructional video

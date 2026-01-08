@@ -22,13 +22,45 @@ const wordSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// Gap schema for fill-in-the-gaps tasks
+const gapSchema = new mongoose.Schema(
+  {
+    order: {
+      type: Number,
+      required: [true, 'Gap order (word position) is required'],
+      min: [1, 'Order must be at least 1 (1-indexed)'],
+    },
+    audio: {
+      type: String,
+      required: [true, 'Gap audio URL is required'],
+      trim: true,
+    },
+    options: {
+      type: [String],
+      required: [true, 'Gap options are required'],
+      validate: {
+        validator: function (options) {
+          return options && options.length >= 2;
+        },
+        message: 'At least 2 options are required for each gap',
+      },
+    },
+    correctAnswerIndex: {
+      type: Number,
+      required: [true, 'Correct answer index is required'],
+      min: [0, 'Correct answer index must be non-negative'],
+    },
+  },
+  { _id: false }
+);
+
 const taskSchema = new mongoose.Schema(
   {
     // Task type
     type: {
       type: String,
       enum: {
-        values: ['assemble_sentence'],
+        values: ['assemble_sentence', 'fill_in_gaps'],
         message: '{VALUE} is not a valid task type',
       },
       required: [true, 'Task type is required'],
@@ -68,35 +100,76 @@ const taskSchema = new mongoose.Schema(
     // Assemble Sentence Content
     resultSentence: {
       type: String,
-      required: [true, 'Result sentence is required'],
+      required: function () {
+        return this.type === 'assemble_sentence';
+      },
       trim: true,
     },
 
     finalSentenceAudio: {
       type: String,
-      required: [true, 'Final sentence audio URL is required'],
+      required: function () {
+        return this.type === 'assemble_sentence';
+      },
       trim: true,
     },
 
     words: {
       type: [wordSchema],
-      required: [true, 'Words array is required'],
+      required: function () {
+        return this.type === 'assemble_sentence';
+      },
       validate: {
         validator: function (words) {
+          if (this.type !== 'assemble_sentence') return true;
           return words && words.length > 0;
         },
-        message: 'At least one word is required',
+        message: 'At least one word is required for assemble_sentence tasks',
       },
     },
 
     correctSequence: {
       type: [Number],
-      required: [true, 'Correct sequence is required'],
+      required: function () {
+        return this.type === 'assemble_sentence';
+      },
       validate: {
         validator: function (sequence) {
+          if (this.type !== 'assemble_sentence') return true;
           return sequence && sequence.length > 0;
         },
         message: 'Correct sequence must contain at least one order number',
+      },
+    },
+
+    // Fill-in-the-gaps Content
+    sentence: {
+      type: String,
+      required: function () {
+        return this.type === 'fill_in_gaps';
+      },
+      trim: true,
+    },
+
+    sentenceAudio: {
+      type: String,
+      required: function () {
+        return this.type === 'fill_in_gaps';
+      },
+      trim: true,
+    },
+
+    gaps: {
+      type: [gapSchema],
+      required: function () {
+        return this.type === 'fill_in_gaps';
+      },
+      validate: {
+        validator: function (gaps) {
+          if (this.type !== 'fill_in_gaps') return true;
+          return gaps && gaps.length > 0;
+        },
+        message: 'At least one gap is required for fill_in_gaps tasks',
       },
     },
 
@@ -164,8 +237,8 @@ const taskSchema = new mongoose.Schema(
 
 // Pre-save validation hook
 taskSchema.pre('save', function (next) {
-  // Validate that correctSequence matches the words array
-  if (this.words && this.correctSequence) {
+  // Validate assemble_sentence task type
+  if (this.type === 'assemble_sentence' && this.words && this.correctSequence) {
     const wordOrders = this.words.map((w) => w.order).sort((a, b) => a - b);
 
     // Check if all sequence numbers exist in word orders
@@ -179,6 +252,42 @@ taskSchema.pre('save', function (next) {
       }
     }
   }
+
+  // Validate fill_in_gaps task type
+  if (this.type === 'fill_in_gaps' && this.gaps && this.sentence) {
+    // Validate each gap's correctAnswerIndex is within options bounds
+    for (const gap of this.gaps) {
+      if (gap.correctAnswerIndex >= gap.options.length) {
+        return next(
+          new Error(
+            `Gap at order ${gap.order} has correctAnswerIndex ${gap.correctAnswerIndex} but only ${gap.options.length} options`
+          )
+        );
+      }
+    }
+
+    // Validate gap orders are within sentence word count
+    const wordCount = this.sentence.trim().split(/\s+/).length;
+    for (const gap of this.gaps) {
+      if (gap.order > wordCount) {
+        return next(
+          new Error(
+            `Gap order ${gap.order} exceeds sentence word count (${wordCount})`
+          )
+        );
+      }
+    }
+
+    // Validate no duplicate gap orders
+    const gapOrders = this.gaps.map((g) => g.order);
+    const uniqueOrders = new Set(gapOrders);
+    if (gapOrders.length !== uniqueOrders.size) {
+      return next(
+        new Error('Duplicate gap orders found - each gap must have a unique position')
+      );
+    }
+  }
+
   next();
 });
 

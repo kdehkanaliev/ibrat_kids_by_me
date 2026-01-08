@@ -925,16 +925,18 @@ Authorization: Bearer <token>
 
 ### Task Routes
 
-Tasks are interactive exercises for sentence assembly activities where students arrange words in the correct order.
+Tasks are interactive exercises for learning activities. Two types are supported:
+- `assemble_sentence`: Students arrange words in the correct order to build sentences
+- `fill_in_gaps`: Students fill in missing words in a sentence by selecting from multiple choice options
 
 #### Get All Tasks
 ```http
-GET /api/tasks?type=assemble_sentence&level=1&difficulty=easy
+GET /api/tasks?type=fill_in_gaps&level=1&difficulty=easy
 Authorization: Bearer <token>
 ```
 
 **Query Parameters:**
-- `type` (optional): Task type filter (currently only `assemble_sentence`)
+- `type` (optional): Task type filter (`assemble_sentence` or `fill_in_gaps`)
 - `level` (optional): Level filter (1-10)
 - `difficulty` (optional): easy, medium, hard
 
@@ -1054,31 +1056,23 @@ Authorization: Bearer <token>
 
 #### Get Random Task
 ```http
-GET /api/tasks/random?type=assemble_sentence&level=1&difficulty=easy
+GET /api/tasks/random?type=fill_in_gaps&level=1&difficulty=easy
 Authorization: Bearer <token>
 ```
 
 **Query Parameters:**
-- `type` (optional): Task type filter
+- `type` (optional): Task type filter (`assemble_sentence` or `fill_in_gaps`)
 - `level` (optional): Level filter (1-10)
 - `difficulty` (optional): easy, medium, hard
 
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "id": "...",
-    "type": "assemble_sentence",
-    "title": "Build a Greeting Sentence",
-    "words": [...],
-    "correctSequence": [0, 1, 2, 3],
-    ...
-  }
-}
-```
+**Response:** Returns a random task matching the filters. Response structure depends on task type (see Create Task examples above).
 
 #### Create Task (Admin Only)
+
+There are two task types: `assemble_sentence` and `fill_in_gaps`. Each has different required fields.
+
+##### Type 1: Assemble Sentence Task
+
 ```http
 POST /api/tasks
 Authorization: Bearer <token>
@@ -1124,33 +1118,95 @@ Content-Type: application/json
 }
 ```
 
-**Required Fields:**
+**Required Fields (assemble_sentence):**
 - `title` - Task title
-- `type` - Task type (currently only `assemble_sentence`)
+- `type` - Must be `"assemble_sentence"`
 - `resultSentence` - The correct complete sentence
 - `finalSentenceAudio` - S3 URL or base64 encoded audio for the complete sentence
 - `words` - Array of word objects (at least one required)
   - Each word must have: `word` (text), `audio` (S3 URL or base64), `order` (integer)
 - `correctSequence` - Array of order numbers showing the correct sequence
 
-**Optional Fields:**
+##### Type 2: Fill in the Gaps Task
+
+```http
+POST /api/tasks
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "title": "Complete the Sentence",
+  "description": "Fill in the missing words",
+  "type": "fill_in_gaps",
+  "level": 1,
+  "difficulty": "easy",
+  "sentence": "The cat sat on the mat",
+  "sentenceAudio": "https://bucket.s3.amazonaws.com/tasks/audio/sentence.mp3",
+  "gaps": [
+    {
+      "order": 2,
+      "audio": "https://bucket.s3.amazonaws.com/tasks/audio/cat.mp3",
+      "options": ["cat", "bat", "rat"],
+      "correctAnswerIndex": 0
+    },
+    {
+      "order": 5,
+      "audio": "https://bucket.s3.amazonaws.com/tasks/audio/mat.mp3",
+      "options": ["mat", "hat", "bat"],
+      "correctAnswerIndex": 0
+    }
+  ],
+  "video": "https://bucket.s3.amazonaws.com/tasks/videos/scene.mp4",
+  "points": 15,
+  "timeLimit": 120,
+  "relatedLetters": ["letter_id_1"],
+  "relatedCourse": "course_id"
+}
+```
+
+**Required Fields (fill_in_gaps):**
+- `title` - Task title
+- `type` - Must be `"fill_in_gaps"`
+- `sentence` - The complete original sentence (e.g., "The cat sat on the mat")
+- `sentenceAudio` - S3 URL or base64 encoded audio for the complete sentence
+- `gaps` - Array of gap objects (at least one required)
+  - Each gap must have:
+    - `order` (integer, 1-indexed) - Word position in the sentence
+    - `audio` (string) - S3 URL or base64 encoded audio for the gap word
+    - `options` (array of strings) - Multiple choice options (minimum 2)
+    - `correctAnswerIndex` (integer, 0-indexed) - Index of the correct option
+
+**How it works:**
+- The `sentence` field stores the complete sentence
+- Gap `order` indicates which word position to replace (1-indexed: 1 = first word, 2 = second word, etc.)
+- The client should display the sentence with gap words replaced by underscores (e.g., "The ____ sat on the ____")
+- Users select the correct word from the `options` array
+- Answer is validated using `correctAnswerIndex`
+
+**Validation:**
+- Gap orders must not exceed the sentence word count
+- `correctAnswerIndex` must be within the bounds of the `options` array
+- No duplicate gap orders allowed
+- At least 2 options required per gap
+
+**Optional Fields (both types):**
 - `description` - Task description
 - `level` - Learning level (1-10, default: 1)
 - `difficulty` - Task difficulty (easy/medium/hard, default: easy)
-- `video` - S3 URL or base64 encoded instructional video
-- `audio` - S3 URL or base64 encoded additional audio
+- `video` - S3 URL or base64 encoded instructional video (optional for both types)
+- `audio` - S3 URL or base64 encoded additional audio (optional for assemble_sentence)
 - `points` - Points awarded for completion (default: 10)
 - `timeLimit` - Time limit in seconds (default: 60)
 - `relatedLetters` - Array of related letter IDs
 - `relatedCourse` - Related course ID
 
-**Note:**
+**Notes:**
 - Base64 encoded files (audio, video, images) in the request body will be automatically uploaded to S3
 - The `createdBy` field is automatically set to the authenticated user
-- The `correctSequence` array must contain order numbers that exist in the `words` array
-- Example: If your words have orders [0, 1, 2, 3], your correctSequence must use these numbers
+- For `assemble_sentence`: The `correctSequence` array must contain order numbers that exist in the `words` array
+- For `fill_in_gaps`: All validations are performed automatically (gap order bounds, duplicate checks, etc.)
 
-**Response:**
+**Response (assemble_sentence):**
 ```json
 {
   "success": true,
@@ -1169,7 +1225,44 @@ Content-Type: application/json
 }
 ```
 
+**Response (fill_in_gaps):**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "type": "fill_in_gaps",
+    "title": "Complete the Sentence",
+    "sentence": "The cat sat on the mat",
+    "sentenceAudio": "https://bucket.s3.amazonaws.com/tasks/audio/...",
+    "gaps": [
+      {
+        "order": 2,
+        "audio": "https://bucket.s3.amazonaws.com/tasks/audio/...",
+        "options": ["cat", "bat", "rat"],
+        "correctAnswerIndex": 0
+      },
+      {
+        "order": 5,
+        "audio": "https://bucket.s3.amazonaws.com/tasks/audio/...",
+        "options": ["mat", "hat", "bat"],
+        "correctAnswerIndex": 0
+      }
+    ],
+    "video": "https://bucket.s3.amazonaws.com/tasks/videos/...",
+    "points": 15,
+    "isActive": true,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
 #### Update Task (Admin Only)
+
+Update any task field. The request body depends on the task type (`assemble_sentence` or `fill_in_gaps`).
+
+**Example (assemble_sentence):**
 ```http
 PUT /api/tasks/:id
 Authorization: Bearer <token>
@@ -1215,7 +1308,28 @@ Content-Type: application/json
 }
 ```
 
-**Note:** All fields are optional. Base64 encoded files will be automatically uploaded to S3 and replaced with S3 URLs.
+**Example (fill_in_gaps):**
+```http
+PUT /api/tasks/:id
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "title": "Updated Fill in the Gaps",
+  "sentence": "The dog ran to the park",
+  "gaps": [
+    {
+      "order": 2,
+      "audio": "https://bucket.s3.amazonaws.com/tasks/audio/dog.mp3",
+      "options": ["dog", "cat", "bird"],
+      "correctAnswerIndex": 0
+    }
+  ],
+  "points": 20
+}
+```
+
+**Note:** All fields are optional. Base64 encoded files will be automatically uploaded to S3 and replaced with S3 URLs. You can update any fields specific to the task type.
 
 **Response:**
 ```json
@@ -1247,6 +1361,29 @@ Authorization: Bearer <token>
   "data": {}
 }
 ```
+
+#### Task Type: Fill in the Gaps - Visual Example
+
+For a `fill_in_gaps` task with:
+- Sentence: `"The cat sat on the mat"`
+- Gaps at positions 2 (cat) and 5 (mat)
+
+**How to display to user:**
+```
+The ____ sat on the ____
+```
+
+**Gap 1 (position 2):**
+- Audio: [play cat.mp3]
+- Options: [ cat ] [ bat ] [ rat ]
+- Correct: cat (index 0)
+
+**Gap 2 (position 5):**
+- Audio: [play mat.mp3]
+- Options: [ mat ] [ hat ] [ bat ]
+- Correct: mat (index 0)
+
+When the user selects their answers and submits, compare their selected indices with the `correctAnswerIndex` for each gap.
 
 ---
 

@@ -805,6 +805,9 @@ JSON Body (application/json) - For base64 uploads:
   "tasks": ["task_id1", "task_id2"]
 }
 
+> [!IMPORTANT]
+> **Automatic Relationship Synchronization**: When you add task IDs to a course's `tasks` array, those tasks automatically have their `relatedCourse` field set to this course. Similarly, when you set `relatedCourse` on a task, it is automatically added to that course's `tasks` array. This bidirectional relationship is maintained automatically when tasks or courses are created, updated, or deleted.
+
 Note: The title_text_image and background_image fields accept base64 encoded images (PNG, JPEG, GIF, WebP, SVG)
 which will be automatically uploaded to S3 and replaced with the S3 URL.
 
@@ -1223,6 +1226,9 @@ Content-Type: application/json
 - `timeLimit` - Time limit in seconds (default: 60)
 - `relatedLetters` - Array of related letter IDs
 - `relatedCourse` - Related course ID
+
+> [!IMPORTANT]
+> **Automatic Relationship Synchronization**: When you set `relatedCourse` on a task, it is automatically added to that course's `tasks` array. Similarly, when you add a task ID to a course's `tasks` array, that task's `relatedCourse` field is automatically set. This bidirectional relationship is maintained automatically when tasks or courses are created, updated, or deleted.
 
 **Notes:**
 - Base64 encoded files (audio, video, images) in the request body will be automatically uploaded to S3

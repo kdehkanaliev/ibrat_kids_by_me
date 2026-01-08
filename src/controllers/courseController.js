@@ -5,6 +5,36 @@ const {
   processAndUploadVideo,
 } = require('../middleware/upload');
 
+/**
+ * Helper to parse fields that can be JSON strings or arrays of IDs/objects
+ */
+const parseArrayField = (field) => {
+  if (!field) return undefined;
+
+  let parsed = field;
+  if (typeof field === 'string') {
+    try {
+      parsed = JSON.parse(field);
+    } catch (error) {
+      // If it's not valid JSON, treat it as a single string ID (or a messy string)
+      // but if it looks like the messy string in the error, we might want to log it
+      console.error(`Error parsing field: ${error.message}. Value: ${field.substring(0, 100)}...`);
+      return [field];
+    }
+  }
+
+  if (Array.isArray(parsed)) {
+    return parsed.map((item) => {
+      if (item && typeof item === 'object') {
+        return item.id || item._id || item;
+      }
+      return item;
+    });
+  }
+
+  return [parsed];
+};
+
 // @desc    Get all courses with filters
 // @route   GET /api/courses
 // @access  Private
@@ -103,8 +133,8 @@ exports.createCourse = async (req, res) => {
       difficulty: processedBody.difficulty,
       duration: processedBody.duration,
       introduction_text: processedBody.introduction_text,
-      games: processedBody.games ? JSON.parse(processedBody.games) : undefined,
-      tasks: processedBody.tasks ? JSON.parse(processedBody.tasks) : undefined,
+      games: parseArrayField(processedBody.games),
+      tasks: parseArrayField(processedBody.tasks),
     };
 
     if (req.files) {
@@ -255,8 +285,8 @@ exports.updateCourse = async (req, res) => {
       difficulty: processedBody.difficulty,
       duration: processedBody.duration,
       introduction_text: processedBody.introduction_text,
-      games: processedBody.games ? JSON.parse(processedBody.games) : undefined,
-      tasks: processedBody.tasks ? JSON.parse(processedBody.tasks) : undefined,
+      games: parseArrayField(processedBody.games),
+      tasks: parseArrayField(processedBody.tasks),
     };
 
     Object.keys(updateData).forEach(

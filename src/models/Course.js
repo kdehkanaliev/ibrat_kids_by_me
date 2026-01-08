@@ -117,7 +117,9 @@ const courseSchema = new mongoose.Schema(
     toJSON: {
       virtuals: true,
       transform: function (_doc, ret) {
-        ret.id = ret._id.toString();
+        if (ret._id) {
+          ret.id = ret._id.toString();
+        }
         delete ret._id;
         delete ret.__v;
         return ret;
@@ -130,5 +132,95 @@ courseSchema.index({ title: 1 });
 courseSchema.index({ level: 1 });
 courseSchema.index({ difficulty: 1 });
 courseSchema.index({ isActive: 1 });
+
+// Middleware to maintain bidirectional relationship with Task
+courseSchema.post('save', async function (doc) {
+  try {
+    if (doc.tasks && doc.tasks.length > 0) {
+      const Task = mongoose.model('Task');
+      await Task.updateMany(
+        { _id: { $in: doc.tasks } },
+        { $set: { relatedCourse: doc._id } },
+        { runValidators: false }
+      );
+    }
+  } catch (error) {
+    console.error('Error updating task relatedCourse on course save:', error);
+  }
+});
+
+courseSchema.post('findOneAndUpdate', async function (doc) {
+  try {
+    if (!doc) return;
+
+    const update = this.getUpdate();
+    const newTaskIds = update.$set?.tasks || update.tasks;
+
+    if (newTaskIds && Array.isArray(newTaskIds)) {
+      const Task = mongoose.model('Task');
+      const oldTaskIds = doc.tasks || [];
+
+      // Find tasks that were removed
+      const removedTaskIds = oldTaskIds.filter(
+        id => !newTaskIds.some(newId => newId.toString() === id.toString())
+      );
+
+      // Find tasks that were added
+      const addedTaskIds = newTaskIds.filter(
+        newId => !oldTaskIds.some(id => id.toString() === newId.toString())
+      );
+
+      // Clear relatedCourse from removed tasks
+      if (removedTaskIds.length > 0) {
+        await Task.updateMany(
+          { _id: { $in: removedTaskIds } },
+          { $unset: { relatedCourse: '' } },
+          { runValidators: false }
+        );
+      }
+
+      // Set relatedCourse for added tasks
+      if (addedTaskIds.length > 0) {
+        await Task.updateMany(
+          { _id: { $in: addedTaskIds } },
+          { $set: { relatedCourse: doc._id } },
+          { runValidators: false }
+        );
+      }
+    }
+  } catch (error) {
+    console.error('Error updating task relatedCourse on course update:', error);
+  }
+});
+
+courseSchema.post('findOneAndDelete', async function (doc) {
+  try {
+    if (doc && doc.tasks && doc.tasks.length > 0) {
+      const Task = mongoose.model('Task');
+      await Task.updateMany(
+        { _id: { $in: doc.tasks } },
+        { $unset: { relatedCourse: '' } },
+        { runValidators: false }
+      );
+    }
+  } catch (error) {
+    console.error('Error clearing task relatedCourse on course delete:', error);
+  }
+});
+
+courseSchema.post('deleteOne', { document: true, query: false }, async function (doc) {
+  try {
+    if (doc.tasks && doc.tasks.length > 0) {
+      const Task = mongoose.model('Task');
+      await Task.updateMany(
+        { _id: { $in: doc.tasks } },
+        { $unset: { relatedCourse: '' } },
+        { runValidators: false }
+      );
+    }
+  } catch (error) {
+    console.error('Error clearing task relatedCourse on course delete:', error);
+  }
+});
 
 module.exports = mongoose.model("Course", courseSchema);

@@ -103,6 +103,10 @@ const courseSchema = new mongoose.Schema(
       type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Game" }],
       default: [],
     },
+    tasks: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Task" }],
+      default: [],
+    },
     isActive: {
       type: Boolean,
       default: true,

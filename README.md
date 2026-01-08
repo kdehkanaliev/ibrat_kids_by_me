@@ -712,6 +712,8 @@ Authorization: Bearer <token>
           ]
         }
       ],
+      "games": ["game_id_1", "game_id_2"],
+      "tasks": ["task_id_1", "task_id_2"],
       "isActive": true,
       "createdAt": "...",
       "updatedAt": "..."
@@ -743,6 +745,20 @@ Authorization: Bearer <token>
     "introduction_video": "https://bucket.example.com/videos/intro.mp4",
     "introduction_text": "Welcome to the alphabet course!",
     "course_videos": [...],
+    "games": [
+      {
+        "id": "...",
+        "name": "Game Name",
+        "type": "match_card"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "...",
+        "title": "Task Title",
+        "type": "assemble_sentence"
+      }
+    ],
     "isActive": true,
     "createdAt": "...",
     "updatedAt": "..."
@@ -764,6 +780,8 @@ Form Fields (multipart/form-data):
 - difficulty: "easy" (optional, default: "easy")
 - duration: 3600 (optional)
 - introduction_text: "Welcome to the alphabet course!" (optional)
+- games: "[\"game_id1\", \"game_id2\"]" (optional) - JSON array of game IDs
+- tasks: "[\"task_id1\", \"task_id2\"]" (optional) - JSON array of task IDs
 - thumbnail: <image file> (optional)
 - background_image: <image file> (optional) - Background image for the course
 - introduction_video: <video file> (optional)
@@ -782,7 +800,9 @@ JSON Body (application/json) - For base64 uploads:
   "level": 1,
   "difficulty": "easy",
   "duration": 3600,
-  "introduction_text": "Welcome to the alphabet course!"
+  "introduction_text": "Welcome to the alphabet course!",
+  "games": ["game_id1", "game_id2"],
+  "tasks": ["task_id1", "task_id2"]
 }
 
 Note: The title_text_image and background_image fields accept base64 encoded images (PNG, JPEG, GIF, WebP, SVG)
@@ -831,6 +851,8 @@ curl -X POST http://localhost:5000/api/courses \
   -F "difficulty=easy" \
   -F "duration=3600" \
   -F "introduction_text=Welcome to the alphabet course!" \
+  -F 'games=["game_id1", "game_id2"]' \
+  -F 'tasks=["task_id1", "task_id2"]' \
   -F "thumbnail=@/path/to/thumbnail.jpg" \
   -F "introduction_video=@/path/to/intro.mp4" \
   -F "introduction_video_start_second=2" \
@@ -876,6 +898,8 @@ Form Fields (all optional):
 - difficulty: "medium"
 - duration: 4000
 - introduction_text: "Updated introduction"
+- games: "[\"game_id1\", \"game_id2\"]" (replaces all existing games)
+- tasks: "[\"task_id1\", \"task_id2\"]" (replaces all existing tasks)
 - thumbnail: <new image file>
 - background_image: <new image file> - Background image for the course
 - introduction_video: <new video file>

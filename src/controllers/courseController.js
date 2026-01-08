@@ -46,7 +46,9 @@ exports.getCourses = async (req, res) => {
 // @access  Private
 exports.getCourse = async (req, res) => {
   try {
-    const course = await Course.findById(req.params.id);
+    const course = await Course.findById(req.params.id)
+      .populate('games')
+      .populate('tasks');
 
     if (!course) {
       return res.status(404).json({
@@ -102,6 +104,7 @@ exports.createCourse = async (req, res) => {
       duration: processedBody.duration,
       introduction_text: processedBody.introduction_text,
       games: processedBody.games ? JSON.parse(processedBody.games) : undefined,
+      tasks: processedBody.tasks ? JSON.parse(processedBody.tasks) : undefined,
     };
 
     if (req.files) {
@@ -253,6 +256,7 @@ exports.updateCourse = async (req, res) => {
       duration: processedBody.duration,
       introduction_text: processedBody.introduction_text,
       games: processedBody.games ? JSON.parse(processedBody.games) : undefined,
+      tasks: processedBody.tasks ? JSON.parse(processedBody.tasks) : undefined,
     };
 
     Object.keys(updateData).forEach(

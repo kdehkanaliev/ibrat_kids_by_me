@@ -99,6 +99,7 @@ router.get('/:id', protect, paramValidation.mongoId, getCourse);
  *               duration: { type: integer }
  *               introduction_text: { type: string }
  *               games: { type: string, description: "JSON array of game IDs" }
+ *               tasks: { type: string, description: "JSON array of task IDs" }
  *               thumbnail: { type: string, format: binary }
  *               title_text_image: { type: string, format: binary }
  *               background_image: { type: string, format: binary }
@@ -150,6 +151,7 @@ router.post('/', protect, adminOnly, uploadCourse, createCourse);
  *               duration: { type: integer }
  *               introduction_text: { type: string }
  *               games: { type: string, description: "JSON array of game IDs" }
+ *               tasks: { type: string, description: "JSON array of task IDs" }
  *               thumbnail: { type: string, format: binary }
  *               title_text_image: { type: string, format: binary }
  *               background_image: { type: string, format: binary }

@@ -127,6 +127,7 @@ const gameValidation = {
         'matching_pairs',
         'squares',
         'true_false',
+        'coloring_book',
       ])
       .withMessage('Invalid game type'),
     body('level')
@@ -179,6 +180,7 @@ const gameValidation = {
         'matching_pairs',
         'squares',
         'true_false',
+        'coloring_book',
       ])
       .withMessage('Invalid game type'),
     body('level')
@@ -585,6 +587,101 @@ const letterValidation = {
   ],
 };
 
+const colorValidation = {
+  create: [
+    body('name')
+      .trim()
+      .notEmpty()
+      .withMessage('Color name is required')
+      .isLength({ min: 2 })
+      .withMessage('Color name must be at least 2 characters'),
+    body('hexCode')
+      .trim()
+      .notEmpty()
+      .withMessage('Hex code is required')
+      .matches(/^#[0-9A-F]{6}$/i)
+      .withMessage('Hex code must be in format #RRGGBB'),
+    body('audio')
+      .optional()
+      .isString()
+      .withMessage('Audio must be a string'),
+    validate,
+  ],
+
+  update: [
+    body('name')
+      .optional()
+      .trim()
+      .isLength({ min: 2 })
+      .withMessage('Color name must be at least 2 characters'),
+    body('hexCode')
+      .optional()
+      .trim()
+      .matches(/^#[0-9A-F]{6}$/i)
+      .withMessage('Hex code must be in format #RRGGBB'),
+    body('audio')
+      .optional()
+      .isString()
+      .withMessage('Audio must be a string'),
+    validate,
+  ],
+};
+
+const coloringBookValidation = {
+  create: [
+    body('name')
+      .trim()
+      .notEmpty()
+      .withMessage('Coloring book name is required')
+      .isLength({ min: 2 })
+      .withMessage('Coloring book name must be at least 2 characters'),
+    body('svgImage')
+      .notEmpty()
+      .withMessage('SVG image is required')
+      .isString()
+      .withMessage('SVG image must be a string'),
+    body('finalResultAudio')
+      .optional()
+      .isString()
+      .withMessage('Final result audio must be a string'),
+    body('theme')
+      .notEmpty()
+      .withMessage('Theme is required')
+      .isIn(['animals', 'nature', 'objects', 'vehicles', 'food', 'people', 'buildings', 'toys', 'other'])
+      .withMessage('Invalid theme'),
+    body('thumbnail')
+      .optional()
+      .isString()
+      .withMessage('Thumbnail must be a string'),
+    validate,
+  ],
+
+  update: [
+    body('name')
+      .optional()
+      .trim()
+      .isLength({ min: 2 })
+      .withMessage('Coloring book name must be at least 2 characters'),
+    body('svgImage')
+      .optional()
+      .isString()
+      .withMessage('SVG image must be a string'),
+    body('finalResultAudio')
+      .optional()
+      .isString()
+      .withMessage('Final result audio must be a string'),
+    body('theme')
+      .optional()
+      .isIn(['animals', 'nature', 'objects', 'vehicles', 'food', 'people', 'buildings', 'toys', 'other'])
+      .withMessage('Invalid theme'),
+    body('thumbnail')
+      .optional()
+      .isString()
+      .withMessage('Thumbnail must be a string'),
+    validate,
+  ],
+};
+
 const paramValidation = {
   mongoId: [
     param('id').isMongoId().withMessage('Invalid ID format'),
@@ -603,5 +700,7 @@ module.exports = {
   courseValidation,
   avatarValidation,
   letterValidation,
+  colorValidation,
+  coloringBookValidation,
   paramValidation,
 };

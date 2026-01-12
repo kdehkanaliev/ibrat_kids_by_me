@@ -667,6 +667,324 @@ Authorization: Bearer <token>
 
 ---
 
+### Color Routes
+
+Colors are used in the coloring book games. Each color has a name, hex code, and optional audio pronunciation.
+
+#### Get All Colors
+```http
+GET /api/colors
+Authorization: Bearer <token>
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "count": 12,
+  "data": [
+    {
+      "id": "...",
+      "name": "Red",
+      "hexCode": "#FF0000",
+      "audio": "https://bucket.s3.amazonaws.com/colors/audio/red.mp3",
+      "isActive": true,
+      "createdAt": "...",
+      "updatedAt": "..."
+    },
+    {
+      "id": "...",
+      "name": "Blue",
+      "hexCode": "#0000FF",
+      "audio": "https://bucket.s3.amazonaws.com/colors/audio/blue.mp3",
+      "isActive": true,
+      "createdAt": "...",
+      "updatedAt": "..."
+    }
+  ]
+}
+```
+
+#### Get Color by ID
+```http
+GET /api/colors/:id
+Authorization: Bearer <token>
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "name": "Red",
+    "hexCode": "#FF0000",
+    "audio": "https://bucket.s3.amazonaws.com/colors/audio/red.mp3",
+    "isActive": true,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+#### Create Color (Admin Only)
+```http
+POST /api/colors
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "name": "Red",
+  "hexCode": "#FF0000",
+  "audio": "data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4..."
+}
+```
+
+**Required Fields:**
+- `name` - Color name in English (minimum 2 characters)
+- `hexCode` - Hex color code in format #RRGGBB (e.g., #FF0000)
+
+**Optional Fields:**
+- `audio` - Base64 encoded audio or S3 URL for color name pronunciation
+
+**Note:** The `audio` field accepts base64 encoded audio which will be automatically uploaded to S3 and replaced with an S3 URL.
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "name": "Red",
+    "hexCode": "#FF0000",
+    "audio": "https://bucket.s3.amazonaws.com/colors/audio/abc123.mp3",
+    "isActive": true,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+#### Update Color (Admin Only)
+```http
+PUT /api/colors/:id
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "name": "Dark Red",
+  "hexCode": "#8B0000",
+  "audio": "data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4..."
+}
+```
+
+**Note:** All fields are optional. Base64 encoded audio will be automatically uploaded to S3.
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "name": "Dark Red",
+    "hexCode": "#8B0000",
+    "audio": "https://bucket.s3.amazonaws.com/colors/audio/def456.mp3",
+    "isActive": true,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+#### Delete Color (Admin Only)
+```http
+DELETE /api/colors/:id
+Authorization: Bearer <token>
+```
+
+**Note:** This performs a soft delete (sets `isActive` to `false`).
+
+**Response:**
+```json
+{
+  "success": true,
+  "message": "Color deleted successfully",
+  "data": {}
+}
+```
+
+---
+
+### Coloring Book Routes
+
+Coloring books are creative activities where users color SVG images. Each coloring book has an SVG file, theme, and audio that plays when completed.
+
+#### Get All Coloring Books
+```http
+GET /api/coloring-books?theme=animals
+Authorization: Bearer <token>
+```
+
+**Query Parameters:**
+- `theme` (optional): Filter by theme (animals, nature, objects, vehicles, food, people, buildings, toys, other)
+
+**Response:**
+```json
+{
+  "success": true,
+  "count": 5,
+  "data": [
+    {
+      "id": "...",
+      "name": "Lion",
+      "svgImage": "https://bucket.s3.amazonaws.com/coloring-books/lion.svg",
+      "finalResultAudio": "https://bucket.s3.amazonaws.com/coloring-books/audio/lion.mp3",
+      "theme": "animals",
+      "thumbnail": "https://bucket.s3.amazonaws.com/coloring-books/thumbnails/lion.png",
+      "isActive": true,
+      "createdAt": "...",
+      "updatedAt": "..."
+    },
+    {
+      "id": "...",
+      "name": "Tree",
+      "svgImage": "https://bucket.s3.amazonaws.com/coloring-books/tree.svg",
+      "finalResultAudio": "https://bucket.s3.amazonaws.com/coloring-books/audio/tree.mp3",
+      "theme": "nature",
+      "thumbnail": "https://bucket.s3.amazonaws.com/coloring-books/thumbnails/tree.png",
+      "isActive": true,
+      "createdAt": "...",
+      "updatedAt": "..."
+    }
+  ]
+}
+```
+
+#### Get Coloring Book by ID
+```http
+GET /api/coloring-books/:id
+Authorization: Bearer <token>
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "name": "Lion",
+    "svgImage": "https://bucket.s3.amazonaws.com/coloring-books/lion.svg",
+    "finalResultAudio": "https://bucket.s3.amazonaws.com/coloring-books/audio/lion.mp3",
+    "theme": "animals",
+    "thumbnail": "https://bucket.s3.amazonaws.com/coloring-books/thumbnails/lion.png",
+    "isActive": true,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+#### Create Coloring Book (Admin Only)
+```http
+POST /api/coloring-books
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "name": "Lion",
+  "svgImage": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPi4uLjwvc3ZnPg==",
+  "finalResultAudio": "data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4...",
+  "theme": "animals",
+  "thumbnail": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA..."
+}
+```
+
+**Required Fields:**
+- `name` - Object/scene name (minimum 2 characters)
+- `svgImage` - Base64 encoded SVG or S3 URL. SVG must have defined regions/paths for coloring
+- `theme` - Category (animals, nature, objects, vehicles, food, people, buildings, toys, other)
+
+**Optional Fields:**
+- `finalResultAudio` - Base64 encoded audio or S3 URL for object name pronunciation (plays when coloring is complete)
+- `thumbnail` - Base64 encoded image or S3 URL for preview thumbnail
+
+**Note:**
+- The SVG file should contain defined regions/paths with IDs that the mobile app can identify and allow users to color
+- Mobile app handles the coloring logic - the API only stores and serves the SVG file and metadata
+- Base64 encoded files (SVG, audio, images) will be automatically uploaded to S3
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "name": "Lion",
+    "svgImage": "https://bucket.s3.amazonaws.com/coloring-books/abc123.svg",
+    "finalResultAudio": "https://bucket.s3.amazonaws.com/coloring-books/audio/def456.mp3",
+    "theme": "animals",
+    "thumbnail": "https://bucket.s3.amazonaws.com/coloring-books/thumbnails/ghi789.png",
+    "isActive": true,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+#### Update Coloring Book (Admin Only)
+```http
+PUT /api/coloring-books/:id
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "name": "Majestic Lion",
+  "svgImage": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPi4uLjwvc3ZnPg==",
+  "finalResultAudio": "data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4...",
+  "theme": "animals",
+  "thumbnail": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA..."
+}
+```
+
+**Note:** All fields are optional. Base64 encoded files will be automatically uploaded to S3.
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "name": "Majestic Lion",
+    "svgImage": "https://bucket.s3.amazonaws.com/coloring-books/jkl012.svg",
+    "finalResultAudio": "https://bucket.s3.amazonaws.com/coloring-books/audio/mno345.mp3",
+    "theme": "animals",
+    "thumbnail": "https://bucket.s3.amazonaws.com/coloring-books/thumbnails/pqr678.png",
+    "isActive": true,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+#### Delete Coloring Book (Admin Only)
+```http
+DELETE /api/coloring-books/:id
+Authorization: Bearer <token>
+```
+
+**Note:** This performs a soft delete (sets `isActive` to `false`).
+
+**Response:**
+```json
+{
+  "success": true,
+  "message": "Coloring book deleted successfully",
+  "data": {}
+}
+```
+
+---
+
 ### Course Routes
 
 #### Get All Courses
@@ -1522,6 +1840,98 @@ Categorization is a game where players identify and select items that belong to 
 
 ### 8. Match pairs
 User must match pairs. 4x4 grid
+
+### 9. Coloring Book
+Creative coloring activity where users color SVG images. No correct answer validation - purely creative.
+
+**How it works:**
+- Admin creates colors (Color collection) and coloring books (ColoringBook collection)
+- Admin creates a game with type `coloring_book` that references a coloring book and available colors
+- Mobile app fetches the SVG, parses regions client-side, displays color palette
+- Users color creatively (no validation)
+- When complete, plays the `finalResultAudio` from the coloring book
+
+**Create Coloring Book Game (Admin Only):**
+```http
+POST /api/games
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "name": "Color the Lion",
+  "type": "coloring_book",
+  "level": 1,
+  "difficulty": "easy",
+  "content": {
+    "coloringBookId": "67abc123...",
+    "availableColors": [
+      "67xyz111...",
+      "67xyz222...",
+      "67xyz333...",
+      "67xyz444..."
+    ]
+  },
+  "correctAnswer": {},
+  "points": 10
+}
+```
+
+**Required Fields:**
+- `name` - Game name
+- `type` - Must be `"coloring_book"`
+- `difficulty` - easy, medium, hard
+- `content.coloringBookId` - ID of the ColoringBook document
+- `content.availableColors` - Array of Color IDs that users can choose from
+- `correctAnswer` - Empty object (no validation for creative coloring)
+
+**Optional Fields:**
+- `level` - Learning level (1-10)
+- `points` - Points awarded (default: 10)
+- `timeLimit` - Time limit in seconds (optional)
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "name": "Color the Lion",
+    "type": "coloring_book",
+    "level": 1,
+    "difficulty": "easy",
+    "content": {
+      "coloringBookId": "67abc123...",
+      "availableColors": [
+        "67xyz111...",
+        "67xyz222...",
+        "67xyz333...",
+        "67xyz444..."
+      ]
+    },
+    "correctAnswer": {},
+    "points": 10,
+    "isActive": true,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+**Mobile Integration Flow:**
+1. Fetch game: `GET /api/games/:id` (type: coloring_book)
+2. Fetch coloring book details: `GET /api/coloring-books/:coloringBookId`
+3. Fetch all colors: `GET /api/colors` (filter by IDs in availableColors)
+4. Display SVG image from coloring book
+5. Parse SVG regions/paths client-side
+6. Display color palette from fetched colors
+7. User colors the image (creative, no validation)
+8. Award points on completion
+9. Play `finalResultAudio` from coloring book
+
+**Note:**
+- SVG region handling is done entirely on mobile - API only stores/serves the SVG file
+- All colors in `availableColors` should exist in the Color collection
+- Creative coloring means no "correct answer" validation
 
 ## Error Handling
 

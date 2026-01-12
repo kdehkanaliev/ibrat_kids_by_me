@@ -22,6 +22,7 @@ const gameSchema = new mongoose.Schema(
           'matching_pairs',
           'squares',
           'true_false',
+          'coloring_book',
         ],
         message: '{VALUE} is not a valid game type',
       },
@@ -346,6 +347,19 @@ function validateGameContent(type, content, correctAnswer) {
       if (correctAnswer.totalRequired > content.items.length) {
         throw new Error('True/False game totalRequired cannot exceed number of items');
       }
+      break;
+
+    case 'coloring_book':
+      if (!content.coloringBookId || typeof content.coloringBookId !== 'string') {
+        throw new Error('Coloring book game must have coloringBookId string');
+      }
+      if (!content.availableColors || !Array.isArray(content.availableColors)) {
+        throw new Error('Coloring book game must have availableColors array');
+      }
+      if (content.availableColors.length < 1) {
+        throw new Error('Coloring book game must have at least one available color');
+      }
+      // correctAnswer can be empty object since it's creative (no validation needed)
       break;
 
     default:

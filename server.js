@@ -13,6 +13,8 @@ const letterRoutes = require("./src/routes/letterRoutes");
 const courseRoutes = require("./src/routes/courseRoutes");
 const avatarRoutes = require("./src/routes/avatarRoutes");
 const taskRoutes = require("./src/routes/taskRoutes");
+const colorRoutes = require("./src/routes/colorRoutes");
+const coloringBookRoutes = require("./src/routes/coloringBookRoutes");
 
 const app = express();
 
@@ -229,6 +231,32 @@ const swaggerOpts = {
             updatedAt: { type: "string", format: "date-time" },
           },
         },
+        Color: {
+          type: "object",
+          properties: {
+            id: { type: "string", description: "Color ID" },
+            name: { type: "string", description: "Color name in English" },
+            hexCode: { type: "string", pattern: "^#[0-9A-F]{6}$", description: "Hex color code (e.g., #FF5733)" },
+            audio: { type: "string", format: "uri", description: "S3 URL for color name pronunciation" },
+            isActive: { type: "boolean", description: "Color active status" },
+            createdAt: { type: "string", format: "date-time" },
+            updatedAt: { type: "string", format: "date-time" },
+          },
+        },
+        ColoringBook: {
+          type: "object",
+          properties: {
+            id: { type: "string", description: "Coloring book ID" },
+            name: { type: "string", description: "Object/scene name (e.g., Lion, Tree)" },
+            svgImage: { type: "string", format: "uri", description: "S3 URL to SVG file with defined regions/paths" },
+            finalResultAudio: { type: "string", format: "uri", description: "S3 URL for object name pronunciation" },
+            theme: { type: "string", enum: ["animals", "nature", "objects", "vehicles", "food", "people", "buildings", "toys", "other"], description: "Category/theme" },
+            thumbnail: { type: "string", format: "uri", description: "S3 URL for preview thumbnail" },
+            isActive: { type: "boolean", description: "Coloring book active status" },
+            createdAt: { type: "string", format: "date-time" },
+            updatedAt: { type: "string", format: "date-time" },
+          },
+        },
       },
       securitySchemes: {
         bearerAuth: {
@@ -251,6 +279,8 @@ app.use("/api/letters", letterRoutes);
 app.use("/api/courses", courseRoutes);
 app.use("/api/avatars", avatarRoutes);
 app.use("/api/tasks", taskRoutes);
+app.use("/api/colors", colorRoutes);
+app.use("/api/coloring-books", coloringBookRoutes);
 
 app.get("/health", (req, res) => {
   res.status(200).json({

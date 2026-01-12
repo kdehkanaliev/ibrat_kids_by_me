@@ -1,0 +1,315 @@
+const GameType = require('../models/GameType');
+const Game = require('../models/Game');
+const {
+  isBase64Image,
+  uploadBase64ToS3,
+} = require('../middleware/upload');
+
+// @desc    Get all game types
+// @route   GET /api/game-types
+// @access  Private
+exports.getGameTypes = async (req, res) => {
+  try {
+    const query = { isActive: true };
+
+    const gameTypes = await GameType.find(query).sort({ name: 1 });
+
+    res.status(200).json({
+      success: true,
+      count: gameTypes.length,
+      data: gameTypes,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error fetching game types',
+        details: error.message,
+      },
+    });
+  }
+};
+
+// @desc    Get single game type
+// @route   GET /api/game-types/:id
+// @access  Private
+exports.getGameType = async (req, res) => {
+  try {
+    const gameType = await GameType.findById(req.params.id);
+
+    if (!gameType) {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Game type not found',
+        },
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: gameType,
+    });
+  } catch (error) {
+    if (error.kind === 'ObjectId') {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Game type not found',
+        },
+      });
+    }
+
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error fetching game type',
+        details: error.message,
+      },
+    });
+  }
+};
+
+// @desc    Get games by game type
+// @route   GET /api/game-types/:id/games
+// @access  Private
+exports.getGamesByType = async (req, res) => {
+  try {
+    const gameType = await GameType.findById(req.params.id);
+
+    if (!gameType) {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Game type not found',
+        },
+      });
+    }
+
+    const { difficulty, level } = req.query;
+    const query = {
+      isActive: true,
+      type: gameType.identifier // Filter by game type identifier
+    };
+
+    // Filter by difficulty if provided
+    if (difficulty) {
+      query.difficulty = difficulty;
+    }
+
+    // Filter by level if provided
+    if (level) {
+      query.level = parseInt(level);
+    }
+
+    const games = await Game.find(query).sort({ level: 1, name: 1 });
+
+    res.status(200).json({
+      success: true,
+      gameType: gameType.name,
+      identifier: gameType.identifier,
+      count: games.length,
+      data: games,
+    });
+  } catch (error) {
+    if (error.kind === 'ObjectId') {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Game type not found',
+        },
+      });
+    }
+
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error fetching games by type',
+        details: error.message,
+      },
+    });
+  }
+};
+
+// @desc    Create game type
+// @route   POST /api/game-types
+// @access  Private/Admin
+exports.createGameType = async (req, res) => {
+  try {
+    let gameTypeData = { ...req.body };
+
+    // Process coverImage if it's base64
+    if (gameTypeData.coverImage && isBase64Image(gameTypeData.coverImage)) {
+      gameTypeData.coverImage = await uploadBase64ToS3(gameTypeData.coverImage, 'game-types');
+    }
+
+    const gameType = await GameType.create(gameTypeData);
+
+    res.status(201).json({
+      success: true,
+      data: gameType,
+    });
+  } catch (error) {
+    if (error.name === 'ValidationError') {
+      const messages = Object.values(error.errors).map((err) => err.message);
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: messages.join(', '),
+          details: error.errors,
+        },
+      });
+    }
+
+    if (error.code === 11000) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'DUPLICATE_ENTRY',
+          message: 'Game type with this name already exists',
+        },
+      });
+    }
+
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error creating game type',
+        details: error.message,
+      },
+    });
+  }
+};
+
+// @desc    Update game type
+// @route   PUT /api/game-types/:id
+// @access  Private/Admin
+exports.updateGameType = async (req, res) => {
+  try {
+    let gameType = await GameType.findById(req.params.id);
+
+    if (!gameType) {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Game type not found',
+        },
+      });
+    }
+
+    let updateData = { ...req.body };
+
+    // Process coverImage if it's base64
+    if (updateData.coverImage && isBase64Image(updateData.coverImage)) {
+      updateData.coverImage = await uploadBase64ToS3(updateData.coverImage, 'game-types');
+    }
+
+    gameType = await GameType.findByIdAndUpdate(req.params.id, updateData, {
+      new: true,
+      runValidators: true,
+    });
+
+    res.status(200).json({
+      success: true,
+      data: gameType,
+    });
+  } catch (error) {
+    if (error.kind === 'ObjectId') {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Game type not found',
+        },
+      });
+    }
+
+    if (error.name === 'ValidationError') {
+      const messages = Object.values(error.errors).map((err) => err.message);
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: messages.join(', '),
+          details: error.errors,
+        },
+      });
+    }
+
+    if (error.code === 11000) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'DUPLICATE_ENTRY',
+          message: 'Game type with this name already exists',
+        },
+      });
+    }
+
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error updating game type',
+        details: error.message,
+      },
+    });
+  }
+};
+
+// @desc    Delete game type (soft delete)
+// @route   DELETE /api/game-types/:id
+// @access  Private/Admin
+exports.deleteGameType = async (req, res) => {
+  try {
+    const gameType = await GameType.findById(req.params.id);
+
+    if (!gameType) {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Game type not found',
+        },
+      });
+    }
+
+    gameType.isActive = false;
+    await gameType.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Game type deleted successfully',
+      data: {},
+    });
+  } catch (error) {
+    if (error.kind === 'ObjectId') {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Game type not found',
+        },
+      });
+    }
+
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error deleting game type',
+        details: error.message,
+      },
+    });
+  }
+};

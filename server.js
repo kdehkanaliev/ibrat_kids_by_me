@@ -15,6 +15,7 @@ const avatarRoutes = require("./src/routes/avatarRoutes");
 const taskRoutes = require("./src/routes/taskRoutes");
 const colorRoutes = require("./src/routes/colorRoutes");
 const coloringBookRoutes = require("./src/routes/coloringBookRoutes");
+const gameTypeRoutes = require("./src/routes/gameTypeRoutes");
 
 const app = express();
 
@@ -281,6 +282,7 @@ app.use("/api/avatars", avatarRoutes);
 app.use("/api/tasks", taskRoutes);
 app.use("/api/colors", colorRoutes);
 app.use("/api/coloring-books", coloringBookRoutes);
+app.use("/api/game-types", gameTypeRoutes);
 
 app.get("/health", (req, res) => {
   res.status(200).json({

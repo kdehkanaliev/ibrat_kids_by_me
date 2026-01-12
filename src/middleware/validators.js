@@ -682,6 +682,59 @@ const coloringBookValidation = {
   ],
 };
 
+const gameTypeValidation = {
+  create: [
+    body('name')
+      .trim()
+      .notEmpty()
+      .withMessage('Game type name is required')
+      .isLength({ min: 2 })
+      .withMessage('Game type name must be at least 2 characters'),
+    body('identifier')
+      .trim()
+      .notEmpty()
+      .withMessage('Game type identifier is required')
+      .isLength({ min: 2 })
+      .withMessage('Identifier must be at least 2 characters')
+      .matches(/^[a-z_]+$/)
+      .withMessage('Identifier must contain only lowercase letters and underscores'),
+    body('coverImage')
+      .notEmpty()
+      .withMessage('Cover image is required')
+      .isString()
+      .withMessage('Cover image must be a string'),
+    body('description')
+      .optional()
+      .isString()
+      .withMessage('Description must be a string'),
+    validate,
+  ],
+
+  update: [
+    body('name')
+      .optional()
+      .trim()
+      .isLength({ min: 2 })
+      .withMessage('Game type name must be at least 2 characters'),
+    body('identifier')
+      .optional()
+      .trim()
+      .isLength({ min: 2 })
+      .withMessage('Identifier must be at least 2 characters')
+      .matches(/^[a-z_]+$/)
+      .withMessage('Identifier must contain only lowercase letters and underscores'),
+    body('coverImage')
+      .optional()
+      .isString()
+      .withMessage('Cover image must be a string'),
+    body('description')
+      .optional()
+      .isString()
+      .withMessage('Description must be a string'),
+    validate,
+  ],
+};
+
 const paramValidation = {
   mongoId: [
     param('id').isMongoId().withMessage('Invalid ID format'),
@@ -702,5 +755,6 @@ module.exports = {
   letterValidation,
   colorValidation,
   coloringBookValidation,
+  gameTypeValidation,
   paramValidation,
 };

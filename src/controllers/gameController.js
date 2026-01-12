@@ -1,4 +1,5 @@
 const Game = require('../models/Game');
+const GameType = require('../models/GameType');
 const { processBase64Images } = require('../middleware/upload');
 const { processWordBuilderContent } = require('../utils/wordBuilderHelper');
 
@@ -173,6 +174,20 @@ exports.getRandomGame = async (req, res) => {
 // @access  Private/Admin
 exports.createGame = async (req, res) => {
   try {
+    // Validate that the game type exists
+    if (req.body.type) {
+      const gameType = await GameType.findOne({ identifier: req.body.type.toLowerCase(), isActive: true });
+      if (!gameType) {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'INVALID_GAME_TYPE',
+            message: `Game type '${req.body.type}' does not exist. Please create the game type first.`,
+          },
+        });
+      }
+    }
+
     // Process base64 images in content and upload to S3
     let processedBody = await processBase64Images(req.body, 'games');
 
@@ -232,6 +247,20 @@ exports.updateGame = async (req, res) => {
           message: 'Game not found',
         },
       });
+    }
+
+    // Validate that the game type exists if it's being updated
+    if (req.body.type) {
+      const gameType = await GameType.findOne({ identifier: req.body.type.toLowerCase(), isActive: true });
+      if (!gameType) {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: 'INVALID_GAME_TYPE',
+            message: `Game type '${req.body.type}' does not exist. Please create the game type first.`,
+          },
+        });
+      }
     }
 
     // Process base64 images in content and upload to S3

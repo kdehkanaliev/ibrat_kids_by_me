@@ -985,6 +985,246 @@ Authorization: Bearer <token>
 
 ---
 
+### Game Type Routes
+
+Game types are fully manageable categories that define what types of games exist in the system. Unlike hardcoded enums, game types can be created, updated, and deleted through the API, giving you complete control over game categorization.
+
+**How it works:**
+- Each GameType has a unique `identifier` (e.g., "match_card", "word_builder") and a display `name` (e.g., "Match Card", "Word Builder")
+- When creating a game, you reference the GameType's `identifier` in the game's `type` field
+- The system validates that the game type exists before allowing game creation
+- You can add new game types without modifying code - perfect for expanding your game library
+
+**Example workflow:**
+1. Admin creates GameType: `{ name: "Match Card", identifier: "match_card", coverImage: "..." }`
+2. Admin creates games with `type: "match_card"`
+3. Users can fetch all "Match Card" games via the GameType ID
+4. To add a new game type, just create a new GameType - no code changes needed!
+
+#### Get All Game Types
+```http
+GET /api/game-types
+Authorization: Bearer <token>
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "count": 3,
+  "data": [
+    {
+      "id": "...",
+      "name": "Match Card",
+      "identifier": "match_card",
+      "coverImage": "https://bucket.s3.amazonaws.com/game-types/match-card.png",
+      "description": "Match pairs of cards",
+      "isActive": true,
+      "createdAt": "...",
+      "updatedAt": "..."
+    },
+    {
+      "id": "...",
+      "name": "Word Builder",
+      "identifier": "word_builder",
+      "coverImage": "https://bucket.s3.amazonaws.com/game-types/word-builder.png",
+      "description": "Build words from letters",
+      "isActive": true,
+      "createdAt": "...",
+      "updatedAt": "..."
+    }
+  ]
+}
+```
+
+#### Get Game Type by ID
+```http
+GET /api/game-types/:id
+Authorization: Bearer <token>
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "name": "Match Card",
+    "identifier": "match_card",
+    "coverImage": "https://bucket.s3.amazonaws.com/game-types/match-card.png",
+    "description": "Match pairs of cards",
+    "isActive": true,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+#### Get Games by Game Type
+```http
+GET /api/game-types/:id/games?difficulty=easy&level=1
+Authorization: Bearer <token>
+```
+
+**Query Parameters:**
+- `difficulty` (optional): Filter by difficulty (easy, medium, hard)
+- `level` (optional): Filter by level (1-10)
+
+**Response:**
+```json
+{
+  "success": true,
+  "gameType": "Match Card",
+  "identifier": "match_card",
+  "count": 5,
+  "data": [
+    {
+      "id": "...",
+      "name": "Match the Shapes",
+      "type": "match_card",
+      "level": 1,
+      "difficulty": "easy",
+      "content": { ... },
+      "correctAnswer": { ... },
+      "points": 10,
+      "isActive": true,
+      "createdAt": "...",
+      "updatedAt": "..."
+    },
+    {
+      "id": "...",
+      "name": "Match the Colors",
+      "type": "match_card",
+      "level": 1,
+      "difficulty": "easy",
+      "content": { ... },
+      "correctAnswer": { ... },
+      "points": 10,
+      "isActive": true,
+      "createdAt": "...",
+      "updatedAt": "..."
+    }
+  ]
+}
+```
+
+**Notes:**
+- Returns all active games whose `type` field matches the GameType's `identifier`
+- The response includes the `identifier` showing which game type is being filtered
+- Can combine difficulty and level filters for more specific results
+
+#### Create Game Type (Admin Only)
+```http
+POST /api/game-types
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "name": "Match Card",
+  "identifier": "match_card",
+  "coverImage": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...",
+  "description": "Match pairs of cards to find matching items"
+}
+```
+
+**Required Fields:**
+- `name` - Display name for the game type (minimum 2 characters)
+- `identifier` - Unique identifier using lowercase letters and underscores only (e.g., "match_card", "word_builder")
+- `coverImage` - Base64 encoded image or S3 URL for cover image
+
+**Optional Fields:**
+- `description` - Description of what this game type involves
+
+**Important Notes:**
+- The `identifier` must be unique across all game types
+- Once created, games can reference this identifier in their `type` field
+- The system will validate that game types exist when creating/updating games
+- The `coverImage` field accepts base64 encoded images which will be automatically uploaded to S3
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "name": "Match Card",
+    "identifier": "match_card",
+    "coverImage": "https://bucket.s3.amazonaws.com/game-types/abc123.png",
+    "description": "Match pairs of cards to find matching items",
+    "isActive": true,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+**Example: Creating Common Game Types**
+```json
+// Match Card
+{ "name": "Match Card", "identifier": "match_card", "coverImage": "..." }
+
+// Word Builder
+{ "name": "Word Builder", "identifier": "word_builder", "coverImage": "..." }
+
+// Odd One Out
+{ "name": "Odd One Out", "identifier": "odd_one_out", "coverImage": "..." }
+
+// Coloring Book
+{ "name": "Coloring Book", "identifier": "coloring_book", "coverImage": "..." }
+```
+
+#### Update Game Type (Admin Only)
+```http
+PUT /api/game-types/:id
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "name": "Advanced Match Card",
+  "identifier": "match_card",
+  "coverImage": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...",
+  "description": "Updated description for match card games"
+}
+```
+
+**Note:** All fields are optional. Base64 encoded images will be automatically uploaded to S3. If you change the `identifier`, make sure to update all games that reference the old identifier.
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "name": "Advanced Match Card",
+    "identifier": "match_card",
+    "coverImage": "https://bucket.s3.amazonaws.com/game-types/def456.png",
+    "description": "Updated description for match card games",
+    "isActive": true,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+#### Delete Game Type (Admin Only)
+```http
+DELETE /api/game-types/:id
+Authorization: Bearer <token>
+```
+
+**Note:** This performs a soft delete (sets `isActive` to `false`).
+
+**Response:**
+```json
+{
+  "success": true,
+  "message": "Game type deleted successfully",
+  "data": {}
+}
+```
+
+---
+
 ### Course Routes
 
 #### Get All Courses

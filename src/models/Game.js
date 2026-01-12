@@ -9,23 +9,8 @@ const gameSchema = new mongoose.Schema(
     type: {
       type: String,
       required: [true, 'Game type is required'],
-      enum: {
-        values: [
-          'match_card',
-          'odd_one_out',
-          'write_letter',
-          'word_builder',
-          'shadow_match',
-          'color_match',
-          'sort_it',
-          'look_and_find',
-          'matching_pairs',
-          'squares',
-          'true_false',
-          'coloring_book',
-        ],
-        message: '{VALUE} is not a valid game type',
-      },
+      trim: true,
+      lowercase: true,
     },
     level: {
       type: Number,

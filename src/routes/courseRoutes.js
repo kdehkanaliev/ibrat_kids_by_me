@@ -9,6 +9,7 @@ const {
 const { protect, adminOnly } = require('../middleware/auth');
 const { courseValidation, paramValidation } = require('../middleware/validators');
 const { uploadCourse } = require('../middleware/upload');
+const { requireStar, withStarInfo } = require('../middleware/starMiddleware');
 
 const router = express.Router();
 
@@ -74,7 +75,7 @@ router.get('/', protect, courseValidation.query, getCourses);
  *       500:
  *         description: Server error
  */
-router.get('/:id', protect, paramValidation.mongoId, getCourse);
+router.get('/:id', protect, requireStar, paramValidation.mongoId, withStarInfo(getCourse));
 
 /**
  * @swagger

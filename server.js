@@ -4,6 +4,7 @@ const cors = require("cors");
 const helmet = require("helmet");
 const mongoSanitize = require("express-mongo-sanitize");
 const connectDB = require("./src/config/database");
+const { connectRedis, disconnectRedis } = require("./src/config/redis");
 const { errorHandler, notFound } = require("./src/middleware/errorHandler");
 
 const userRoutes = require("./src/routes/userRoutes");
@@ -19,7 +20,12 @@ const gameTypeRoutes = require("./src/routes/gameTypeRoutes");
 
 const app = express();
 
+// Connect to databases
 connectDB();
+connectRedis().catch((err) => {
+  console.error('Failed to connect to Redis:', err);
+  console.error('Star system will not work without Redis connection');
+});
 
 app.use(helmet());
 app.use(cors());
@@ -325,7 +331,29 @@ const server = app.listen(PORT, () => {
 
 process.on("unhandledRejection", (err, promise) => {
   console.log(`Error: ${err.message}`);
-  server.close(() => process.exit(1));
+  server.close(async () => {
+    await disconnectRedis();
+    process.exit(1);
+  });
+});
+
+// Graceful shutdown
+process.on('SIGTERM', async () => {
+  console.log('SIGTERM signal received: closing HTTP server');
+  server.close(async () => {
+    console.log('HTTP server closed');
+    await disconnectRedis();
+    process.exit(0);
+  });
+});
+
+process.on('SIGINT', async () => {
+  console.log('SIGINT signal received: closing HTTP server');
+  server.close(async () => {
+    console.log('HTTP server closed');
+    await disconnectRedis();
+    process.exit(0);
+  });
 });
 
 module.exports = app;

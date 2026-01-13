@@ -1,0 +1,61 @@
+const redis = require('redis');
+
+let redisClient = null;
+
+const connectRedis = async () => {
+  try {
+    const redisConfig = {
+      socket: {
+        host: process.env.REDIS_HOST || 'localhost',
+        port: parseInt(process.env.REDIS_PORT) || 6379,
+      },
+    };
+
+    // Add password if provided
+    if (process.env.REDIS_PASSWORD) {
+      redisConfig.password = process.env.REDIS_PASSWORD;
+    }
+
+    redisClient = redis.createClient(redisConfig);
+
+    redisClient.on('error', (err) => {
+      console.error('Redis Client Error:', err);
+    });
+
+    redisClient.on('connect', () => {
+      console.log('Redis client connected');
+    });
+
+    redisClient.on('ready', () => {
+      console.log('Redis client ready');
+    });
+
+    await redisClient.connect();
+
+    return redisClient;
+  } catch (error) {
+    console.error('Failed to connect to Redis:', error);
+    throw error;
+  }
+};
+
+const getRedisClient = () => {
+  if (!redisClient) {
+    throw new Error('Redis client not initialized. Call connectRedis() first.');
+  }
+  return redisClient;
+};
+
+const disconnectRedis = async () => {
+  if (redisClient) {
+    await redisClient.quit();
+    redisClient = null;
+    console.log('Redis client disconnected');
+  }
+};
+
+module.exports = {
+  connectRedis,
+  getRedisClient,
+  disconnectRedis,
+};

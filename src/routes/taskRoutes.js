@@ -9,6 +9,7 @@ const {
 } = require('../controllers/taskController');
 const { protect, adminOnly } = require('../middleware/auth');
 const { paramValidation } = require('../middleware/validators');
+const { requireStar, withStarInfo } = require('../middleware/starMiddleware');
 
 const router = express.Router();
 
@@ -122,7 +123,7 @@ router.get('/', protect, getTasks);
  *       500:
  *         description: Server error
  */
-router.get('/:id', protect, paramValidation.mongoId, getTask);
+router.get('/:id', protect, requireStar, paramValidation.mongoId, withStarInfo(getTask));
 
 /**
  * @swagger

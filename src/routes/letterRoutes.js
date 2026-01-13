@@ -8,6 +8,7 @@ const {
 } = require('../controllers/letterController');
 const { protect, adminOnly } = require('../middleware/auth');
 const { letterValidation, paramValidation } = require('../middleware/validators');
+const { requireStar, withStarInfo } = require('../middleware/starMiddleware');
 
 const router = express.Router();
 
@@ -70,7 +71,7 @@ router.get('/', protect, letterValidation.query, getLetters);
  *       500:
  *         description: Server error
  */
-router.get('/:id', protect, paramValidation.mongoId, getLetter);
+router.get('/:id', protect, requireStar, paramValidation.mongoId, withStarInfo(getLetter));
 
 // POST endpoint - admin only
 /**

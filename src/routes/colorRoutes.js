@@ -8,6 +8,7 @@ const {
 } = require('../controllers/colorController');
 const { protect, adminOnly } = require('../middleware/auth');
 const { colorValidation, paramValidation } = require('../middleware/validators');
+const { requireStar, withStarInfo } = require('../middleware/starMiddleware');
 
 const router = express.Router();
 
@@ -66,7 +67,7 @@ router.get('/', protect, getColors);
  *       500:
  *         description: Server error
  */
-router.get('/:id', protect, paramValidation.mongoId, getColor);
+router.get('/:id', protect, requireStar, paramValidation.mongoId, withStarInfo(getColor));
 
 // POST endpoint - admin only
 /**

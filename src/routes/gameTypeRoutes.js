@@ -9,6 +9,7 @@ const {
 } = require('../controllers/gameTypeController');
 const { protect, adminOnly } = require('../middleware/auth');
 const { gameTypeValidation, paramValidation } = require('../middleware/validators');
+const { requireStar, withStarInfo } = require('../middleware/starMiddleware');
 
 const router = express.Router();
 
@@ -67,7 +68,7 @@ router.get('/', protect, getGameTypes);
  *       500:
  *         description: Server error
  */
-router.get('/:id', protect, paramValidation.mongoId, getGameType);
+router.get('/:id', protect, requireStar, paramValidation.mongoId, withStarInfo(getGameType));
 
 /**
  * @swagger

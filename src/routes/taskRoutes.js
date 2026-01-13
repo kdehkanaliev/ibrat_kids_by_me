@@ -17,7 +17,7 @@ const router = express.Router();
  * @swagger
  * /api/tasks/random:
  *   get:
- *     summary: Get random task
+ *     summary: Get random task (costs 1 star)
  *     tags: [Tasks]
  *     security:
  *       - bearerAuth: []
@@ -34,9 +34,13 @@ const router = express.Router();
  *         name: difficulty
  *         schema: { type: string, enum: [easy, medium, hard] }
  *         description: Optional difficulty filter
+ *       - in: query
+ *         name: skipStarDeduction
+ *         schema: { type: string, enum: [true, false] }
+ *         description: Skip star deduction (for nested activities)
  *     responses:
  *       200:
- *         description: Random task
+ *         description: Random task with star info
  *         content:
  *           application/json:
  *             schema:
@@ -44,12 +48,32 @@ const router = express.Router();
  *               properties:
  *                 success: { type: boolean }
  *                 data: { $ref: '#/components/schemas/Task' }
+ *                 stars:
+ *                   type: object
+ *                   properties:
+ *                     remaining: { type: integer, description: "Stars remaining (0-5)" }
+ *                     resetAt: { type: string, format: date-time, description: "When stars will reset to 5" }
  *       404:
  *         description: No tasks found
+ *       429:
+ *         description: No stars remaining
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean }
+ *                 error:
+ *                   type: object
+ *                   properties:
+ *                     code: { type: string, example: "RATE_LIMITED" }
+ *                     message: { type: string }
+ *                     starsRemaining: { type: integer }
+ *                     resetAt: { type: string, format: date-time }
  *       500:
  *         description: Server error
  */
-router.get('/random', protect, getRandomTask);
+router.get('/random', protect, requireStar, withStarInfo(getRandomTask));
 
 /**
  * @swagger

@@ -17,7 +17,7 @@ const router = express.Router();
  * @swagger
  * /api/games/random:
  *   get:
- *     summary: Get random game
+ *     summary: Get random game (costs 1 star)
  *     tags: [Games]
  *     security:
  *       - bearerAuth: []
@@ -26,9 +26,13 @@ const router = express.Router();
  *         name: type
  *         schema: { type: string }
  *         description: Optional game type filter
+ *       - in: query
+ *         name: skipStarDeduction
+ *         schema: { type: string, enum: [true, false] }
+ *         description: Skip star deduction (for nested activities)
  *     responses:
  *       200:
- *         description: Random game
+ *         description: Random game with star info
  *         content:
  *           application/json:
  *             schema:
@@ -36,12 +40,32 @@ const router = express.Router();
  *               properties:
  *                 success: { type: boolean }
  *                 data: { $ref: '#/components/schemas/Game' }
+ *                 stars:
+ *                   type: object
+ *                   properties:
+ *                     remaining: { type: integer, description: "Stars remaining (0-5)" }
+ *                     resetAt: { type: string, format: date-time, description: "When stars will reset to 5" }
  *       404:
  *         description: No games found
+ *       429:
+ *         description: No stars remaining
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean }
+ *                 error:
+ *                   type: object
+ *                   properties:
+ *                     code: { type: string, example: "RATE_LIMITED" }
+ *                     message: { type: string }
+ *                     starsRemaining: { type: integer }
+ *                     resetAt: { type: string, format: date-time }
  *       500:
  *         description: Server error
  */
-router.get('/random', protect, gameValidation.query, getRandomGame);
+router.get('/random', protect, requireStar, gameValidation.query, withStarInfo(getRandomGame));
 /**
  * @swagger
  * /api/games:

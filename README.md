@@ -10,6 +10,11 @@ MONGODB_URI=mongodb://localhost:27017/ibrat_kids
 JWT_SECRET=your_jwt_secret_key_here_change_in_production
 NODE_ENV=development
 
+# Redis Configuration for star system
+REDIS_HOST=localhost
+REDIS_PORT=6379
+REDIS_PASSWORD=
+
 # AWS S3 Configuration for file uploads
 AWS_ACCESS_KEY_ID=your_aws_access_key_id
 AWS_SECRET_ACCESS_KEY=your_aws_secret_access_key
@@ -19,6 +24,11 @@ AWS_S3_BUCKET=your_s3_bucket_name
 # OpenAI API for Text-to-Speech (Word Builder game)
 OPENAI_API_KEY=your_openai_api_key
 ```
+
+**Required for Star System (Rate Limiting):**
+- `REDIS_HOST`: Redis server host (default: localhost)
+- `REDIS_PORT`: Redis server port (default: 6379)
+- `REDIS_PASSWORD`: Redis password (leave empty if no password)
 
 **Required for Course Video Uploads:**
 - `AWS_ACCESS_KEY_ID`: Your AWS access key
@@ -41,6 +51,180 @@ All routes (except registration and login) require JWT authentication.
 ```
 Authorization: Bearer <token>
 ```
+
+---
+
+### Star System (Rate Limiting)
+
+The API implements a star-based rate limiting system to control user access to content.
+
+#### Overview
+
+- Each user starts with **5 stars** every 24 hours
+- Retrieving individual content (games, courses, letters, etc.) costs **1 star**
+- When stars reach 0, users must wait for the reset
+- Stars reset **exactly 24 hours** after the last reset (rolling 24h window)
+- **Admin users are exempt** from star deduction
+
+#### Routes That Cost Stars
+
+The following routes deduct **1 star per request**:
+
+**Individual Content Retrieval:**
+- `GET /api/courses/:id`
+- `GET /api/games/:id`
+- `GET /api/letters/:id`
+- `GET /api/tasks/:id`
+- `GET /api/colors/:id`
+- `GET /api/coloring-books/:id`
+- `GET /api/game-types/:id`
+
+**Random Content Retrieval:**
+- `GET /api/games/random`
+- `GET /api/tasks/random`
+
+#### Skipping Star Deduction
+
+For nested activities, you can skip star deduction by adding the query parameter:
+
+```http
+GET /api/games/:id?skipStarDeduction=true
+Authorization: Bearer <token>
+```
+
+**Use Cases:**
+- When a game is already part of a course that cost a star
+- When content is accessed for preview purposes
+- Any nested activity where the parent already deducted a star
+
+#### Response Format
+
+**Successful Response (with stars):**
+```json
+{
+  "success": true,
+  "data": {
+    // Resource data...
+  },
+  "stars": {
+    "remaining": 4,
+    "resetAt": "2026-01-14T10:30:00.000Z"
+  }
+}
+```
+
+**Rate Limited Response (no stars remaining):**
+```http
+HTTP/1.1 429 Too Many Requests
+Content-Type: application/json
+
+{
+  "success": false,
+  "error": {
+    "code": "RATE_LIMITED",
+    "message": "No stars remaining. Please wait for reset.",
+    "starsRemaining": 0,
+    "resetAt": "2026-01-14T10:30:00.000Z"
+  }
+}
+```
+
+#### Checking Star Balance
+
+Get current user's star count:
+
+```http
+GET /api/users/me
+Authorization: Bearer <token>
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "name": "John Doe",
+    "email": "john@example.com",
+    // ... other user fields
+    "stars": {
+      "remaining": 4,
+      "resetAt": "2026-01-14T10:30:00.000Z"
+    }
+  }
+}
+```
+
+#### Examples
+
+**Example 1: Accessing a game (costs 1 star)**
+```bash
+curl -H "Authorization: Bearer YOUR_TOKEN" \
+  http://localhost:5000/api/games/60f7b3b3b3b3b3b3b3b3b3b3
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "60f7b3b3b3b3b3b3b3b3b3b3",
+    "name": "Match the Shapes",
+    "type": "match_card",
+    // ... game data
+  },
+  "stars": {
+    "remaining": 4,
+    "resetAt": "2026-01-14T15:30:00.000Z"
+  }
+}
+```
+
+**Example 2: Accessing nested content (no star cost)**
+```bash
+curl -H "Authorization: Bearer YOUR_TOKEN" \
+  "http://localhost:5000/api/games/60f7b3b3b3b3b3b3b3b3b3b3?skipStarDeduction=true"
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    // ... game data
+  },
+  "stars": {
+    "remaining": 5,
+    "resetAt": "2026-01-14T15:30:00.000Z"
+  }
+}
+```
+
+**Example 3: Out of stars**
+```bash
+curl -H "Authorization: Bearer YOUR_TOKEN" \
+  http://localhost:5000/api/courses/60f7b3b3b3b3b3b3b3b3b3b3
+```
+
+**Response (HTTP 429):**
+```json
+{
+  "success": false,
+  "error": {
+    "code": "RATE_LIMITED",
+    "message": "No stars remaining. Please wait for reset.",
+    "starsRemaining": 0,
+    "resetAt": "2026-01-14T15:30:00.000Z"
+  }
+}
+```
+
+#### Important Notes
+
+- **Admin Exemption**: Users with `isAdmin: true` are not subject to star limits
+- **Reset Logic**: Stars reset exactly 24 hours after the last reset (e.g., if reset at 3:30 PM, next reset is 3:30 PM the next day)
+- **List Endpoints**: Getting lists of content (e.g., `GET /api/games`) does NOT cost stars - only individual retrieval
+- **Redis Required**: The star system requires Redis to be running and properly configured
 
 ---
 
@@ -198,6 +382,33 @@ Authorization: Bearer <token>
 GET /api/users/me
 Authorization: Bearer <token>
 ```
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "name": "John Doe",
+    "email": "john@example.com",
+    "age": 8,
+    "totalScore": 1500,
+    "level": 5,
+    "isAdmin": false,
+    "avatar": {
+      "id": "...",
+      "name": "Cool Avatar",
+      "imageUrl": "https://..."
+    },
+    "stars": {
+      "remaining": 4,
+      "resetAt": "2026-01-14T10:30:00.000Z"
+    }
+  }
+}
+```
+
+**Note:** The `stars` object shows the user's current star balance and when it will reset.
 
 #### Get User by ID
 ```http
@@ -392,15 +603,72 @@ Authorization: Bearer <token>
 
 #### Get Game by ID
 ```http
-GET /api/games/:id
+GET /api/games/:id?skipStarDeduction=true
 Authorization: Bearer <token>
 ```
 
+**Query Parameters:**
+- `skipStarDeduction` (optional): Set to `true` to skip star deduction (for nested activities)
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "name": "Match the Shapes",
+    "type": "match_card",
+    "level": 1,
+    "difficulty": "easy",
+    "content": { ... },
+    "correctAnswer": { ... },
+    "points": 10,
+    "isActive": true
+  },
+  "stars": {
+    "remaining": 4,
+    "resetAt": "2026-01-14T10:30:00.000Z"
+  }
+}
+```
+
+**Note:** This endpoint costs **1 star** unless `skipStarDeduction=true` is provided.
+
 #### Get Random Game
 ```http
-GET /api/games/random?type=match_card&level=1
+GET /api/games/random?type=match_card&level=1&skipStarDeduction=true
 Authorization: Bearer <token>
 ```
+
+**Query Parameters:**
+- `type` (optional): Game type filter
+- `level` (optional): Level filter (1-10)
+- `difficulty` (optional): easy, medium, hard
+- `skipStarDeduction` (optional): Set to `true` to skip star deduction (for nested activities)
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "name": "Match the Shapes",
+    "type": "match_card",
+    "level": 1,
+    "difficulty": "easy",
+    "content": { ... },
+    "correctAnswer": { ... },
+    "points": 10,
+    "isActive": true
+  },
+  "stars": {
+    "remaining": 4,
+    "resetAt": "2026-01-14T10:30:00.000Z"
+  }
+}
+```
+
+**Note:** This endpoint costs **1 star** unless `skipStarDeduction=true` is provided.
 
 #### Create Game (Admin Only)
 ```http
@@ -2194,4 +2462,5 @@ All errors follow a standard format:
 - `DUPLICATE_ENTRY` - Unique constraint violation
 - `UNAUTHORIZED` - Authentication failed
 - `FORBIDDEN` - Insufficient permissions
+- `RATE_LIMITED` - No stars remaining (HTTP 429)
 - `SERVER_ERROR` - Internal server error

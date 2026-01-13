@@ -10,9 +10,8 @@ const {
 // @access  Private
 exports.getGameTypes = async (req, res) => {
   try {
-    const query = { isActive: true };
-
-    const gameTypes = await GameType.find(query).sort({ name: 1 });
+    // Empty object fetches all documents
+    const gameTypes = await GameType.find({}).sort({ name: 1 });
 
     res.status(200).json({
       success: true,
@@ -23,8 +22,8 @@ exports.getGameTypes = async (req, res) => {
     res.status(500).json({
       success: false,
       error: {
-        code: 'SERVER_ERROR',
-        message: 'Error fetching game types',
+        code: "SERVER_ERROR",
+        message: "Error fetching game types",
         details: error.message,
       },
     });

@@ -1,6 +1,7 @@
 const User = require('../models/User');
 const Avatar = require('../models/Avatar');
 const crypto = require('crypto');
+const { getUserStars } = require('../services/starService');
 
 // @desc    Register new user
 // @route   POST /api/users
@@ -459,22 +460,42 @@ exports.getMe = async (req, res) => {
   try {
     const user = await User.findById(req.user._id).populate('avatarId');
 
+    // Get user's star information
+    let starInfo = null;
+    try {
+      const starData = await getUserStars(user._id.toString());
+      starInfo = {
+        remaining: starData.stars,
+        resetAt: starData.resetAt.toISOString(),
+      };
+    } catch (starError) {
+      console.error('Error fetching star info:', starError);
+      // Continue without star info if Redis is unavailable
+    }
+
+    const responseData = {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      age: user.age,
+      totalScore: user.totalScore,
+      level: user.level,
+      isAdmin: user.isAdmin,
+      avatar: user.avatarId ? {
+        id: user.avatarId._id,
+        name: user.avatarId.name,
+        imageUrl: user.avatarId.imageUrl,
+      } : null,
+    };
+
+    // Include stars if available
+    if (starInfo) {
+      responseData.stars = starInfo;
+    }
+
     res.status(200).json({
       success: true,
-      data: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        age: user.age,
-        totalScore: user.totalScore,
-        level: user.level,
-        isAdmin: user.isAdmin,
-        avatar: user.avatarId ? {
-          id: user.avatarId._id,
-          name: user.avatarId.name,
-          imageUrl: user.avatarId.imageUrl,
-        } : null,
-      },
+      data: responseData,
     });
   } catch (error) {
     res.status(500).json({

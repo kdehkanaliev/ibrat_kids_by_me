@@ -185,20 +185,30 @@ router.get('/', protect, getAllUsers);
  * @swagger
  * /api/users/me:
  *   get:
- *     summary: Get current user
+ *     summary: Get current user with star information
  *     tags: [Users]
  *     security:
  *       - bearerAuth: []
  *     responses:
  *       200:
- *         description: Current user profile
+ *         description: Current user profile with star count
  *         content:
  *           application/json:
  *             schema:
  *               type: object
  *               properties:
  *                 success: { type: boolean }
- *                 data: { $ref: '#/components/schemas/User' }
+ *                 data:
+ *                   type: object
+ *                   allOf:
+ *                     - $ref: '#/components/schemas/User'
+ *                     - type: object
+ *                       properties:
+ *                         stars:
+ *                           type: object
+ *                           properties:
+ *                             remaining: { type: integer, description: "Stars remaining (0-5)" }
+ *                             resetAt: { type: string, format: date-time, description: "When stars will reset to 5" }
  *       500:
  *         description: Server error
  */

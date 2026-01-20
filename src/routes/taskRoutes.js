@@ -6,10 +6,12 @@ const {
   createTask,
   updateTask,
   deleteTask,
+  evaluatePronunciation,
 } = require('../controllers/taskController');
 const { protect, adminOnly } = require('../middleware/auth');
 const { paramValidation } = require('../middleware/validators');
 const { requireStar, withStarInfo } = require('../middleware/starMiddleware');
+const { uploadAudio } = require('../middleware/upload');
 
 const router = express.Router();
 
@@ -148,6 +150,86 @@ router.get('/', protect, getTasks);
  *         description: Server error
  */
 router.get('/:id', protect, requireStar, paramValidation.mongoId, withStarInfo(getTask));
+
+/**
+ * @swagger
+ * /api/tasks/evaluate-pronunciation:
+ *   post:
+ *     summary: Evaluate pronunciation of a word
+ *     description: Upload an audio file and get AI-powered pronunciation evaluation. Returns a detailed score (0-100) with feedback.
+ *     tags: [Tasks]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [word, audio]
+ *             properties:
+ *               word:
+ *                 type: string
+ *                 description: The target word to evaluate pronunciation against
+ *                 example: "hello"
+ *               audio:
+ *                 type: string
+ *                 format: binary
+ *                 description: Audio file of the pronunciation attempt (MP3, WAV, OGG, WebM, AAC, M4A, FLAC)
+ *     responses:
+ *       200:
+ *         description: Pronunciation evaluation completed
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean, example: true }
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     target_word: { type: string, example: "hello" }
+ *                     score: { type: integer, minimum: 0, maximum: 100, example: 85 }
+ *                     recognized_as: { type: string, example: "hello" }
+ *                     issues:
+ *                       type: array
+ *                       items: { type: string }
+ *                       example: ["Slight vowel quality difference in /e/"]
+ *                     tips:
+ *                       type: array
+ *                       items: { type: string }
+ *                       example: ["Try to hold the /e/ sound a bit longer", "Ensure clear /l/ articulation"]
+ *                     confidence: { type: number, minimum: 0, maximum: 1, example: 0.95 }
+ *                     status: { type: string, enum: [ok, unclear, unscorable], example: "ok" }
+ *       400:
+ *         description: Validation error (missing word or audio file)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean, example: false }
+ *                 error:
+ *                   type: object
+ *                   properties:
+ *                     code: { type: string, example: "VALIDATION_ERROR" }
+ *                     message: { type: string }
+ *       500:
+ *         description: Server error or API error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean, example: false }
+ *                 error:
+ *                   type: object
+ *                   properties:
+ *                     code: { type: string, example: "SERVER_ERROR" }
+ *                     message: { type: string }
+ *                     details: { type: string }
+ */
+router.post('/evaluate-pronunciation', protect, uploadAudio, evaluatePronunciation);
 
 /**
  * @swagger

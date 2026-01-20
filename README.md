@@ -2218,6 +2218,118 @@ Authorization: Bearer <token>
 }
 ```
 
+#### Evaluate Pronunciation
+
+Evaluates the pronunciation of a spoken word using AI. Returns a detailed score (0-100) with feedback on pronunciation accuracy.
+
+```http
+POST /api/tasks/evaluate-pronunciation
+Authorization: Bearer <token>
+Content-Type: multipart/form-data
+
+Form Data:
+- word: "hello" (required) - The target word to evaluate
+- audio: <audio file> (required) - Recording of the pronunciation
+```
+
+**Supported Audio Formats:**
+- MP3, WAV, OGG, WebM, AAC, M4A, FLAC
+- Maximum file size: 25MB
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "target_word": "hello",
+    "score": 85,
+    "recognized_as": "hello",
+    "issues": [
+      "Slight vowel quality difference in /e/"
+    ],
+    "tips": [
+      "Try to hold the /e/ sound a bit longer",
+      "Ensure clear /l/ articulation"
+    ],
+    "confidence": 0.95,
+    "status": "ok"
+  }
+}
+```
+
+**Response Fields:**
+- `target_word` - The word that was evaluated
+- `score` - Pronunciation score from 0-100
+  - 95-100: Native-like or near-perfect
+  - 85-94: Clearly correct with minor issues
+  - 70-84: Mostly correct but noticeable issues
+  - 50-69: Mixed accuracy, multiple errors
+  - 30-49: Major mispronunciation
+  - 1-29: Mostly incorrect
+  - 0: Unscorable (no audio/corrupted)
+- `recognized_as` - What word the AI recognized (empty if unscorable)
+- `issues` - Array of specific pronunciation problems identified
+- `tips` - Array of actionable practice tips
+- `confidence` - AI confidence level (0-1)
+- `status` - Evaluation status:
+  - `"ok"` - Successfully evaluated
+  - `"unclear"` - Audio ambiguous but gradable
+  - `"unscorable"` - Cannot evaluate (score will be 0)
+
+**cURL Example:**
+```bash
+curl -X POST http://localhost:5000/api/tasks/evaluate-pronunciation \
+  -H "Authorization: Bearer <token>" \
+  -F "word=hello" \
+  -F "audio=@/path/to/recording.mp3"
+```
+
+**Error Responses:**
+
+Missing audio file (400):
+```json
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Audio file is required"
+  }
+}
+```
+
+Missing target word (400):
+```json
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Target word is required"
+  }
+}
+```
+
+API error (500):
+```json
+{
+  "success": false,
+  "error": {
+    "code": "API_ERROR",
+    "message": "OpenAI API quota exceeded",
+    "details": "..."
+  }
+}
+```
+
+**Notes:**
+- This endpoint does NOT cost stars - it's free to use
+- Uses OpenAI's `gpt-4o-mini-audio-preview-2024-12-17` model for evaluation
+- Audio is processed synchronously (response may take a few seconds)
+- Evaluation is based on General American or Standard British pronunciation standards
+- The AI evaluates pronunciation only, not accent, speaker identity, or audio quality
+- Requires `OPENAI_API_KEY` environment variable to be configured
+
+---
+
 #### Task Type: Fill in the Gaps - Visual Example
 
 For a `fill_in_gaps` task with:

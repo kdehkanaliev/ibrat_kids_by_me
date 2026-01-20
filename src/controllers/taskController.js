@@ -1,5 +1,16 @@
 const Task = require('../models/Task');
 const { processBase64Images } = require('../middleware/upload');
+const OpenAI = require('openai');
+const fs = require('fs');
+const path = require('path');
+const { tmpdir } = require('os');
+const { promisify } = require('util');
+
+const unlink = promisify(fs.unlink);
+
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
 
 const shuffleArray = (arr = []) => {
   const array = [...arr];
@@ -297,6 +308,174 @@ exports.deleteTask = async (req, res) => {
       error: {
         code: 'SERVER_ERROR',
         message: 'Error deleting task',
+        details: error.message,
+      },
+    });
+  }
+};
+
+// @desc    Evaluate pronunciation
+// @route   POST /api/tasks/evaluate-pronunciation
+// @access  Private
+exports.evaluatePronunciation = async (req, res) => {
+  let tempFilePath = null;
+
+  try {
+    // Check if audio file was uploaded
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Audio file is required',
+        },
+      });
+    }
+
+    // Check if target word was provided
+    const { word } = req.body;
+    if (!word || typeof word !== 'string' || word.trim().length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Target word is required',
+        },
+      });
+    }
+
+    const targetWord = word.trim();
+    const audioBuffer = req.file.buffer;
+    const mimeType = req.file.mimetype;
+
+    // Create temporary file
+    const tempDir = tmpdir();
+    const extension = mimeType.split('/')[1] || 'mp3';
+    const tempFileName = `audio-${Date.now()}-${Math.random().toString(36).substring(7)}.${extension}`;
+    tempFilePath = path.join(tempDir, tempFileName);
+
+    fs.writeFileSync(tempFilePath, audioBuffer);
+
+    // Read evaluation prompt
+    const evaluationPrompt = fs.readFileSync(
+      path.join(process.cwd(), 'evaluation_prompt.txt'),
+      'utf8'
+    );
+
+    // Call OpenAI API with audio model
+    const response = await openai.chat.completions.create({
+      model: 'gpt-4o-mini-audio-preview-2024-12-17',
+      modalities: ['text', 'audio'],
+      audio: { voice: 'alloy', format: 'wav' },
+      messages: [
+        {
+          role: 'system',
+          content: evaluationPrompt,
+        },
+        {
+          role: 'user',
+          content: [
+            {
+              type: 'text',
+              text: `Target word: "${targetWord}"\n\nPlease evaluate the pronunciation of the uploaded audio.`,
+            },
+            {
+              type: 'input_audio',
+              input_audio: {
+                data: audioBuffer.toString('base64'),
+                format: extension === 'wav' ? 'wav' : 'mp3',
+              },
+            },
+          ],
+        },
+      ],
+    });
+
+    // Clean up temp file
+    if (tempFilePath) {
+      try {
+        await unlink(tempFilePath);
+      } catch (cleanupError) {
+        console.warn('Failed to delete temporary file:', cleanupError);
+      }
+    }
+
+    const responseText = response.choices[0]?.message?.content || '';
+
+    // Parse JSON response
+    let evaluation;
+    try {
+      const jsonMatch = responseText.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        evaluation = JSON.parse(jsonMatch[0]);
+      } else {
+        evaluation = JSON.parse(responseText);
+      }
+    } catch (parseError) {
+      return res.status(500).json({
+        success: false,
+        error: {
+          code: 'PARSE_ERROR',
+          message: 'Failed to parse AI response',
+          details: responseText,
+        },
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: evaluation,
+    });
+  } catch (error) {
+    // Clean up temp file in case of error
+    if (tempFilePath) {
+      try {
+        await unlink(tempFilePath);
+      } catch (cleanupError) {
+        console.warn('Failed to delete temporary file:', cleanupError);
+      }
+    }
+
+    console.error('Error evaluating pronunciation:', error);
+
+    if (error.code === 'ENOENT' && error.path && error.path.includes('evaluation_prompt.txt')) {
+      return res.status(500).json({
+        success: false,
+        error: {
+          code: 'CONFIG_ERROR',
+          message: 'Evaluation prompt file not found',
+          details: error.message,
+        },
+      });
+    }
+
+    if (error.status === 401 || error.code === 'invalid_api_key') {
+      return res.status(500).json({
+        success: false,
+        error: {
+          code: 'API_ERROR',
+          message: 'Invalid OpenAI API key',
+          details: error.message,
+        },
+      });
+    }
+
+    if (error.status === 429 || error.code === 'insufficient_quota') {
+      return res.status(500).json({
+        success: false,
+        error: {
+          code: 'API_ERROR',
+          message: 'OpenAI API quota exceeded',
+          details: error.message,
+        },
+      });
+    }
+
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error processing pronunciation evaluation',
         details: error.message,
       },
     });

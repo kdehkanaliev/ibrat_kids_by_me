@@ -542,8 +542,41 @@ const uploadBase64VideoToS3WithCrop = async (base64String, folder = 'games', cro
   return processAndUploadVideo(buffer, folder, mimeType, cropOptions);
 };
 
+/**
+ * Multer middleware for audio file upload (pronunciation evaluation)
+ * Accepts common audio formats and stores in memory
+ */
+const uploadAudio = multer({
+  storage: multer.memoryStorage(),
+  fileFilter: (_req, file, cb) => {
+    const audioMimeTypes = [
+      'audio/mpeg',
+      'audio/mp3',
+      'audio/wav',
+      'audio/wave',
+      'audio/x-wav',
+      'audio/ogg',
+      'audio/webm',
+      'audio/aac',
+      'audio/m4a',
+      'audio/x-m4a',
+      'audio/flac',
+    ];
+
+    if (audioMimeTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only audio files are allowed (MP3, WAV, OGG, WebM, AAC, M4A, FLAC)'), false);
+    }
+  },
+  limits: {
+    fileSize: 25 * 1024 * 1024, // 25MB limit (OpenAI's limit)
+  },
+}).single('audio');
+
 module.exports = {
   uploadCourse,
+  uploadAudio,
   uploadBase64ToS3,
   uploadBase64AudioToS3,
   uploadBase64VideoToS3,

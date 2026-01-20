@@ -108,7 +108,7 @@ router.get('/:id', protect, requireStar, paramValidation.mongoId, withStarInfo(g
  *               introduction_video_start_second: { type: number }
  *               introduction_video_end_second: { type: number }
  *               course_videos: { type: array, items: { type: string, format: binary } }
- *               course_videos_data: { type: string, description: "JSON metadata for each video" }
+ *               course_videos_data: { type: string, description: "JSON metadata for each video (title, description, tests, words, start_second, end_second)" }
  *     responses:
  *       201:
  *         description: Course created
@@ -160,7 +160,7 @@ router.post('/', protect, adminOnly, uploadCourse, createCourse);
  *               introduction_video_start_second: { type: number }
  *               introduction_video_end_second: { type: number }
  *               course_videos: { type: array, items: { type: string, format: binary } }
- *               course_videos_data: { type: string, description: "JSON metadata for each video" }
+ *               course_videos_data: { type: string, description: "JSON metadata for each video (title, description, tests, words, start_second, end_second)" }
  *     responses:
  *       200:
  *         description: Course updated

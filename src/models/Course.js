@@ -43,6 +43,16 @@ const courseVideoSchema = new mongoose.Schema({
     type: [testSchema],
     default: [],
   },
+  words: {
+    type: [String],
+    default: [],
+    validate: {
+      validator: function (arr) {
+        return arr.every(word => typeof word === 'string' && word.trim().length > 0);
+      },
+      message: "All words must be non-empty strings",
+    },
+  },
 });
 
 const courseSchema = new mongoose.Schema(

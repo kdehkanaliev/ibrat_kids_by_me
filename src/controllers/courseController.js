@@ -207,6 +207,7 @@ exports.createCourse = async (req, res) => {
             description: videoData.description || '',
             video_url: videoUrl,
             tests: videoData.tests || [],
+            words: videoData.words || [],
           };
         });
 
@@ -363,6 +364,7 @@ exports.updateCourse = async (req, res) => {
             description: videoData.description || '',
             video_url: videoUrl,
             tests: videoData.tests || [],
+            words: videoData.words || [],
           };
         });
 

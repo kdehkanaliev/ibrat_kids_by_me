@@ -1535,7 +1535,8 @@ Authorization: Bearer <token>
               "correct_answer": "A",
               "points": 10
             }
-          ]
+          ],
+          "words": ["apple", "ant", "alligator"]
         }
       ],
       "games": ["game_id_1", "game_id_2"],
@@ -1570,7 +1571,22 @@ Authorization: Bearer <token>
     "duration": 3600,
     "introduction_video": "https://bucket.example.com/videos/intro.mp4",
     "introduction_text": "Welcome to the alphabet course!",
-    "course_videos": [...],
+    "course_videos": [
+      {
+        "title": "Letter A",
+        "description": "Learn the letter A",
+        "video_url": "https://bucket.example.com/videos/letter-a.mp4",
+        "tests": [
+          {
+            "question": "What letter is this?",
+            "options": ["A", "B", "C", "D"],
+            "correct_answer": "A",
+            "points": 10
+          }
+        ],
+        "words": ["apple", "ant", "alligator"]
+      }
+    ],
     "games": [
       {
         "id": "...",
@@ -1651,16 +1667,24 @@ Example course_videos_data:
         "correct_answer": "A",
         "points": 10
       }
-    ]
+    ],
+    "words": ["apple", "ant", "alligator"]
   },
   {
     "title": "Letter B",
     "description": "Learn the letter B",
     "start_second": 0,
     "end_second": 0,
-    "tests": []
+    "tests": [],
+    "words": ["ball", "bat", "boat"]
   }
 ]
+
+**Lesson Words (Pronunciation Practice):**
+- `words`: Array of strings - pronunciation practice words for this lesson (optional)
+- Example: `["apple", "ant", "alligator"]`
+- All words must be non-empty strings
+- Used for pronunciation exercises and vocabulary building
 
 **Video Cropping:**
 - `start_second`: Number of seconds to trim from the beginning of the video (optional)
@@ -1688,7 +1712,7 @@ curl -X POST http://localhost:5000/api/courses \
   -F "introduction_video_end_second=1" \
   -F "course_videos=@/path/to/letter-a.mp4" \
   -F "course_videos=@/path/to/letter-b.mp4" \
-  -F 'course_videos_data=[{"title":"Letter A","description":"Learn the letter A","start_second":2,"end_second":1,"tests":[{"question":"What letter is this?","options":["A","B","C","D"],"correct_answer":"A","points":10}]},{"title":"Letter B","description":"Learn the letter B","tests":[]}]'
+  -F 'course_videos_data=[{"title":"Letter A","description":"Learn the letter A","start_second":2,"end_second":1,"tests":[{"question":"What letter is this?","options":["A","B","C","D"],"correct_answer":"A","points":10}],"words":["apple","ant","alligator"]},{"title":"Letter B","description":"Learn the letter B","tests":[],"words":["ball","bat","boat"]}]'
 ```
 
 **Response:**
@@ -1705,7 +1729,10 @@ curl -X POST http://localhost:5000/api/courses \
     "course_videos": [
       {
         "title": "Letter A",
-        "video_url": "https://bucket.s3.amazonaws.com/courses/videos/..."
+        "description": "Learn the letter A",
+        "video_url": "https://bucket.s3.amazonaws.com/courses/videos/...",
+        "tests": [...],
+        "words": ["apple", "ant", "alligator"]
       }
     ],
     ...

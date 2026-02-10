@@ -226,7 +226,6 @@ exports.getScenes = async (req, res) => {
     const offset = parseInt(req.query.offset) || 0;
 
     const scenes = await Scene.find({ isActive: true })
-      .select('statement image_url')
       .skip(offset)
       .limit(limit)
       .sort({ createdAt: -1 });

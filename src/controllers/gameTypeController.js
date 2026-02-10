@@ -1,5 +1,6 @@
 const GameType = require('../models/GameType');
 const Game = require('../models/Game');
+const Scene = require('../models/Scene');
 const {
   isBase64Image,
   uploadBase64ToS3,
@@ -87,6 +88,19 @@ exports.getGamesByType = async (req, res) => {
           code: 'NOT_FOUND',
           message: 'Game type not found',
         },
+      });
+    }
+
+    // For drag_and_drop, return scenes instead of games
+    if (gameType.identifier === 'drag_and_drop') {
+      const scenes = await Scene.find({ isActive: true }).sort({ createdAt: -1 });
+
+      return res.status(200).json({
+        success: true,
+        gameType: gameType.name,
+        identifier: gameType.identifier,
+        count: scenes.length,
+        data: scenes,
       });
     }
 

@@ -269,7 +269,6 @@ const swaggerOpts = {
           type: "object",
           properties: {
             id: { type: "string", description: "Scene ID" },
-            statements: { type: "array", items: { type: "string" }, description: "Scene instructions/statements" },
             image_url: { type: "string", format: "uri", description: "S3 URL of scene background image" },
             objects: {
               type: "array",
@@ -279,6 +278,7 @@ const swaggerOpts = {
                 properties: {
                   id: { type: "string", description: "Object ID" },
                   name: { type: "string", description: "Object name" },
+                  statement: { type: "string", description: "Instruction for this object (e.g. 'Place the cat on the chair')" },
                   image_url: { type: "string", format: "uri", description: "S3 URL of object image" },
                 },
               },

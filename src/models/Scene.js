@@ -6,6 +6,11 @@ const objectSchema = new mongoose.Schema({
     required: [true, 'Object name is required'],
     trim: true,
   },
+  statement: {
+    type: String,
+    required: [true, 'Object statement is required'],
+    trim: true,
+  },
   image_url: {
     type: String,
     required: [true, 'Object image URL is required'],
@@ -37,16 +42,6 @@ const dropZoneSchema = new mongoose.Schema({
 
 const sceneSchema = new mongoose.Schema(
   {
-    statements: {
-      type: [String],
-      required: [true, 'At least one statement is required'],
-      validate: {
-        validator: function (v) {
-          return v && v.length > 0;
-        },
-        message: 'At least one statement is required',
-      },
-    },
     image_url: {
       type: String,
       required: [true, 'Scene background image URL is required'],

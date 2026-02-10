@@ -53,7 +53,6 @@ const router = express.Router();
  *                     type: object
  *                     properties:
  *                       id: { type: string }
- *                       statements: { type: array, items: { type: string } }
  *                       image_url: { type: string, format: uri }
  *       500:
  *         description: Server error
@@ -115,11 +114,8 @@ router.get('/:id', protect, requireStar, paramValidation.mongoId, withStarInfo(g
  *         multipart/form-data:
  *           schema:
  *             type: object
- *             required: [statements, scene_image, object_images, objects_data, drop_zones]
+ *             required: [scene_image, object_images, objects_data, drop_zones]
  *             properties:
- *               statements:
- *                 type: string
- *                 description: 'JSON array of statements, e.g. ["Place the cat","Place the dog"]'
  *               scene_image:
  *                 type: string
  *                 format: binary
@@ -130,7 +126,7 @@ router.get('/:id', protect, requireStar, paramValidation.mongoId, withStarInfo(g
  *                 description: Object image files (order must match objects_data)
  *               objects_data:
  *                 type: string
- *                 description: 'JSON array of objects, e.g. [{"name":"cat"},{"name":"dog"}]'
+ *                 description: 'JSON array of objects, e.g. [{"name":"cat","statement":"Place the cat on the chair"},{"name":"dog","statement":"Put the dog under the table"}]'
  *               drop_zones:
  *                 type: string
  *                 description: 'JSON array of drop zones, e.g. [{"object_index":0,"x_min":0.1,"y_min":0.2,"x_max":0.4,"y_max":0.5}]'

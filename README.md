@@ -2385,7 +2385,7 @@ When the user selects their answers and submits, compare their selected indices 
 
 ### Scene Routes (Drag & Drop)
 
-Scenes are drag-and-drop activities where users drag objects to their correct drop zones on a background image. Each scene has a background image, multiple statements (instructions), draggable objects with images, and drop zones with normalized coordinates (0.0-1.0).
+Scenes are drag-and-drop activities where users drag objects to their correct drop zones on a background image. Each scene has a background image, draggable objects (each with its own instruction statement and image), and drop zones with normalized coordinates (0.0-1.0).
 
 Scenes are also a game type — create a GameType with `identifier: "drag_and_drop"` and `GET /api/game-types/:id/games` will return scenes.
 
@@ -2408,12 +2408,21 @@ Authorization: Bearer <token>
   "data": [
     {
       "id": "...",
-      "statements": [
-        "Place the cat on the chair",
-        "Put the dog under the table"
-      ],
       "image_url": "https://bucket.s3.amazonaws.com/scenes/background.png",
-      "objects": [...],
+      "objects": [
+        {
+          "id": "...",
+          "name": "cat",
+          "statement": "Place the cat on the chair",
+          "image_url": "https://bucket.s3.amazonaws.com/scenes/objects/cat.png"
+        },
+        {
+          "id": "...",
+          "name": "dog",
+          "statement": "Put the dog under the table",
+          "image_url": "https://bucket.s3.amazonaws.com/scenes/objects/dog.png"
+        }
+      ],
       "drop_zones": [...],
       "isActive": true,
       "createdAt": "...",
@@ -2437,20 +2446,18 @@ Authorization: Bearer <token>
   "success": true,
   "data": {
     "id": "...",
-    "statements": [
-      "Place the cat on the chair",
-      "Put the dog under the table"
-    ],
     "image_url": "https://bucket.s3.amazonaws.com/scenes/background.png",
     "objects": [
       {
         "id": "...",
         "name": "cat",
+        "statement": "Place the cat on the chair",
         "image_url": "https://bucket.s3.amazonaws.com/scenes/objects/cat.png"
       },
       {
         "id": "...",
         "name": "dog",
+        "statement": "Put the dog under the table",
         "image_url": "https://bucket.s3.amazonaws.com/scenes/objects/dog.png"
       }
     ],
@@ -2488,13 +2495,16 @@ Authorization: Bearer <token>
 Content-Type: multipart/form-data
 
 Form Fields:
-- statements: '["Place the cat on the chair","Put the dog under the table"]' (required) - JSON array of instruction strings
 - scene_image: <image file> (required) - Scene background image
 - object_images: <image file 1> (required, multiple) - Object images (order must match objects_data)
 - object_images: <image file 2>
-- objects_data: '[{"name":"cat"},{"name":"dog"}]' (required) - JSON array of object metadata
+- objects_data: '[{"name":"cat","statement":"Place the cat on the chair"},{"name":"dog","statement":"Put the dog under the table"}]' (required) - JSON array of object metadata with statements
 - drop_zones: '[{"object_index":0,"x_min":0.1,"y_min":0.2,"x_max":0.4,"y_max":0.5},{"object_index":1,"x_min":0.6,"y_min":0.3,"x_max":0.9,"y_max":0.7}]' (required) - JSON array of drop zones
 ```
+
+**objects_data Fields:**
+- `name` - Object name (required)
+- `statement` - Instruction for this object, e.g. "Place the cat on the chair" (required)
 
 **Drop Zone Fields:**
 - `object_index` - Index into the objects_data array (0-based)
@@ -2502,7 +2512,7 @@ Form Fields:
 - `x_max`, `y_max` - Bottom-right corner of the drop zone (normalized 0.0-1.0)
 
 **Validation:**
-- `statements` must be a non-empty JSON array of strings
+- Each object in `objects_data` must have `name` and `statement`
 - All coordinates must be between 0.0 and 1.0
 - `x_min` must be less than `x_max`, `y_min` must be less than `y_max`
 - Number of `object_images` files must match length of `objects_data`
@@ -2512,11 +2522,10 @@ Form Fields:
 ```bash
 curl -X POST http://localhost:5000/api/scenes \
   -H "Authorization: Bearer <token>" \
-  -F 'statements=["Place the cat on the chair","Put the dog under the table"]' \
   -F "scene_image=@/path/to/background.png" \
   -F "object_images=@/path/to/cat.png" \
   -F "object_images=@/path/to/dog.png" \
-  -F 'objects_data=[{"name":"cat"},{"name":"dog"}]' \
+  -F 'objects_data=[{"name":"cat","statement":"Place the cat on the chair"},{"name":"dog","statement":"Put the dog under the table"}]' \
   -F 'drop_zones=[{"object_index":0,"x_min":0.1,"y_min":0.2,"x_max":0.4,"y_max":0.5},{"object_index":1,"x_min":0.6,"y_min":0.3,"x_max":0.9,"y_max":0.7}]'
 ```
 
@@ -2526,20 +2535,18 @@ curl -X POST http://localhost:5000/api/scenes \
   "success": true,
   "data": {
     "id": "...",
-    "statements": [
-      "Place the cat on the chair",
-      "Put the dog under the table"
-    ],
     "image_url": "https://bucket.s3.amazonaws.com/scenes/abc123.png",
     "objects": [
       {
         "id": "...",
         "name": "cat",
+        "statement": "Place the cat on the chair",
         "image_url": "https://bucket.s3.amazonaws.com/scenes/objects/def456.png"
       },
       {
         "id": "...",
         "name": "dog",
+        "statement": "Put the dog under the table",
         "image_url": "https://bucket.s3.amazonaws.com/scenes/objects/ghi789.png"
       }
     ],

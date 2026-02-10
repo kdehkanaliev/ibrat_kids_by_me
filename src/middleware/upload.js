@@ -546,6 +546,33 @@ const uploadBase64VideoToS3WithCrop = async (base64String, folder = 'games', cro
  * Multer middleware for audio file upload (pronunciation evaluation)
  * Accepts common audio formats and stores in memory
  */
+const imageOnlyFilter = (_req, file, cb) => {
+  const imageMimeTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp', 'image/gif', 'image/svg+xml'];
+  if (imageMimeTypes.includes(file.mimetype)) {
+    cb(null, true);
+  } else {
+    cb(new Error('Only image files (JPEG, PNG, WebP, GIF, SVG) are allowed'), false);
+  }
+};
+
+const createSceneUploadMiddleware = () => {
+  return multer({
+    storage: multer.memoryStorage(),
+    fileFilter: imageOnlyFilter,
+    limits: {
+      fileSize: 50 * 1024 * 1024, // 50MB
+    },
+  }).fields([
+    { name: 'scene_image', maxCount: 1 },
+    { name: 'object_images', maxCount: 20 },
+  ]);
+};
+
+const uploadScene = (req, res, next) => {
+  const upload = createSceneUploadMiddleware();
+  upload(req, res, next);
+};
+
 const uploadAudio = multer({
   storage: multer.memoryStorage(),
   fileFilter: (_req, file, cb) => {
@@ -576,6 +603,7 @@ const uploadAudio = multer({
 
 module.exports = {
   uploadCourse,
+  uploadScene,
   uploadAudio,
   uploadBase64ToS3,
   uploadBase64AudioToS3,

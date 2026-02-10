@@ -78,6 +78,7 @@ The following routes deduct **1 star per request**:
 - `GET /api/colors/:id`
 - `GET /api/coloring-books/:id`
 - `GET /api/game-types/:id`
+- `GET /api/scenes/:id`
 
 **Random Content Retrieval:**
 - `GET /api/games/random`
@@ -2379,6 +2380,196 @@ The ____ sat on the ____
 - Correct: mat (index 0)
 
 When the user selects their answers and submits, compare their selected indices with the `correctAnswerIndex` for each gap.
+
+---
+
+### Scene Routes (Drag & Drop)
+
+Scenes are drag-and-drop activities where users drag objects to their correct drop zones on a background image. Each scene has a background image, draggable objects with images, and drop zones with normalized coordinates (0.0-1.0).
+
+#### Get All Scenes
+```http
+GET /api/scenes?limit=20&offset=0
+Authorization: Bearer <token>
+```
+
+**Query Parameters:**
+- `limit` (optional): Number of scenes to return (1-100, default: 20)
+- `offset` (optional): Number of scenes to skip (default: 0)
+
+**Response:**
+```json
+{
+  "success": true,
+  "count": 2,
+  "total": 10,
+  "data": [
+    {
+      "id": "...",
+      "statement": "Place the animals in their homes",
+      "image_url": "https://bucket.s3.amazonaws.com/scenes/background.png"
+    },
+    {
+      "id": "...",
+      "statement": "Put the fruits in the basket",
+      "image_url": "https://bucket.s3.amazonaws.com/scenes/background2.png"
+    }
+  ]
+}
+```
+
+#### Get Scene by ID
+```http
+GET /api/scenes/:id
+Authorization: Bearer <token>
+```
+
+**Note:** This endpoint costs **1 star** unless `skipStarDeduction=true` is provided.
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "statement": "Place the animals in their homes",
+    "image_url": "https://bucket.s3.amazonaws.com/scenes/background.png",
+    "objects": [
+      {
+        "id": "...",
+        "name": "cat",
+        "image_url": "https://bucket.s3.amazonaws.com/scenes/objects/cat.png"
+      },
+      {
+        "id": "...",
+        "name": "dog",
+        "image_url": "https://bucket.s3.amazonaws.com/scenes/objects/dog.png"
+      }
+    ],
+    "drop_zones": [
+      {
+        "object_id": "...",
+        "x_min": 0.1,
+        "y_min": 0.2,
+        "x_max": 0.4,
+        "y_max": 0.5
+      },
+      {
+        "object_id": "...",
+        "x_min": 0.6,
+        "y_min": 0.3,
+        "x_max": 0.9,
+        "y_max": 0.7
+      }
+    ],
+    "isActive": true,
+    "createdAt": "...",
+    "updatedAt": "..."
+  },
+  "stars": {
+    "remaining": 4,
+    "resetAt": "2026-01-14T10:30:00.000Z"
+  }
+}
+```
+
+#### Create Scene (Admin Only)
+```http
+POST /api/scenes
+Authorization: Bearer <token>
+Content-Type: multipart/form-data
+
+Form Fields:
+- statement: "Place the animals in their homes" (required)
+- scene_image: <image file> (required) - Scene background image
+- object_images: <image file 1> (required, multiple) - Object images (order must match objects_data)
+- object_images: <image file 2>
+- objects_data: '[{"name":"cat"},{"name":"dog"}]' (required) - JSON array of object metadata
+- drop_zones: '[{"object_index":0,"x_min":0.1,"y_min":0.2,"x_max":0.4,"y_max":0.5},{"object_index":1,"x_min":0.6,"y_min":0.3,"x_max":0.9,"y_max":0.7}]' (required) - JSON array of drop zones
+```
+
+**Drop Zone Fields:**
+- `object_index` - Index into the objects_data array (0-based)
+- `x_min`, `y_min` - Top-left corner of the drop zone (normalized 0.0-1.0)
+- `x_max`, `y_max` - Bottom-right corner of the drop zone (normalized 0.0-1.0)
+
+**Validation:**
+- All coordinates must be between 0.0 and 1.0
+- `x_min` must be less than `x_max`, `y_min` must be less than `y_max`
+- Number of `object_images` files must match length of `objects_data`
+- Each `object_index` must be a valid index into `objects_data`
+
+**cURL Example:**
+```bash
+curl -X POST http://localhost:5000/api/scenes \
+  -H "Authorization: Bearer <token>" \
+  -F "statement=Place the animals in their homes" \
+  -F "scene_image=@/path/to/background.png" \
+  -F "object_images=@/path/to/cat.png" \
+  -F "object_images=@/path/to/dog.png" \
+  -F 'objects_data=[{"name":"cat"},{"name":"dog"}]' \
+  -F 'drop_zones=[{"object_index":0,"x_min":0.1,"y_min":0.2,"x_max":0.4,"y_max":0.5},{"object_index":1,"x_min":0.6,"y_min":0.3,"x_max":0.9,"y_max":0.7}]'
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "statement": "Place the animals in their homes",
+    "image_url": "https://bucket.s3.amazonaws.com/scenes/abc123.png",
+    "objects": [
+      {
+        "id": "...",
+        "name": "cat",
+        "image_url": "https://bucket.s3.amazonaws.com/scenes/objects/def456.png"
+      },
+      {
+        "id": "...",
+        "name": "dog",
+        "image_url": "https://bucket.s3.amazonaws.com/scenes/objects/ghi789.png"
+      }
+    ],
+    "drop_zones": [
+      {
+        "object_id": "...",
+        "x_min": 0.1,
+        "y_min": 0.2,
+        "x_max": 0.4,
+        "y_max": 0.5
+      },
+      {
+        "object_id": "...",
+        "x_min": 0.6,
+        "y_min": 0.3,
+        "x_max": 0.9,
+        "y_max": 0.7
+      }
+    ],
+    "isActive": true,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+#### Delete Scene (Admin Only)
+```http
+DELETE /api/scenes/:id
+Authorization: Bearer <token>
+```
+
+**Note:** This performs a soft delete (sets `isActive` to `false`).
+
+**Response:**
+```json
+{
+  "success": true,
+  "message": "Scene deleted successfully",
+  "data": {}
+}
+```
 
 ---
 

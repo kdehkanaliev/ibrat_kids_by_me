@@ -17,6 +17,7 @@ const taskRoutes = require("./src/routes/taskRoutes");
 const colorRoutes = require("./src/routes/colorRoutes");
 const coloringBookRoutes = require("./src/routes/coloringBookRoutes");
 const gameTypeRoutes = require("./src/routes/gameTypeRoutes");
+const sceneRoutes = require("./src/routes/sceneRoutes");
 
 const app = express();
 
@@ -264,6 +265,43 @@ const swaggerOpts = {
             updatedAt: { type: "string", format: "date-time" },
           },
         },
+        Scene: {
+          type: "object",
+          properties: {
+            id: { type: "string", description: "Scene ID" },
+            statement: { type: "string", description: "Scene instruction/statement" },
+            image_url: { type: "string", format: "uri", description: "S3 URL of scene background image" },
+            objects: {
+              type: "array",
+              description: "Draggable objects in the scene",
+              items: {
+                type: "object",
+                properties: {
+                  id: { type: "string", description: "Object ID" },
+                  name: { type: "string", description: "Object name" },
+                  image_url: { type: "string", format: "uri", description: "S3 URL of object image" },
+                },
+              },
+            },
+            drop_zones: {
+              type: "array",
+              description: "Drop zones with normalized coordinates",
+              items: {
+                type: "object",
+                properties: {
+                  object_id: { type: "string", description: "ID of the target object" },
+                  x_min: { type: "number", description: "Left boundary (0.0-1.0)" },
+                  y_min: { type: "number", description: "Top boundary (0.0-1.0)" },
+                  x_max: { type: "number", description: "Right boundary (0.0-1.0)" },
+                  y_max: { type: "number", description: "Bottom boundary (0.0-1.0)" },
+                },
+              },
+            },
+            isActive: { type: "boolean", description: "Scene active status" },
+            createdAt: { type: "string", format: "date-time" },
+            updatedAt: { type: "string", format: "date-time" },
+          },
+        },
       },
       securitySchemes: {
         bearerAuth: {
@@ -289,6 +327,7 @@ app.use("/api/tasks", taskRoutes);
 app.use("/api/colors", colorRoutes);
 app.use("/api/coloring-books", coloringBookRoutes);
 app.use("/api/game-types", gameTypeRoutes);
+app.use("/api/scenes", sceneRoutes);
 
 app.get("/health", (req, res) => {
   res.status(200).json({
@@ -311,6 +350,7 @@ app.get("/", (req, res) => {
       courses: "/api/courses",
       avatars: "/api/avatars",
       tasks: "/api/tasks",
+      scenes: "/api/scenes",
       health: "/health",
     },
   });

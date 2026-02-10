@@ -735,6 +735,20 @@ const gameTypeValidation = {
   ],
 };
 
+const sceneValidation = {
+  query: [
+    query('limit')
+      .optional()
+      .isInt({ min: 1, max: 100 })
+      .withMessage('Limit must be between 1 and 100'),
+    query('offset')
+      .optional()
+      .isInt({ min: 0 })
+      .withMessage('Offset must be a non-negative number'),
+    validate,
+  ],
+};
+
 const paramValidation = {
   mongoId: [
     param('id').isMongoId().withMessage('Invalid ID format'),
@@ -756,5 +770,6 @@ module.exports = {
   colorValidation,
   coloringBookValidation,
   gameTypeValidation,
+  sceneValidation,
   paramValidation,
 };

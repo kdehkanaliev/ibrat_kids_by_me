@@ -6,14 +6,26 @@ const { uploadBufferToS3 } = require('../middleware/upload');
 // @access  Private/Admin
 exports.createScene = async (req, res) => {
   try {
-    const { statement } = req.body;
-
-    if (!statement) {
+    // Parse statements from JSON string (multipart form)
+    let statements;
+    try {
+      statements = JSON.parse(req.body.statements);
+    } catch {
       return res.status(400).json({
         success: false,
         error: {
           code: 'VALIDATION_ERROR',
-          message: 'Statement is required',
+          message: 'statements must be a valid JSON array of strings',
+        },
+      });
+    }
+
+    if (!Array.isArray(statements) || statements.length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'statements must be a non-empty array of strings',
         },
       });
     }
@@ -171,7 +183,7 @@ exports.createScene = async (req, res) => {
 
     // Create scene without drop_zones first to get auto-generated _ids for objects
     const scene = new Scene({
-      statement,
+      statements,
       image_url: sceneImageUrl,
       objects,
     });

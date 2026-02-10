@@ -269,7 +269,7 @@ const swaggerOpts = {
           type: "object",
           properties: {
             id: { type: "string", description: "Scene ID" },
-            statement: { type: "string", description: "Scene instruction/statement" },
+            statements: { type: "array", items: { type: "string" }, description: "Scene instructions/statements" },
             image_url: { type: "string", format: "uri", description: "S3 URL of scene background image" },
             objects: {
               type: "array",

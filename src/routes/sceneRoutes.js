@@ -53,7 +53,7 @@ const router = express.Router();
  *                     type: object
  *                     properties:
  *                       id: { type: string }
- *                       statement: { type: string }
+ *                       statements: { type: array, items: { type: string } }
  *                       image_url: { type: string, format: uri }
  *       500:
  *         description: Server error
@@ -115,11 +115,11 @@ router.get('/:id', protect, requireStar, paramValidation.mongoId, withStarInfo(g
  *         multipart/form-data:
  *           schema:
  *             type: object
- *             required: [statement, scene_image, object_images, objects_data, drop_zones]
+ *             required: [statements, scene_image, object_images, objects_data, drop_zones]
  *             properties:
- *               statement:
+ *               statements:
  *                 type: string
- *                 description: Scene instruction/statement
+ *                 description: 'JSON array of statements, e.g. ["Place the cat","Place the dog"]'
  *               scene_image:
  *                 type: string
  *                 format: binary

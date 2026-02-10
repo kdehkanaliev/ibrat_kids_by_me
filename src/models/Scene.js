@@ -37,10 +37,15 @@ const dropZoneSchema = new mongoose.Schema({
 
 const sceneSchema = new mongoose.Schema(
   {
-    statement: {
-      type: String,
-      required: [true, 'Statement is required'],
-      trim: true,
+    statements: {
+      type: [String],
+      required: [true, 'At least one statement is required'],
+      validate: {
+        validator: function (v) {
+          return v && v.length > 0;
+        },
+        message: 'At least one statement is required',
+      },
     },
     image_url: {
       type: String,

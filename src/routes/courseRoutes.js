@@ -5,6 +5,7 @@ const {
   createCourse,
   updateCourse,
   deleteCourse,
+  completeCourse,
 } = require('../controllers/courseController');
 const { protect, adminOnly } = require('../middleware/auth');
 const { courseValidation, paramValidation } = require('../middleware/validators');
@@ -47,6 +48,45 @@ const router = express.Router();
  *         description: Server error
  */
 router.get('/', protect, courseValidation.query, getCourses);
+
+/**
+ * @swagger
+ * /api/courses/{id}/complete:
+ *   post:
+ *     summary: Mark a course as completed
+ *     tags: [Courses]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string, pattern: "^[0-9a-fA-F]{24}$" }
+ *     responses:
+ *       200:
+ *         description: Course completed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean }
+ *                 message: { type: string }
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     completedCourses:
+ *                       type: array
+ *                       items: { type: string }
+ *       403:
+ *         description: Course is locked
+ *       404:
+ *         description: Course not found
+ *       500:
+ *         description: Server error
+ */
+router.post('/:id/complete', protect, paramValidation.mongoId, completeCourse);
+
 /**
  * @swagger
  * /api/courses/{id}:

@@ -55,6 +55,10 @@ const userSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Avatar',
     },
+    completedCourses: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Course' }],
+      default: [],
+    },
   },
   {
     timestamps: true,

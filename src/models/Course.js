@@ -117,6 +117,12 @@ const courseSchema = new mongoose.Schema(
       type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Task" }],
       default: [],
     },
+    order: {
+      type: Number,
+      required: [true, "Course order is required"],
+      unique: true,
+      min: [1, "Order must be at least 1"],
+    },
     isActive: {
       type: Boolean,
       default: true,

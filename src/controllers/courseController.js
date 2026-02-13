@@ -1,4 +1,5 @@
 const Course = require('../models/Course');
+const User = require('../models/User');
 const {
   processBase64Images,
   uploadBufferToS3,
@@ -52,12 +53,27 @@ exports.getCourses = async (req, res) => {
       query.difficulty = difficulty;
     }
 
-    const courses = await Course.find(query).sort({ createdAt: -1 });
+    const courses = await Course.find(query).sort({ order: 1 });
+
+    const user = await User.findById(req.user._id);
+    const completedCourseIds = (user.completedCourses || []).map(id => id.toString());
+    const isAdmin = req.user.isAdmin;
+
+    const coursesWithLockStatus = courses.map((course, index) => {
+      const courseObj = course.toJSON();
+      if (isAdmin || index === 0) {
+        courseObj.isLocked = false;
+      } else {
+        const previousCourse = courses[index - 1];
+        courseObj.isLocked = !completedCourseIds.includes(previousCourse._id.toString());
+      }
+      return courseObj;
+    });
 
     res.status(200).json({
       success: true,
-      count: courses.length,
-      data: courses,
+      count: coursesWithLockStatus.length,
+      data: coursesWithLockStatus,
     });
   } catch (error) {
     res.status(500).json({
@@ -88,6 +104,28 @@ exports.getCourse = async (req, res) => {
           message: 'Course not found',
         },
       });
+    }
+
+    // Check if course is locked for this user
+    if (!req.user.isAdmin) {
+      const allCourses = await Course.find({ isActive: true }).sort({ order: 1 }).select('_id order');
+      const courseIndex = allCourses.findIndex(c => c._id.toString() === course._id.toString());
+
+      if (courseIndex > 0) {
+        const user = await User.findById(req.user._id);
+        const completedCourseIds = (user.completedCourses || []).map(id => id.toString());
+        const previousCourse = allCourses[courseIndex - 1];
+
+        if (!completedCourseIds.includes(previousCourse._id.toString())) {
+          return res.status(403).json({
+            success: false,
+            error: {
+              code: 'FORBIDDEN',
+              message: 'This course is locked. Complete the previous course first.',
+            },
+          });
+        }
+      }
     }
 
     res.status(200).json({
@@ -133,6 +171,7 @@ exports.createCourse = async (req, res) => {
       difficulty: processedBody.difficulty,
       duration: processedBody.duration,
       introduction_text: processedBody.introduction_text,
+      order: processedBody.order,
       games: parseArrayField(processedBody.games),
       tasks: parseArrayField(processedBody.tasks),
     };
@@ -286,6 +325,7 @@ exports.updateCourse = async (req, res) => {
       difficulty: processedBody.difficulty,
       duration: processedBody.duration,
       introduction_text: processedBody.introduction_text,
+      order: processedBody.order,
       games: parseArrayField(processedBody.games),
       tasks: parseArrayField(processedBody.tasks),
     };
@@ -422,6 +462,86 @@ exports.updateCourse = async (req, res) => {
       error: {
         code: 'SERVER_ERROR',
         message: 'Error updating course',
+        details: error.message,
+      },
+    });
+  }
+};
+
+// @desc    Complete a course
+// @route   POST /api/courses/:id/complete
+// @access  Private
+exports.completeCourse = async (req, res) => {
+  try {
+    const course = await Course.findById(req.params.id);
+
+    if (!course || !course.isActive) {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Course not found',
+        },
+      });
+    }
+
+    // Check if course is locked for this user
+    if (!req.user.isAdmin) {
+      const allCourses = await Course.find({ isActive: true }).sort({ order: 1 }).select('_id order');
+      const courseIndex = allCourses.findIndex(c => c._id.toString() === course._id.toString());
+
+      if (courseIndex > 0) {
+        const user = await User.findById(req.user._id);
+        const completedCourseIds = (user.completedCourses || []).map(id => id.toString());
+        const previousCourse = allCourses[courseIndex - 1];
+
+        if (!completedCourseIds.includes(previousCourse._id.toString())) {
+          return res.status(403).json({
+            success: false,
+            error: {
+              code: 'FORBIDDEN',
+              message: 'This course is locked. Complete the previous course first.',
+            },
+          });
+        }
+      }
+    }
+
+    const user = await User.findById(req.user._id);
+
+    // Check if already completed
+    if (user.completedCourses.some(id => id.toString() === course._id.toString())) {
+      return res.status(200).json({
+        success: true,
+        message: 'Course already completed',
+        data: { completedCourses: user.completedCourses },
+      });
+    }
+
+    user.completedCourses.push(course._id);
+    await user.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Course completed successfully',
+      data: { completedCourses: user.completedCourses },
+    });
+  } catch (error) {
+    if (error.kind === 'ObjectId') {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Course not found',
+        },
+      });
+    }
+
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error completing course',
         details: error.message,
       },
     });

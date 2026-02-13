@@ -256,7 +256,8 @@ Content-Type: application/json
       "age": 8,
       "totalScore": 0,
       "level": 1,
-      "isAdmin": false
+      "isAdmin": false,
+      "completedCourses": []
     },
     "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
   }
@@ -585,7 +586,7 @@ Content-Type: application/json
 }
 ```
 
-**Note:** All user GET endpoints (GET /api/users, GET /api/users/:id, GET /api/users/me, POST /api/users/login, POST /api/users) now include the `avatar` object in the response if the user has an avatar assigned.
+**Note:** All user GET endpoints (GET /api/users, GET /api/users/:id, GET /api/users/me, POST /api/users/login, POST /api/users) now include the `avatar` object in the response if the user has an avatar assigned, and the `completedCourses` array containing IDs of courses the user has completed.
 
 ---
 
@@ -1496,6 +1497,15 @@ Authorization: Bearer <token>
 
 ### Course Routes
 
+#### Sequential Course Unlocking
+
+Courses are unlocked sequentially based on their `order` field:
+- The first course (lowest `order`) is always unlocked
+- Other courses unlock when the user completes the previous course (by `order`)
+- **Admin users** are exempt — all courses appear unlocked and accessible
+- Each course in the list response includes an `isLocked` field
+- Attempting to access a locked course via `GET /api/courses/:id` returns 403
+
 #### Get All Courses
 ```http
 GET /api/courses?level=1&difficulty=easy
@@ -1519,42 +1529,67 @@ Authorization: Bearer <token>
       "description": "Introduction to letters A-Z",
       "level": 1,
       "difficulty": "easy",
+      "order": 1,
       "thumbnail": "https://bucket.example.com/thumbnails/alphabet.jpg",
       "background_image": "https://bucket.s3.amazonaws.com/courses/images/background.png",
       "duration": 3600,
       "introduction_video": "https://bucket.example.com/videos/intro.mp4",
       "introduction_text": "Welcome to the alphabet course!",
-      "course_videos": [
-        {
-          "title": "Letter A",
-          "description": "Learn the letter A",
-          "video_url": "https://bucket.example.com/videos/letter-a.mp4",
-          "tests": [
-            {
-              "question": "What letter is this?",
-              "options": ["A", "B", "C", "D"],
-              "correct_answer": "A",
-              "points": 10
-            }
-          ],
-          "words": ["apple", "ant", "alligator"]
-        }
-      ],
+      "course_videos": [...],
       "games": ["game_id_1", "game_id_2"],
       "tasks": ["task_id_1", "task_id_2"],
       "isActive": true,
+      "isLocked": false,
       "createdAt": "...",
       "updatedAt": "..."
+    },
+    {
+      "id": "...",
+      "title": "Numbers 1-10",
+      "order": 2,
+      "isLocked": true,
+      "..."
     }
   ]
 }
 ```
+
+**Notes:**
+- Courses are sorted by `order` (ascending)
+- `isLocked: false` for the first course and any course whose predecessor is in the user's `completedCourses`
+- Admin users always see `isLocked: false` for all courses
+
+#### Complete Course
+```http
+POST /api/courses/:id/complete
+Authorization: Bearer <token>
+```
+
+Marks a course as completed for the authenticated user. The course must be unlocked (accessible) for the user.
+
+**Response:**
+```json
+{
+  "success": true,
+  "message": "Course completed successfully",
+  "data": {
+    "completedCourses": ["course_id_1", "course_id_2"]
+  }
+}
+```
+
+**Notes:**
+- Returns success if the course is already completed (idempotent)
+- Returns 403 if the course is locked for the user
+- After completing course with order N, the course with order N+1 becomes unlocked
 
 #### Get Course by ID
 ```http
 GET /api/courses/:id
 Authorization: Bearer <token>
 ```
+
+**Note:** Returns 403 `FORBIDDEN` if the course is locked for the requesting user (non-admin). Admin users can access any course.
 
 **Response:**
 ```json
@@ -1617,6 +1652,7 @@ Content-Type: multipart/form-data OR application/json
 
 Form Fields (multipart/form-data):
 - title: "Learn the Alphabet" (required)
+- order: 1 (required) - Sequential order for course unlocking (unique, min: 1)
 - title_text_image: base64 encoded image (optional) - Visual representation of the title
 - description: "Introduction to letters A-Z" (optional)
 - level: 1 (optional, default: 1)

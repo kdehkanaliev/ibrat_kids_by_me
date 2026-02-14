@@ -36,6 +36,29 @@ const parseArrayField = (field) => {
   return [parsed];
 };
 
+/**
+ * Determines if a course is locked based on the pair-based unlocking system.
+ * Courses are grouped in pairs: [0,1], [2,3], [4,5], ...
+ * - First pair (indices 0,1) is always unlocked.
+ * - Subsequent pairs unlock when both courses in the previous pair are completed.
+ */
+const isCourseLockedForUser = (courseIndex, allCourses, completedCourseIds) => {
+  const groupIndex = Math.floor(courseIndex / 2);
+
+  // First group (courses 0 and 1) is always unlocked
+  if (groupIndex === 0) return false;
+
+  // Check that both courses in the previous group are completed
+  const prevGroupStart = (groupIndex - 1) * 2;
+  for (let i = prevGroupStart; i < prevGroupStart + 2 && i < allCourses.length; i++) {
+    if (!completedCourseIds.includes(allCourses[i]._id.toString())) {
+      return true; // locked — previous group not fully completed
+    }
+  }
+
+  return false;
+};
+
 // @desc    Get all courses with filters
 // @route   GET /api/courses
 // @access  Private
@@ -61,12 +84,7 @@ exports.getCourses = async (req, res) => {
 
     const coursesWithLockStatus = courses.map((course, index) => {
       const courseObj = course.toJSON();
-      if (isAdmin || index === 0) {
-        courseObj.isLocked = false;
-      } else {
-        const previousCourse = courses[index - 1];
-        courseObj.isLocked = !completedCourseIds.includes(previousCourse._id.toString());
-      }
+      courseObj.isLocked = isAdmin ? false : isCourseLockedForUser(index, courses, completedCourseIds);
       return courseObj;
     });
 
@@ -110,21 +128,17 @@ exports.getCourse = async (req, res) => {
     if (!req.user.isAdmin) {
       const allCourses = await Course.find({ isActive: true }).sort({ order: 1 }).select('_id order');
       const courseIndex = allCourses.findIndex(c => c._id.toString() === course._id.toString());
+      const user = await User.findById(req.user._id);
+      const completedCourseIds = (user.completedCourses || []).map(id => id.toString());
 
-      if (courseIndex > 0) {
-        const user = await User.findById(req.user._id);
-        const completedCourseIds = (user.completedCourses || []).map(id => id.toString());
-        const previousCourse = allCourses[courseIndex - 1];
-
-        if (!completedCourseIds.includes(previousCourse._id.toString())) {
-          return res.status(403).json({
-            success: false,
-            error: {
-              code: 'FORBIDDEN',
-              message: 'This course is locked. Complete the previous course first.',
-            },
-          });
-        }
+      if (isCourseLockedForUser(courseIndex, allCourses, completedCourseIds)) {
+        return res.status(403).json({
+          success: false,
+          error: {
+            code: 'FORBIDDEN',
+            message: 'This course is locked. Complete the previous courses first.',
+          },
+        });
       }
     }
 
@@ -486,28 +500,23 @@ exports.completeCourse = async (req, res) => {
     }
 
     // Check if course is locked for this user
+    const user = await User.findById(req.user._id);
+
     if (!req.user.isAdmin) {
       const allCourses = await Course.find({ isActive: true }).sort({ order: 1 }).select('_id order');
       const courseIndex = allCourses.findIndex(c => c._id.toString() === course._id.toString());
+      const completedCourseIds = (user.completedCourses || []).map(id => id.toString());
 
-      if (courseIndex > 0) {
-        const user = await User.findById(req.user._id);
-        const completedCourseIds = (user.completedCourses || []).map(id => id.toString());
-        const previousCourse = allCourses[courseIndex - 1];
-
-        if (!completedCourseIds.includes(previousCourse._id.toString())) {
-          return res.status(403).json({
-            success: false,
-            error: {
-              code: 'FORBIDDEN',
-              message: 'This course is locked. Complete the previous course first.',
-            },
-          });
-        }
+      if (isCourseLockedForUser(courseIndex, allCourses, completedCourseIds)) {
+        return res.status(403).json({
+          success: false,
+          error: {
+            code: 'FORBIDDEN',
+            message: 'This course is locked. Complete the previous courses first.',
+          },
+        });
       }
     }
-
-    const user = await User.findById(req.user._id);
 
     // Check if already completed
     if (user.completedCourses.some(id => id.toString() === course._id.toString())) {

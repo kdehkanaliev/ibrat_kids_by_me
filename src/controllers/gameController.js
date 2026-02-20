@@ -62,6 +62,26 @@ const shuffleGameContent = (game) => {
       }
       break;
 
+    case 'image_select':
+      if (game.content?.steps && Array.isArray(game.content.steps)) {
+        game.content.steps = shuffleArray(game.content.steps);
+        game.content.steps.forEach((step) => {
+          if (step.images && Array.isArray(step.images)) {
+            step.images = shuffleArray(step.images);
+          }
+        });
+      }
+      break;
+
+    case 'rolling_select':
+      if (game.content?.steps && Array.isArray(game.content.steps)) {
+        game.content.steps = shuffleArray(game.content.steps);
+      }
+      if (game.content?.items && Array.isArray(game.content.items)) {
+        game.content.items = shuffleArray(game.content.items);
+      }
+      break;
+
     default:
       break;
   }

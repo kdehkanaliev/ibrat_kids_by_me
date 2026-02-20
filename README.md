@@ -2826,6 +2826,219 @@ Content-Type: application/json
 - All colors in `availableColors` should exist in the Color collection
 - Creative coloring means no "correct answer" validation
 
+### 10. Image Select (Word to Image)
+Listen to or read a word, then select the correct image from multiple choices. A multi-step game where each step presents a word and 4 image options.
+
+**Create Image Select Game (Admin Only):**
+```http
+POST /api/games
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "name": "Word to Image",
+  "type": "image_select",
+  "level": 1,
+  "difficulty": "easy",
+  "content": {
+    "title": "Word to Image",
+    "steps": [
+      {
+        "step": 1,
+        "word": "apple",
+        "audio_url": "/audio/apple.mp3",
+        "images": [
+          { "id": "img_1", "url": "/images/apple.jpg", "is_correct": true },
+          { "id": "img_2", "url": "/images/banana.jpg", "is_correct": false },
+          { "id": "img_3", "url": "/images/grape.jpg", "is_correct": false },
+          { "id": "img_4", "url": "/images/mango.jpg", "is_correct": false }
+        ]
+      },
+      {
+        "step": 2,
+        "word": "cat",
+        "audio_url": "/audio/cat.mp3",
+        "images": [
+          { "id": "img_1", "url": "/images/dog.jpg", "is_correct": false },
+          { "id": "img_2", "url": "/images/cat.jpg", "is_correct": true },
+          { "id": "img_3", "url": "/images/bird.jpg", "is_correct": false },
+          { "id": "img_4", "url": "/images/fish.jpg", "is_correct": false }
+        ]
+      }
+    ]
+  },
+  "correctAnswer": {
+    "totalSteps": 2
+  },
+  "points": 10
+}
+```
+
+**Required Fields:**
+- `name` - Game name
+- `type` - Must be `"image_select"`
+- `difficulty` - easy, medium, hard
+- `content.title` - Display title for the game
+- `content.steps` - Array of step objects (at least 1)
+  - `step` - Step number (integer)
+  - `word` - The target word to match
+  - `audio_url` - Audio pronunciation URL (optional)
+  - `images` - Array of image options (at least 2, exactly 1 must be correct)
+    - `id` - Image identifier
+    - `url` - Image URL
+    - `is_correct` - Boolean indicating the correct answer
+- `correctAnswer.totalSteps` - Total number of steps in the game
+
+**Optional Fields:**
+- `level` - Learning level (1-10)
+- `points` - Points awarded (default: 10)
+- `timeLimit` - Time limit in seconds
+- `random` - When `true`, step order and image order within each step are shuffled on fetch
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "name": "Word to Image",
+    "type": "image_select",
+    "level": 1,
+    "difficulty": "easy",
+    "content": {
+      "title": "Word to Image",
+      "steps": [
+        {
+          "step": 1,
+          "word": "apple",
+          "audio_url": "/audio/apple.mp3",
+          "images": [
+            { "id": "img_1", "url": "/images/apple.jpg", "is_correct": true },
+            { "id": "img_2", "url": "/images/banana.jpg", "is_correct": false },
+            { "id": "img_3", "url": "/images/grape.jpg", "is_correct": false },
+            { "id": "img_4", "url": "/images/mango.jpg", "is_correct": false }
+          ]
+        }
+      ]
+    },
+    "correctAnswer": {
+      "totalSteps": 2
+    },
+    "points": 10,
+    "isActive": true,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+**Mobile Integration Flow:**
+1. Fetch game: `GET /api/games/:id` (type: image_select)
+2. Display `content.title` as the game header
+3. For each step, show the `word` text and play `audio_url`
+4. Display the `images` array as selectable options
+5. User taps the image they think matches the word
+6. Validate against the image with `is_correct: true`
+7. Proceed to next step on correct answer
+8. Award points after all steps are completed
+
+### 11. Rolling Select (Pick from Queue)
+A scrolling/rolling queue of items where the user must pick the correct item for each step. Items are defined once and referenced by ID in each step.
+
+**Create Rolling Select Game (Admin Only):**
+```http
+POST /api/games
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "name": "Pick from Queue",
+  "type": "rolling_select",
+  "level": 1,
+  "difficulty": "easy",
+  "content": {
+    "title": "Pick from Queue",
+    "items": [
+      { "id": "item_1", "word": "apple",  "image_url": "/images/apple.jpg",  "audio_url": "/audio/apple.mp3" },
+      { "id": "item_2", "word": "banana", "image_url": "/images/banana.jpg", "audio_url": "/audio/banana.mp3" },
+      { "id": "item_3", "word": "grape",  "image_url": "/images/grape.jpg",  "audio_url": "/audio/grape.mp3" },
+      { "id": "item_4", "word": "mango",  "image_url": "/images/mango.jpg",  "audio_url": "/audio/mango.mp3" }
+    ],
+    "steps": [
+      { "step": 1, "target_item_id": "item_1" },
+      { "step": 2, "target_item_id": "item_3" },
+      { "step": 3, "target_item_id": "item_2" }
+    ]
+  },
+  "correctAnswer": {
+    "totalSteps": 3
+  },
+  "points": 10
+}
+```
+
+**Required Fields:**
+- `name` - Game name
+- `type` - Must be `"rolling_select"`
+- `difficulty` - easy, medium, hard
+- `content.title` - Display title for the game
+- `content.items` - Array of item objects (at least 2)
+  - `id` - Unique item identifier
+  - `word` - The item word/label
+  - `image_url` - Image URL for the item
+  - `audio_url` - Audio pronunciation URL (optional)
+- `content.steps` - Array of step objects (at least 1)
+  - `step` - Step number (integer)
+  - `target_item_id` - ID of the correct item from the `items` array
+- `correctAnswer.totalSteps` - Total number of steps in the game
+
+**Validation:**
+- Each `target_item_id` in steps must reference a valid `id` from the `items` array
+- At least 2 items are required
+- At least 1 step is required
+
+**Optional Fields:**
+- `level` - Learning level (1-10)
+- `points` - Points awarded (default: 10)
+- `timeLimit` - Time limit in seconds
+- `random` - When `true`, step order and item order are shuffled on fetch
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "...",
+    "name": "Pick from Queue",
+    "type": "rolling_select",
+    "level": 1,
+    "difficulty": "easy",
+    "content": {
+      "title": "Pick from Queue",
+      "items": [...],
+      "steps": [...]
+    },
+    "correctAnswer": {
+      "totalSteps": 3
+    },
+    "points": 10,
+    "isActive": true,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+**Mobile Integration Flow:**
+1. Fetch game: `GET /api/games/:id` (type: rolling_select)
+2. Display `content.title` as the game header
+3. Show the `items` as a scrollable/rolling queue
+4. For each step, announce the target word (play `audio_url` of the target item)
+5. User selects the matching item from the queue
+6. Validate by checking if selected item `id` matches `target_item_id`
+7. Proceed to next step on correct answer
+8. Award points after all steps are completed
+
 ## Error Handling
 
 All errors follow a standard format:

@@ -347,6 +347,94 @@ function validateGameContent(type, content, correctAnswer) {
       // correctAnswer can be empty object since it's creative (no validation needed)
       break;
 
+    case 'image_select':
+      if (!content.title || typeof content.title !== 'string') {
+        throw new Error('Image select game must have title string');
+      }
+      if (!content.steps || !Array.isArray(content.steps)) {
+        throw new Error('Image select game must have steps array');
+      }
+      if (content.steps.length < 1) {
+        throw new Error('Image select game must have at least one step');
+      }
+      content.steps.forEach((step, index) => {
+        if (typeof step.step !== 'number') {
+          throw new Error(`Step at index ${index} must have a step number`);
+        }
+        if (!step.word || typeof step.word !== 'string') {
+          throw new Error(`Step at index ${index} must have a word string`);
+        }
+        if (!step.images || !Array.isArray(step.images)) {
+          throw new Error(`Step at index ${index} must have images array`);
+        }
+        if (step.images.length < 2) {
+          throw new Error(`Step at index ${index} must have at least 2 images`);
+        }
+        const correctImages = step.images.filter(img => img.is_correct === true);
+        if (correctImages.length !== 1) {
+          throw new Error(`Step at index ${index} must have exactly one correct image`);
+        }
+        step.images.forEach((img, imgIndex) => {
+          if (!img.id) {
+            throw new Error(`Image at index ${imgIndex} in step ${index} must have an id`);
+          }
+          if (!img.url || typeof img.url !== 'string') {
+            throw new Error(`Image at index ${imgIndex} in step ${index} must have a url string`);
+          }
+          if (typeof img.is_correct !== 'boolean') {
+            throw new Error(`Image at index ${imgIndex} in step ${index} must have a boolean is_correct`);
+          }
+        });
+      });
+      if (!correctAnswer.totalSteps || typeof correctAnswer.totalSteps !== 'number') {
+        throw new Error('Image select game must have totalSteps number in correctAnswer');
+      }
+      break;
+
+    case 'rolling_select':
+      if (!content.title || typeof content.title !== 'string') {
+        throw new Error('Rolling select game must have title string');
+      }
+      if (!content.items || !Array.isArray(content.items)) {
+        throw new Error('Rolling select game must have items array');
+      }
+      if (content.items.length < 2) {
+        throw new Error('Rolling select game must have at least 2 items');
+      }
+      content.items.forEach((item, index) => {
+        if (!item.id) {
+          throw new Error(`Item at index ${index} must have an id`);
+        }
+        if (!item.word || typeof item.word !== 'string') {
+          throw new Error(`Item at index ${index} must have a word string`);
+        }
+        if (!item.image_url || typeof item.image_url !== 'string') {
+          throw new Error(`Item at index ${index} must have an image_url string`);
+        }
+      });
+      if (!content.steps || !Array.isArray(content.steps)) {
+        throw new Error('Rolling select game must have steps array');
+      }
+      if (content.steps.length < 1) {
+        throw new Error('Rolling select game must have at least one step');
+      }
+      const itemIds = new Set(content.items.map(item => item.id));
+      content.steps.forEach((step, index) => {
+        if (typeof step.step !== 'number') {
+          throw new Error(`Step at index ${index} must have a step number`);
+        }
+        if (!step.target_item_id || typeof step.target_item_id !== 'string') {
+          throw new Error(`Step at index ${index} must have a target_item_id string`);
+        }
+        if (!itemIds.has(step.target_item_id)) {
+          throw new Error(`Step at index ${index} has target_item_id '${step.target_item_id}' that does not match any item id`);
+        }
+      });
+      if (!correctAnswer.totalSteps || typeof correctAnswer.totalSteps !== 'number') {
+        throw new Error('Rolling select game must have totalSteps number in correctAnswer');
+      }
+      break;
+
     default:
       throw new Error(`Unknown game type: ${type}`);
   }

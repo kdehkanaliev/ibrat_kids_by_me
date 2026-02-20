@@ -128,6 +128,8 @@ const gameValidation = {
         'squares',
         'true_false',
         'coloring_book',
+        'image_select',
+        'rolling_select',
       ])
       .withMessage('Invalid game type'),
     body('level')
@@ -181,6 +183,8 @@ const gameValidation = {
         'squares',
         'true_false',
         'coloring_book',
+        'image_select',
+        'rolling_select',
       ])
       .withMessage('Invalid game type'),
     body('level')
@@ -225,6 +229,8 @@ const gameValidation = {
         'matching_pairs',
         'squares',
         'true_false',
+        'image_select',
+        'rolling_select',
       ])
       .withMessage('Invalid game type'),
     query('difficulty')
@@ -288,6 +294,8 @@ const progressValidation = {
         'matching_pairs',
         'squares',
         'true_false',
+        'image_select',
+        'rolling_select',
       ])
       .withMessage('Invalid game type'),
     validate,

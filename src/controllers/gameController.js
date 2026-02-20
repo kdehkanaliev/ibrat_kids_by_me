@@ -87,6 +87,21 @@ const shuffleGameContent = (game) => {
   }
 };
 
+const addDisplayItems = (game) => {
+  if (game.type === 'rolling_select' && game.content?.items && Array.isArray(game.content.items)) {
+    game.content.display_items = [
+      shuffleArray(game.content.items),
+      shuffleArray(game.content.items),
+      shuffleArray(game.content.items),
+    ];
+  }
+};
+
+const processGameForResponse = (game) => {
+  shuffleGameContent(game);
+  addDisplayItems(game);
+};
+
 // @desc    Get all games with filters
 // @route   GET /api/games
 // @access  Private
@@ -104,7 +119,9 @@ exports.getGames = async (req, res) => {
       query.difficulty = difficulty;
     }
 
-    const games = await Game.find(query).sort({ createdAt: -1 });
+    const games = await Game.find(query).sort({ createdAt: -1 }).lean();
+
+    games.forEach(addDisplayItems);
 
     res.status(200).json({
       success: true,
@@ -137,7 +154,7 @@ exports.getGame = async (req, res) => {
       });
     }
 
-    shuffleGameContent(game);
+    processGameForResponse(game);
 
     res.status(200).json({
       success: true,
@@ -175,7 +192,7 @@ exports.getRandomGame = async (req, res) => {
 
     const game = games[0];
 
-    shuffleGameContent(game);
+    processGameForResponse(game);
 
     res.status(200).json({
       success: true,
@@ -385,3 +402,5 @@ exports.deleteGame = async (req, res) => {
     });
   }
 };
+
+exports.addDisplayItems = addDisplayItems;

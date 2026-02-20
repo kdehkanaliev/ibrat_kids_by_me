@@ -5,6 +5,7 @@ const {
   isBase64Image,
   uploadBase64ToS3,
 } = require('../middleware/upload');
+const { addDisplayItems } = require('./gameController');
 
 // @desc    Get all game types
 // @route   GET /api/game-types
@@ -120,7 +121,9 @@ exports.getGamesByType = async (req, res) => {
       query.level = parseInt(level);
     }
 
-    const games = await Game.find(query).sort({ level: 1, name: 1 });
+    const games = await Game.find(query).sort({ level: 1, name: 1 }).lean();
+
+    games.forEach(addDisplayItems);
 
     res.status(200).json({
       success: true,

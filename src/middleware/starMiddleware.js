@@ -1,6 +1,14 @@
 const { getUserStars, deductStar } = require('../services/starService');
 
 /**
+ * Check if star system is enabled via environment variable
+ * Set STARS_ENABLED=false in .env to disable star deduction for all users
+ */
+const isStarSystemEnabled = () => {
+  return process.env.STARS_ENABLED !== 'false';
+};
+
+/**
  * Middleware to check and deduct stars for protected routes
  * Must be used after the 'protect' auth middleware
  */
@@ -15,6 +23,17 @@ exports.requireStar = async (req, res, next) => {
           message: 'Authentication required',
         },
       });
+    }
+
+    // If star system is disabled globally, skip deduction
+    if (!isStarSystemEnabled()) {
+      req.starInfo = {
+        remaining: -1,
+        resetAt: null,
+        deducted: false,
+        reason: 'stars_disabled',
+      };
+      return next();
     }
 
     // Admin users are exempt from star system

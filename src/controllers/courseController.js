@@ -64,7 +64,7 @@ const isCourseLockedForUser = (courseIndex, allCourses, completedCourseIds) => {
 // @access  Private
 exports.getCourses = async (req, res) => {
   try {
-    const { level, difficulty } = req.query;
+    const { level, difficulty, path } = req.query;
 
     const query = { isActive: true };
 
@@ -74,6 +74,10 @@ exports.getCourses = async (req, res) => {
 
     if (difficulty) {
       query.difficulty = difficulty;
+    }
+
+    if (path) {
+      query.path = parseInt(path);
     }
 
     const courses = await Course.find(query).sort({ order: 1 });
@@ -186,6 +190,7 @@ exports.createCourse = async (req, res) => {
       duration: processedBody.duration,
       introduction_text: processedBody.introduction_text,
       order: processedBody.order,
+      path: processedBody.path,
       games: parseArrayField(processedBody.games),
       tasks: parseArrayField(processedBody.tasks),
     };
@@ -340,6 +345,7 @@ exports.updateCourse = async (req, res) => {
       duration: processedBody.duration,
       introduction_text: processedBody.introduction_text,
       order: processedBody.order,
+      path: processedBody.path,
       games: parseArrayField(processedBody.games),
       tasks: parseArrayField(processedBody.tasks),
     };

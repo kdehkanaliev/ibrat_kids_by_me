@@ -370,6 +370,10 @@ const courseValidation = {
       .optional()
       .isInt({ min: 1 })
       .withMessage('Points must be a positive number'),
+    body('path')
+      .optional()
+      .isInt({ min: 1 })
+      .withMessage('Path must be a positive integer'),
     body('games')
       .optional()
       .isArray()
@@ -450,6 +454,10 @@ const courseValidation = {
       .optional()
       .isInt({ min: 1 })
       .withMessage('Points must be a positive number'),
+    body('path')
+      .optional()
+      .isInt({ min: 1 })
+      .withMessage('Path must be a positive integer'),
     body('games')
       .optional()
       .isArray()
@@ -470,6 +478,10 @@ const courseValidation = {
       .optional()
       .isIn(['easy', 'medium', 'hard'])
       .withMessage('Difficulty must be easy, medium, or hard'),
+    query('path')
+      .optional()
+      .isInt({ min: 1 })
+      .withMessage('Path must be a positive integer'),
     validate,
   ],
 };

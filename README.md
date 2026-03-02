@@ -1508,13 +1508,14 @@ Courses are unlocked sequentially based on their `order` field:
 
 #### Get All Courses
 ```http
-GET /api/courses?level=1&difficulty=easy
+GET /api/courses?level=1&difficulty=easy&path=1
 Authorization: Bearer <token>
 ```
 
 **Query Parameters:**
 - `level` (optional): Level filter (1-10)
 - `difficulty` (optional): easy, medium, hard
+- `path` (optional): Path filter (positive integer)
 
 **Response:**
 ```json
@@ -1530,6 +1531,7 @@ Authorization: Bearer <token>
       "level": 1,
       "difficulty": "easy",
       "order": 1,
+      "path": 1,
       "thumbnail": "https://bucket.example.com/thumbnails/alphabet.jpg",
       "background_image": "https://bucket.s3.amazonaws.com/courses/images/background.png",
       "duration": 3600,
@@ -1602,6 +1604,7 @@ Authorization: Bearer <token>
     "description": "Introduction to letters A-Z",
     "level": 1,
     "difficulty": "easy",
+    "path": 1,
     "thumbnail": "https://bucket.example.com/thumbnails/alphabet.jpg",
     "background_image": "https://bucket.s3.amazonaws.com/courses/images/background.png",
     "duration": 3600,
@@ -1653,6 +1656,7 @@ Content-Type: multipart/form-data OR application/json
 Form Fields (multipart/form-data):
 - title: "Learn the Alphabet" (required)
 - order: 1 (required) - Sequential order for course unlocking (unique, min: 1)
+- path: 1 (required) - Path number for grouping courses (positive integer)
 - title_text_image: base64 encoded image (optional) - Visual representation of the title
 - description: "Introduction to letters A-Z" (optional)
 - level: 1 (optional, default: 1)
@@ -1678,6 +1682,7 @@ JSON Body (application/json) - For base64 uploads:
   "description": "Introduction to letters A-Z",
   "level": 1,
   "difficulty": "easy",
+  "path": 1,
   "duration": 3600,
   "introduction_text": "Welcome to the alphabet course!",
   "games": ["game_id1", "game_id2"],
@@ -1789,6 +1794,7 @@ Form Fields (all optional):
 - description: "Updated description"
 - level: 2
 - difficulty: "medium"
+- path: 2 - Path number for grouping courses (positive integer)
 - duration: 4000
 - introduction_text: "Updated introduction"
 - games: "[\"game_id1\", \"game_id2\"]" (replaces all existing games)

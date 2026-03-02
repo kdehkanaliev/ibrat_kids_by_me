@@ -31,6 +31,10 @@ const router = express.Router();
  *         name: difficulty
  *         schema: { type: string, enum: [easy, medium, hard] }
  *         description: Filter by difficulty
+ *       - in: query
+ *         name: path
+ *         schema: { type: integer }
+ *         description: Filter by path
  *     responses:
  *       200:
  *         description: List of courses
@@ -137,6 +141,7 @@ router.get('/:id', protect, requireStar, paramValidation.mongoId, withStarInfo(g
  *               description: { type: string }
  *               level: { type: integer }
  *               difficulty: { type: string, enum: [easy, medium, hard] }
+ *               path: { type: integer, description: "Path number for grouping courses" }
  *               duration: { type: integer }
  *               introduction_text: { type: string }
  *               games: { type: string, description: "JSON array of game IDs" }
@@ -189,6 +194,7 @@ router.post('/', protect, adminOnly, uploadCourse, createCourse);
  *               description: { type: string }
  *               level: { type: integer }
  *               difficulty: { type: string, enum: [easy, medium, hard] }
+ *               path: { type: integer, description: "Path number for grouping courses" }
  *               duration: { type: integer }
  *               introduction_text: { type: string }
  *               games: { type: string, description: "JSON array of game IDs" }

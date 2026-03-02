@@ -123,6 +123,11 @@ const courseSchema = new mongoose.Schema(
       unique: true,
       min: [1, "Order must be at least 1"],
     },
+    path: {
+      type: Number,
+      required: [true, "Course path is required"],
+      min: [1, "Path must be at least 1"],
+    },
     isActive: {
       type: Boolean,
       default: true,
@@ -148,6 +153,7 @@ courseSchema.index({ title: 1 });
 courseSchema.index({ level: 1 });
 courseSchema.index({ difficulty: 1 });
 courseSchema.index({ isActive: 1 });
+courseSchema.index({ path: 1 });
 
 // Middleware to maintain bidirectional relationship with Task
 courseSchema.post('save', async function (doc) {

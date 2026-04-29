@@ -286,7 +286,11 @@ exports.getScene = async (req, res) => {
 // @access  Private/Admin
 exports.deleteScene = async (req, res) => {
   try {
-    const scene = await Scene.findById(req.params.id);
+    const scene = await Scene.findByIdAndUpdate(
+      req.params.id,
+      { isActive: false },
+      { new: true }
+    );
 
     if (!scene) {
       return res.status(404).json({
@@ -297,9 +301,6 @@ exports.deleteScene = async (req, res) => {
         },
       });
     }
-
-    scene.isActive = false;
-    await scene.save();
 
     res.status(200).json({
       success: true,

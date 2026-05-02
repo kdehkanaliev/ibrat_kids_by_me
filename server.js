@@ -1,4 +1,8 @@
 require("dotenv").config();
+
+const http = require("http");
+const { Server } = require("socket.io");
+
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
@@ -24,8 +28,8 @@ const app = express();
 // Connect to databases
 connectDB();
 connectRedis().catch((err) => {
-  console.error('Failed to connect to Redis:', err);
-  console.error('Star system will not work without Redis connection');
+  console.error("Failed to connect to Redis:", err);
+  console.error("Star system will not work without Redis connection");
 });
 
 app.use(helmet());
@@ -34,9 +38,10 @@ app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 app.use(mongoSanitize());
 
-// Swagger
 const swaggerUi = require("swagger-ui-express");
 const swaggerJsdoc = require("swagger-jsdoc");
+
+const { Socket } = require("./src/services/socket.service");
 const swaggerOpts = {
   definition: {
     openapi: "3.0.0",
@@ -244,8 +249,16 @@ const swaggerOpts = {
           properties: {
             id: { type: "string", description: "Color ID" },
             name: { type: "string", description: "Color name in English" },
-            hexCode: { type: "string", pattern: "^#[0-9A-F]{6}$", description: "Hex color code (e.g., #FF5733)" },
-            audio: { type: "string", format: "uri", description: "S3 URL for color name pronunciation" },
+            hexCode: {
+              type: "string",
+              pattern: "^#[0-9A-F]{6}$",
+              description: "Hex color code (e.g., #FF5733)",
+            },
+            audio: {
+              type: "string",
+              format: "uri",
+              description: "S3 URL for color name pronunciation",
+            },
             isActive: { type: "boolean", description: "Color active status" },
             createdAt: { type: "string", format: "date-time" },
             updatedAt: { type: "string", format: "date-time" },
@@ -255,12 +268,44 @@ const swaggerOpts = {
           type: "object",
           properties: {
             id: { type: "string", description: "Coloring book ID" },
-            name: { type: "string", description: "Object/scene name (e.g., Lion, Tree)" },
-            svgImage: { type: "string", format: "uri", description: "S3 URL to SVG file with defined regions/paths" },
-            finalResultAudio: { type: "string", format: "uri", description: "S3 URL for object name pronunciation" },
-            theme: { type: "string", enum: ["animals", "nature", "objects", "vehicles", "food", "people", "buildings", "toys", "other"], description: "Category/theme" },
-            thumbnail: { type: "string", format: "uri", description: "S3 URL for preview thumbnail" },
-            isActive: { type: "boolean", description: "Coloring book active status" },
+            name: {
+              type: "string",
+              description: "Object/scene name (e.g., Lion, Tree)",
+            },
+            svgImage: {
+              type: "string",
+              format: "uri",
+              description: "S3 URL to SVG file with defined regions/paths",
+            },
+            finalResultAudio: {
+              type: "string",
+              format: "uri",
+              description: "S3 URL for object name pronunciation",
+            },
+            theme: {
+              type: "string",
+              enum: [
+                "animals",
+                "nature",
+                "objects",
+                "vehicles",
+                "food",
+                "people",
+                "buildings",
+                "toys",
+                "other",
+              ],
+              description: "Category/theme",
+            },
+            thumbnail: {
+              type: "string",
+              format: "uri",
+              description: "S3 URL for preview thumbnail",
+            },
+            isActive: {
+              type: "boolean",
+              description: "Coloring book active status",
+            },
             createdAt: { type: "string", format: "date-time" },
             updatedAt: { type: "string", format: "date-time" },
           },
@@ -269,7 +314,11 @@ const swaggerOpts = {
           type: "object",
           properties: {
             id: { type: "string", description: "Scene ID" },
-            image_url: { type: "string", format: "uri", description: "S3 URL of scene background image" },
+            image_url: {
+              type: "string",
+              format: "uri",
+              description: "S3 URL of scene background image",
+            },
             objects: {
               type: "array",
               description: "Draggable objects in the scene",
@@ -278,8 +327,16 @@ const swaggerOpts = {
                 properties: {
                   id: { type: "string", description: "Object ID" },
                   name: { type: "string", description: "Object name" },
-                  statement: { type: "string", description: "Instruction for this object (e.g. 'Place the cat on the chair')" },
-                  image_url: { type: "string", format: "uri", description: "S3 URL of object image" },
+                  statement: {
+                    type: "string",
+                    description:
+                      "Instruction for this object (e.g. 'Place the cat on the chair')",
+                  },
+                  image_url: {
+                    type: "string",
+                    format: "uri",
+                    description: "S3 URL of object image",
+                  },
                 },
               },
             },
@@ -289,11 +346,26 @@ const swaggerOpts = {
               items: {
                 type: "object",
                 properties: {
-                  object_id: { type: "string", description: "ID of the target object" },
-                  x_min: { type: "number", description: "Left boundary (0.0-1.0)" },
-                  y_min: { type: "number", description: "Top boundary (0.0-1.0)" },
-                  x_max: { type: "number", description: "Right boundary (0.0-1.0)" },
-                  y_max: { type: "number", description: "Bottom boundary (0.0-1.0)" },
+                  object_id: {
+                    type: "string",
+                    description: "ID of the target object",
+                  },
+                  x_min: {
+                    type: "number",
+                    description: "Left boundary (0.0-1.0)",
+                  },
+                  y_min: {
+                    type: "number",
+                    description: "Top boundary (0.0-1.0)",
+                  },
+                  x_max: {
+                    type: "number",
+                    description: "Right boundary (0.0-1.0)",
+                  },
+                  y_max: {
+                    type: "number",
+                    description: "Bottom boundary (0.0-1.0)",
+                  },
                 },
               },
             },
@@ -317,6 +389,16 @@ const swaggerOpts = {
 const swaggerSpec = swaggerJsdoc(swaggerOpts);
 app.use("/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
+const httpServer = http.createServer(app);
+
+const io = new Server(httpServer, {
+  cors: {
+    origin: "*",
+  },
+});
+
+require("./src/sockets/chat.socket")(io);
+
 app.use("/api/users", userRoutes);
 app.use("/api/games", gameRoutes);
 app.use("/api/progress", progressRoutes);
@@ -328,6 +410,12 @@ app.use("/api/colors", colorRoutes);
 app.use("/api/coloring-books", coloringBookRoutes);
 app.use("/api/game-types", gameTypeRoutes);
 app.use("/api/scenes", sceneRoutes);
+
+const gameService = require("./src/services/game.service");
+const gameController = require("./src/controllers/game.controller");
+
+app.post("/game/play", gameController.playRound);
+app.post("/game/reset", gameController.resetGame);
 
 app.get("/health", (req, res) => {
   res.status(200).json({
@@ -356,16 +444,49 @@ app.get("/", (req, res) => {
   });
 });
 
+io.on("connection", (socket) => {
+  console.log("User connected:", socket.id);
+
+  // 🎮 PLAY
+  socket.on("play", async (data) => {
+    try {
+      const result = await gameService.playRound(data);
+
+      socket.emit("result", {
+        success: true,
+        data: result,
+      });
+    } catch (err) {
+      socket.emit("error", {
+        message: err.message,
+      });
+    }
+  });
+
+  // 🔄 RESET
+  socket.on("reset", () => {
+    gameService.resetGame();
+
+    io.emit("reset", {
+      message: "Game reset",
+    });
+  });
+
+  socket.on("disconnect", () => {
+    console.log("User disconnected:", socket.id);
+  });
+});
+
 app.use(notFound);
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
-const server = app.listen(PORT, () => {
+const server = httpServer.listen(PORT, () => {
   console.log(
     `Server running in ${
       process.env.NODE_ENV || "development"
-    } mode on port ${PORT}`
+    } mode on port ${PORT}`,
   );
 });
 
@@ -378,19 +499,19 @@ process.on("unhandledRejection", (err, promise) => {
 });
 
 // Graceful shutdown
-process.on('SIGTERM', async () => {
-  console.log('SIGTERM signal received: closing HTTP server');
+process.on("SIGTERM", async () => {
+  console.log("SIGTERM signal received: closing HTTP server");
   server.close(async () => {
-    console.log('HTTP server closed');
+    console.log("HTTP server closed");
     await disconnectRedis();
     process.exit(0);
   });
 });
 
-process.on('SIGINT', async () => {
-  console.log('SIGINT signal received: closing HTTP server');
+process.on("SIGINT", async () => {
+  console.log("SIGINT signal received: closing HTTP server");
   server.close(async () => {
-    console.log('HTTP server closed');
+    console.log("HTTP server closed");
     await disconnectRedis();
     process.exit(0);
   });

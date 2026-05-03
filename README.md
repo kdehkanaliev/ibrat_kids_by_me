@@ -3068,3 +3068,98 @@ All errors follow a standard format:
 - `FORBIDDEN` - Insufficient permissions
 - `RATE_LIMITED` - No stars remaining (HTTP 429)
 - `SERVER_ERROR` - Internal server error
+
+
+
+
+
+
+## Chain Word Game
+
+Word chain game between user and AI. User sends a word, AI responds with a word that starts with the last letter of the user's word. The next user word must start with the last letter of the AI word.
+
+### Play Round
+
+**Endpoint:** `POST /game/play`
+
+**Request Body:**
+```json
+{
+  "word": "apple"
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "userWord": "apple",
+    "aiWord": "earth",
+    "requiredLetter": "e",
+    "nextRequiredLetter": "h",
+    "usedWords": ["apple", "earth"]
+  }
+}
+```
+
+**Validation:**
+- `word` is required
+- Word must contain only English letters
+- Word must not be repeated
+- If AI returned `earth`, next user word must start with `h`
+- If user sends wrong first letter, backend returns an error
+
+**Error Example:**
+```json
+{
+  "success": false,
+  "error": {
+    "code": "SERVER_ERROR",
+    "message": "Word must start with \"h\""
+  }
+}
+```
+
+### Reset Game
+
+**Endpoint:** `POST /game/reset`
+
+Use this endpoint before starting a new chain game.
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Game reset successfully",
+    "usedWords": [],
+    "lastLetter": null
+  }
+}
+```
+
+### Socket Events
+
+**Play:**
+```json
+{
+  "event": "play",
+  "data": {
+    "word": "apple"
+  }
+}
+```
+
+**Success Response Event:** `result`
+
+**Error Response Event:** `error`
+
+**Reset Event:** `reset`
+
+**Mobile Integration Flow:**
+1. Call `POST /game/reset` when opening the chain game screen
+2. Send user word to `POST /game/play`
+3. Display `data.aiWord`
+4. Save `data.nextRequiredLetter`
+5. Next user word must start with `data.nextRequiredLetter`

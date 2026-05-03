@@ -1,6 +1,7 @@
 require("dotenv").config();
 
 const http = require("http");
+const path = require("path");
 const { Server } = require("socket.io");
 
 const express = require("express");
@@ -410,6 +411,10 @@ app.use("/api/colors", colorRoutes);
 app.use("/api/coloring-books", coloringBookRoutes);
 app.use("/api/game-types", gameTypeRoutes);
 app.use("/api/scenes", sceneRoutes);
+app.use(
+  "/chain-test",
+  express.static(path.join(__dirname, "public/chain-test")),
+);
 
 const gameService = require("./src/services/game.service");
 const gameController = require("./src/controllers/game.controller");

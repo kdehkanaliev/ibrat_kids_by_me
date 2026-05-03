@@ -4,6 +4,34 @@ const axios = require("axios");
 
 const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 const API_KEY = process.env.GEMINI_API_KEY;
+const FALLBACK_WORDS = [
+  "apple",
+  "banana",
+  "cat",
+  "dog",
+  "earth",
+  "flower",
+  "grape",
+  "house",
+  "island",
+  "juice",
+  "kite",
+  "lemon",
+  "moon",
+  "nest",
+  "orange",
+  "pencil",
+  "queen",
+  "river",
+  "sun",
+  "tree",
+  "umbrella",
+  "violin",
+  "water",
+  "xray",
+  "yellow",
+  "zebra",
+];
 
 function buildPrompt(word, letter, usedWords) {
   return `
@@ -23,26 +51,38 @@ Used words: ${usedWords.join(", ")}
 `;
 }
 
+function getFallbackWord(letter, usedWords) {
+  return (
+    FALLBACK_WORDS.find((word) =>
+      validator.isPlayableAiWord(word, letter, usedWords),
+    ) || "NO_WORD"
+  );
+}
+
 async function generateWord(word, letter, usedWords) {
   if (!API_KEY) {
-    const error = new Error("GEMINI_API_KEY is not configured");
-    error.statusCode = 500;
-    throw error;
+    return getFallbackWord(letter, usedWords);
   }
 
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${API_KEY}`;
 
-  const response = await axios.post(url, {
-    contents: [
-      {
-        parts: [
-          {
-            text: buildPrompt(word, letter, usedWords),
-          },
-        ],
-      },
-    ],
-  });
+  let response;
+
+  try {
+    response = await axios.post(url, {
+      contents: [
+        {
+          parts: [
+            {
+              text: buildPrompt(word, letter, usedWords),
+            },
+          ],
+        },
+      ],
+    });
+  } catch (error) {
+    return getFallbackWord(letter, usedWords);
+  }
 
   const raw =
     response?.data?.candidates?.[0]?.content?.parts?.[0]?.text || "NO_WORD";

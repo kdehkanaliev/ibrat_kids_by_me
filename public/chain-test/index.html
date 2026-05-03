@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chain Word Game Test</title>
+    <link rel="stylesheet" href="/chain-test/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="phone">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Test window</p>
+            <h1>Chain Word Game</h1>
+          </div>
+          <button
+            class="icon-button"
+            id="resetButton"
+            type="button"
+            title="Reset game"
+          >
+            Reset
+          </button>
+        </header>
+
+        <div class="status">
+          <span>Next letter</span>
+          <strong id="nextLetter">Any</strong>
+        </div>
+
+        <section class="messages" id="messages" aria-live="polite"></section>
+
+        <form class="composer" id="wordForm">
+          <input
+            id="wordInput"
+            name="word"
+            type="text"
+            autocomplete="off"
+            placeholder="Type one English word..."
+            aria-label="Word"
+          />
+          <button id="sendButton" type="submit">Send</button>
+        </form>
+      </section>
+    </main>
+
+    <script src="/chain-test/app.js"></script>
+  </body>
+</html>

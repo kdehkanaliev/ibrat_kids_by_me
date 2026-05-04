@@ -25,7 +25,7 @@ async function playRound(payload) {
   const requiredLetter = gameStore.getLastLetter();
 
   if (requiredLetter && userWord.charAt(0) !== requiredLetter) {
-    const error = new Error(`Word must start with "${requiredLetter}"`);
+    const error = new Error(`Word must start with ${requiredLetter}`);
     error.statusCode = 400;
     throw error;
   }

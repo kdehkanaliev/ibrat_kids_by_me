@@ -26,17 +26,20 @@ OPENAI_API_KEY=your_openai_api_key
 ```
 
 **Required for Star System (Rate Limiting):**
+
 - `REDIS_HOST`: Redis server host (default: localhost)
 - `REDIS_PORT`: Redis server port (default: 6379)
 - `REDIS_PASSWORD`: Redis password (leave empty if no password)
 
 **Required for Course Video Uploads:**
+
 - `AWS_ACCESS_KEY_ID`: Your AWS access key
 - `AWS_SECRET_ACCESS_KEY`: Your AWS secret access key
 - `AWS_REGION`: AWS region where your S3 bucket is located
 - `AWS_S3_BUCKET`: Name of your S3 bucket for storing course media
 
 **Required for Word Builder TTS:**
+
 - `OPENAI_API_KEY`: Your OpenAI API key for generating word pronunciation audio
 
 ---
@@ -48,6 +51,7 @@ OPENAI_API_KEY=your_openai_api_key
 All routes (except registration and login) require JWT authentication.
 
 **Headers:**
+
 ```
 Authorization: Bearer <token>
 ```
@@ -71,6 +75,7 @@ The API implements a star-based rate limiting system to control user access to c
 The following routes deduct **1 star per request**:
 
 **Individual Content Retrieval:**
+
 - `GET /api/courses/:id`
 - `GET /api/games/:id`
 - `GET /api/letters/:id`
@@ -81,6 +86,7 @@ The following routes deduct **1 star per request**:
 - `GET /api/scenes/:id`
 
 **Random Content Retrieval:**
+
 - `GET /api/games/random`
 - `GET /api/tasks/random`
 
@@ -94,6 +100,7 @@ Authorization: Bearer <token>
 ```
 
 **Use Cases:**
+
 - When a game is already part of a course that cost a star
 - When content is accessed for preview purposes
 - Any nested activity where the parent already deducted a star
@@ -101,6 +108,7 @@ Authorization: Bearer <token>
 #### Response Format
 
 **Successful Response (with stars):**
+
 ```json
 {
   "success": true,
@@ -115,6 +123,7 @@ Authorization: Bearer <token>
 ```
 
 **Rate Limited Response (no stars remaining):**
+
 ```http
 HTTP/1.1 429 Too Many Requests
 Content-Type: application/json
@@ -140,6 +149,7 @@ Authorization: Bearer <token>
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -159,19 +169,21 @@ Authorization: Bearer <token>
 #### Examples
 
 **Example 1: Accessing a game (costs 1 star)**
+
 ```bash
 curl -H "Authorization: Bearer YOUR_TOKEN" \
   http://localhost:5000/api/games/60f7b3b3b3b3b3b3b3b3b3b3
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
   "data": {
     "id": "60f7b3b3b3b3b3b3b3b3b3b3",
     "name": "Match the Shapes",
-    "type": "match_card",
+    "type": "match_card"
     // ... game data
   },
   "stars": {
@@ -182,12 +194,14 @@ curl -H "Authorization: Bearer YOUR_TOKEN" \
 ```
 
 **Example 2: Accessing nested content (no star cost)**
+
 ```bash
 curl -H "Authorization: Bearer YOUR_TOKEN" \
   "http://localhost:5000/api/games/60f7b3b3b3b3b3b3b3b3b3b3?skipStarDeduction=true"
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -202,12 +216,14 @@ curl -H "Authorization: Bearer YOUR_TOKEN" \
 ```
 
 **Example 3: Out of stars**
+
 ```bash
 curl -H "Authorization: Bearer YOUR_TOKEN" \
   http://localhost:5000/api/courses/60f7b3b3b3b3b3b3b3b3b3b3
 ```
 
 **Response (HTTP 429):**
+
 ```json
 {
   "success": false,
@@ -232,6 +248,7 @@ curl -H "Authorization: Bearer YOUR_TOKEN" \
 ### User Routes
 
 #### Register User
+
 ```http
 POST /api/users
 Content-Type: application/json
@@ -245,6 +262,7 @@ Content-Type: application/json
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -265,6 +283,7 @@ Content-Type: application/json
 ```
 
 #### Login User
+
 ```http
 POST /api/users/login
 Content-Type: application/json
@@ -276,6 +295,7 @@ Content-Type: application/json
 ```
 
 #### Create Guest User
+
 ```http
 POST /api/users/guest
 ```
@@ -283,6 +303,7 @@ POST /api/users/guest
 Creates a guest user account with auto-generated credentials. No request body required.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -301,6 +322,7 @@ Creates a guest user account with auto-generated credentials. No request body re
 ```
 
 **Notes:**
+
 - Public endpoint (no authentication required)
 - Guest name is auto-generated in format `Guest_<random12chars>`
 - No password required for guest accounts
@@ -309,6 +331,7 @@ Creates a guest user account with auto-generated credentials. No request body re
 - Business logic should restrict what guest users can do
 
 #### Convert Guest to Regular User
+
 ```http
 POST /api/users/convert
 Authorization: Bearer <guest_token>
@@ -324,6 +347,7 @@ Content-Type: application/json
 Converts a guest user account to a regular user account. Requires guest JWT token.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -345,6 +369,7 @@ Converts a guest user account to a regular user account. Requires guest JWT toke
 ```
 
 **Notes:**
+
 - Protected endpoint (requires guest JWT token)
 - Only works for guest users (returns 400 if user is not a guest)
 - All fields (username, email, password) are required
@@ -354,12 +379,14 @@ Converts a guest user account to a regular user account. Requires guest JWT toke
 - Old token becomes invalid after conversion
 
 #### Get All Users
+
 ```http
 GET /api/users
 Authorization: Bearer <token>
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -380,12 +407,14 @@ Authorization: Bearer <token>
 ```
 
 #### Get Current User
+
 ```http
 GET /api/users/me
 Authorization: Bearer <token>
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -413,12 +442,14 @@ Authorization: Bearer <token>
 **Note:** The `stars` object shows the user's current star balance and when it will reset.
 
 #### Get User by ID
+
 ```http
 GET /api/users/:id
 Authorization: Bearer <token>
 ```
 
 #### Update User
+
 ```http
 PUT /api/users/:id
 Authorization: Bearer <token>
@@ -435,6 +466,7 @@ Content-Type: application/json
 ### Avatar Routes
 
 #### Get All Avatars
+
 ```http
 GET /api/avatars
 Authorization: Bearer <token>
@@ -443,6 +475,7 @@ Authorization: Bearer <token>
 **Note:** This endpoint returns avatars that are either pre-defined (system avatars) or created by the requesting user. Users will not see avatars uploaded by other users unless they are marked as pre-defined.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -463,12 +496,14 @@ Authorization: Bearer <token>
 ```
 
 #### Get Avatar by ID
+
 ```http
 GET /api/avatars/:id
 Authorization: Bearer <token>
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -486,6 +521,7 @@ Authorization: Bearer <token>
 ```
 
 #### Create Avatar
+
 ```http
 POST /api/avatars
 Authorization: Bearer <token>
@@ -499,17 +535,20 @@ Content-Type: application/json
 ```
 
 **Parameters:**
+
 - `name` (required): Name of the avatar
 - `imageUrl` (required): Base64 encoded image (will be uploaded to S3) or a direct S3 URL
 - `pre_defined` (optional, default: `false`): Set to `true` to mark as a system avatar. **Admin only** - non-admin users will receive a 403 error if they try to set this to `true`
 
 **Notes:**
+
 - Any authenticated user can upload avatars
 - The `createdBy` field is automatically set to the requesting user
 - Only admins can create pre-defined avatars by setting `pre_defined: true`
 - Pre-defined avatars are visible to all users, while regular avatars are only visible to their creator
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -527,6 +566,7 @@ Content-Type: application/json
 ```
 
 #### Update Avatar (Admin Only)
+
 ```http
 PUT /api/avatars/:id
 Authorization: Bearer <token>
@@ -539,12 +579,14 @@ Content-Type: application/json
 ```
 
 #### Delete Avatar (Admin Only)
+
 ```http
 DELETE /api/avatars/:id
 Authorization: Bearer <token>
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -554,6 +596,7 @@ Authorization: Bearer <token>
 ```
 
 #### Assign Avatar to User
+
 ```http
 PATCH /api/users/:id
 Authorization: Bearer <token>
@@ -565,6 +608,7 @@ Content-Type: application/json
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -593,26 +637,31 @@ Content-Type: application/json
 ### Game Routes
 
 #### Get All Games
+
 ```http
 GET /api/games?type=match_card&level=1&difficulty=easy
 Authorization: Bearer <token>
 ```
 
 **Query Parameters:**
+
 - `type` (optional): Game type filter
 - `level` (optional): Level filter (1-10)
 - `difficulty` (optional): easy, medium, hard
 
 #### Get Game by ID
+
 ```http
 GET /api/games/:id?skipStarDeduction=true
 Authorization: Bearer <token>
 ```
 
 **Query Parameters:**
+
 - `skipStarDeduction` (optional): Set to `true` to skip star deduction (for nested activities)
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -637,18 +686,21 @@ Authorization: Bearer <token>
 **Note:** This endpoint costs **1 star** unless `skipStarDeduction=true` is provided.
 
 #### Get Random Game
+
 ```http
 GET /api/games/random?type=match_card&level=1&skipStarDeduction=true
 Authorization: Bearer <token>
 ```
 
 **Query Parameters:**
+
 - `type` (optional): Game type filter
 - `level` (optional): Level filter (1-10)
 - `difficulty` (optional): easy, medium, hard
 - `skipStarDeduction` (optional): Set to `true` to skip star deduction (for nested activities)
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -673,6 +725,7 @@ Authorization: Bearer <token>
 **Note:** This endpoint costs **1 star** unless `skipStarDeduction=true` is provided.
 
 #### Create Game (Admin Only)
+
 ```http
 POST /api/games
 Authorization: Bearer <token>
@@ -689,6 +742,7 @@ Content-Type: application/json
 ```
 
 #### Update Game (Admin Only)
+
 ```http
 PUT /api/games/:id
 Authorization: Bearer <token>
@@ -696,6 +750,7 @@ Content-Type: application/json
 ```
 
 #### Delete Game (Admin Only)
+
 ```http
 DELETE /api/games/:id
 Authorization: Bearer <token>
@@ -706,6 +761,7 @@ Authorization: Bearer <token>
 ### Progress Routes
 
 #### Submit Game Attempt
+
 ```http
 POST /api/progress
 Authorization: Bearer <token>
@@ -722,18 +778,21 @@ Content-Type: application/json
 ```
 
 #### Get User Progress
+
 ```http
 GET /api/progress/user/:userId?limit=50&gameType=match_card
 Authorization: Bearer <token>
 ```
 
 #### Get User Statistics
+
 ```http
 GET /api/progress/user/:userId/stats
 Authorization: Bearer <token>
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -757,15 +816,18 @@ Authorization: Bearer <token>
 ### Letter Routes
 
 #### Get All Letters
+
 ```http
 GET /api/letters?letter=A
 Authorization: Bearer <token>
 ```
 
 **Query Parameters:**
+
 - `letter` (optional): Filter by specific letter (e.g., "A", "B")
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -792,12 +854,14 @@ Authorization: Bearer <token>
 ```
 
 #### Get Letter by ID
+
 ```http
 GET /api/letters/:id
 Authorization: Bearer <token>
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -821,6 +885,7 @@ Authorization: Bearer <token>
 ```
 
 #### Create Letter (Admin Only)
+
 ```http
 POST /api/letters
 Authorization: Bearer <token>
@@ -850,12 +915,14 @@ Content-Type: application/json
 **Note:** The `letter_sound`, `letter_video`, `words[].image`, and `words[].audio` fields accept base64 encoded files which will be automatically uploaded to S3 and replaced with S3 URLs. Supported video formats: MP4, MPEG, MOV, AVI, WMV, WebM.
 
 **Video Cropping (letter_video):**
+
 - `letter_video_start_second`: Number of seconds to trim from the beginning (optional)
 - `letter_video_end_second`: Number of seconds to trim from the end (optional)
 - Example: A 10-second video with `start_second: 2` and `end_second: 1` will result in a 7-second video
 - If cropping params exceed video duration, a 400 Bad Request error is returned
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -879,6 +946,7 @@ Content-Type: application/json
 ```
 
 #### Update Letter (Admin Only)
+
 ```http
 PUT /api/letters/:id
 Authorization: Bearer <token>
@@ -902,6 +970,7 @@ Content-Type: application/json
 **Note:** All fields are optional. Base64 encoded files (images, audio, video) will be automatically uploaded to S3. Video cropping params (`letter_video_start_second`, `letter_video_end_second`) can be used when uploading a new video.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -919,6 +988,7 @@ Content-Type: application/json
 ```
 
 #### Delete Letter (Admin Only)
+
 ```http
 DELETE /api/letters/:id
 Authorization: Bearer <token>
@@ -927,6 +997,7 @@ Authorization: Bearer <token>
 **Note:** This performs a soft delete (sets `isActive` to `false`).
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -942,12 +1013,14 @@ Authorization: Bearer <token>
 Colors are used in the coloring book games. Each color has a name, hex code, and optional audio pronunciation.
 
 #### Get All Colors
+
 ```http
 GET /api/colors
 Authorization: Bearer <token>
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -976,12 +1049,14 @@ Authorization: Bearer <token>
 ```
 
 #### Get Color by ID
+
 ```http
 GET /api/colors/:id
 Authorization: Bearer <token>
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -998,6 +1073,7 @@ Authorization: Bearer <token>
 ```
 
 #### Create Color (Admin Only)
+
 ```http
 POST /api/colors
 Authorization: Bearer <token>
@@ -1011,15 +1087,18 @@ Content-Type: application/json
 ```
 
 **Required Fields:**
+
 - `name` - Color name in English (minimum 2 characters)
 - `hexCode` - Hex color code in format #RRGGBB (e.g., #FF0000)
 
 **Optional Fields:**
+
 - `audio` - Base64 encoded audio or S3 URL for color name pronunciation
 
 **Note:** The `audio` field accepts base64 encoded audio which will be automatically uploaded to S3 and replaced with an S3 URL.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1036,6 +1115,7 @@ Content-Type: application/json
 ```
 
 #### Update Color (Admin Only)
+
 ```http
 PUT /api/colors/:id
 Authorization: Bearer <token>
@@ -1051,6 +1131,7 @@ Content-Type: application/json
 **Note:** All fields are optional. Base64 encoded audio will be automatically uploaded to S3.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1067,6 +1148,7 @@ Content-Type: application/json
 ```
 
 #### Delete Color (Admin Only)
+
 ```http
 DELETE /api/colors/:id
 Authorization: Bearer <token>
@@ -1075,6 +1157,7 @@ Authorization: Bearer <token>
 **Note:** This performs a soft delete (sets `isActive` to `false`).
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1090,15 +1173,18 @@ Authorization: Bearer <token>
 Coloring books are creative activities where users color SVG images. Each coloring book has an SVG file, theme, and audio that plays when completed.
 
 #### Get All Coloring Books
+
 ```http
 GET /api/coloring-books?theme=animals
 Authorization: Bearer <token>
 ```
 
 **Query Parameters:**
+
 - `theme` (optional): Filter by theme (animals, nature, objects, vehicles, food, people, buildings, toys, other)
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1131,12 +1217,14 @@ Authorization: Bearer <token>
 ```
 
 #### Get Coloring Book by ID
+
 ```http
 GET /api/coloring-books/:id
 Authorization: Bearer <token>
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1155,6 +1243,7 @@ Authorization: Bearer <token>
 ```
 
 #### Create Coloring Book (Admin Only)
+
 ```http
 POST /api/coloring-books
 Authorization: Bearer <token>
@@ -1170,20 +1259,24 @@ Content-Type: application/json
 ```
 
 **Required Fields:**
+
 - `name` - Object/scene name (minimum 2 characters)
 - `svgImage` - Base64 encoded SVG or S3 URL. SVG must have defined regions/paths for coloring
 - `theme` - Category (animals, nature, objects, vehicles, food, people, buildings, toys, other)
 
 **Optional Fields:**
+
 - `finalResultAudio` - Base64 encoded audio or S3 URL for object name pronunciation (plays when coloring is complete)
 - `thumbnail` - Base64 encoded image or S3 URL for preview thumbnail
 
 **Note:**
+
 - The SVG file should contain defined regions/paths with IDs that the mobile app can identify and allow users to color
 - Mobile app handles the coloring logic - the API only stores and serves the SVG file and metadata
 - Base64 encoded files (SVG, audio, images) will be automatically uploaded to S3
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1202,6 +1295,7 @@ Content-Type: application/json
 ```
 
 #### Update Coloring Book (Admin Only)
+
 ```http
 PUT /api/coloring-books/:id
 Authorization: Bearer <token>
@@ -1219,6 +1313,7 @@ Content-Type: application/json
 **Note:** All fields are optional. Base64 encoded files will be automatically uploaded to S3.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1237,6 +1332,7 @@ Content-Type: application/json
 ```
 
 #### Delete Coloring Book (Admin Only)
+
 ```http
 DELETE /api/coloring-books/:id
 Authorization: Bearer <token>
@@ -1245,6 +1341,7 @@ Authorization: Bearer <token>
 **Note:** This performs a soft delete (sets `isActive` to `false`).
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1260,24 +1357,28 @@ Authorization: Bearer <token>
 Game types are fully manageable categories that define what types of games exist in the system. Unlike hardcoded enums, game types can be created, updated, and deleted through the API, giving you complete control over game categorization.
 
 **How it works:**
+
 - Each GameType has a unique `identifier` (e.g., "match_card", "word_builder") and a display `name` (e.g., "Match Card", "Word Builder")
 - When creating a game, you reference the GameType's `identifier` in the game's `type` field
 - The system validates that the game type exists before allowing game creation
 - You can add new game types without modifying code - perfect for expanding your game library
 
 **Example workflow:**
+
 1. Admin creates GameType: `{ name: "Match Card", identifier: "match_card", coverImage: "..." }`
 2. Admin creates games with `type: "match_card"`
 3. Users can fetch all "Match Card" games via the GameType ID
 4. To add a new game type, just create a new GameType - no code changes needed!
 
 #### Get All Game Types
+
 ```http
 GET /api/game-types
 Authorization: Bearer <token>
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1308,12 +1409,14 @@ Authorization: Bearer <token>
 ```
 
 #### Get Game Type by ID
+
 ```http
 GET /api/game-types/:id
 Authorization: Bearer <token>
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1331,16 +1434,19 @@ Authorization: Bearer <token>
 ```
 
 #### Get Games by Game Type
+
 ```http
 GET /api/game-types/:id/games?difficulty=easy&level=1
 Authorization: Bearer <token>
 ```
 
 **Query Parameters:**
+
 - `difficulty` (optional): Filter by difficulty (easy, medium, hard)
 - `level` (optional): Filter by level (1-10)
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1379,11 +1485,13 @@ Authorization: Bearer <token>
 ```
 
 **Notes:**
+
 - Returns all active games whose `type` field matches the GameType's `identifier`
 - The response includes the `identifier` showing which game type is being filtered
 - Can combine difficulty and level filters for more specific results
 
 #### Create Game Type (Admin Only)
+
 ```http
 POST /api/game-types
 Authorization: Bearer <token>
@@ -1398,20 +1506,24 @@ Content-Type: application/json
 ```
 
 **Required Fields:**
+
 - `name` - Display name for the game type (minimum 2 characters)
 - `identifier` - Unique identifier using lowercase letters and underscores only (e.g., "match_card", "word_builder")
 - `coverImage` - Base64 encoded image or S3 URL for cover image
 
 **Optional Fields:**
+
 - `description` - Description of what this game type involves
 
 **Important Notes:**
+
 - The `identifier` must be unique across all game types
 - Once created, games can reference this identifier in their `type` field
 - The system will validate that game types exist when creating/updating games
 - The `coverImage` field accepts base64 encoded images which will be automatically uploaded to S3
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1429,6 +1541,7 @@ Content-Type: application/json
 ```
 
 **Example: Creating Common Game Types**
+
 ```json
 // Match Card
 { "name": "Match Card", "identifier": "match_card", "coverImage": "..." }
@@ -1444,6 +1557,7 @@ Content-Type: application/json
 ```
 
 #### Update Game Type (Admin Only)
+
 ```http
 PUT /api/game-types/:id
 Authorization: Bearer <token>
@@ -1460,6 +1574,7 @@ Content-Type: application/json
 **Note:** All fields are optional. Base64 encoded images will be automatically uploaded to S3. If you change the `identifier`, make sure to update all games that reference the old identifier.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1477,6 +1592,7 @@ Content-Type: application/json
 ```
 
 #### Delete Game Type (Admin Only)
+
 ```http
 DELETE /api/game-types/:id
 Authorization: Bearer <token>
@@ -1485,6 +1601,7 @@ Authorization: Bearer <token>
 **Note:** This performs a soft delete (sets `isActive` to `false`).
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1500,6 +1617,7 @@ Authorization: Bearer <token>
 #### Sequential Course Unlocking
 
 Courses are unlocked sequentially based on their `order` field:
+
 - The first course (lowest `order`) is always unlocked
 - Other courses unlock when the user completes the previous course (by `order`)
 - **Admin users** are exempt — all courses appear unlocked and accessible
@@ -1507,17 +1625,20 @@ Courses are unlocked sequentially based on their `order` field:
 - Attempting to access a locked course via `GET /api/courses/:id` returns 403
 
 #### Get All Courses
+
 ```http
 GET /api/courses?level=1&difficulty=easy&path=1
 Authorization: Bearer <token>
 ```
 
 **Query Parameters:**
+
 - `level` (optional): Level filter (1-10)
 - `difficulty` (optional): easy, medium, hard
 - `path` (optional): Path filter (positive integer)
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1557,11 +1678,13 @@ Authorization: Bearer <token>
 ```
 
 **Notes:**
+
 - Courses are sorted by `order` (ascending)
 - `isLocked: false` for the first course and any course whose predecessor is in the user's `completedCourses`
 - Admin users always see `isLocked: false` for all courses
 
 #### Complete Course
+
 ```http
 POST /api/courses/:id/complete
 Authorization: Bearer <token>
@@ -1570,6 +1693,7 @@ Authorization: Bearer <token>
 Marks a course as completed for the authenticated user. The course must be unlocked (accessible) for the user.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1581,11 +1705,13 @@ Marks a course as completed for the authenticated user. The course must be unloc
 ```
 
 **Notes:**
+
 - Returns success if the course is already completed (idempotent)
 - Returns 403 if the course is locked for the user
 - After completing course with order N, the course with order N+1 becomes unlocked
 
 #### Get Course by ID
+
 ```http
 GET /api/courses/:id
 Authorization: Bearer <token>
@@ -1594,6 +1720,7 @@ Authorization: Bearer <token>
 **Note:** Returns 403 `FORBIDDEN` if the course is locked for the requesting user (non-admin). Admin users can access any course.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1648,6 +1775,7 @@ Authorization: Bearer <token>
 ```
 
 #### Create Course (Admin Only)
+
 ```http
 POST /api/courses
 Authorization: Bearer <token>
@@ -1737,6 +1865,7 @@ Example course_videos_data:
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:5000/api/courses \
   -H "Authorization: Bearer <token>" \
@@ -1758,6 +1887,7 @@ curl -X POST http://localhost:5000/api/courses \
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1783,6 +1913,7 @@ curl -X POST http://localhost:5000/api/courses \
 ```
 
 #### Update Course (Admin Only)
+
 ```http
 PUT /api/courses/:id
 Authorization: Bearer <token>
@@ -1821,6 +1952,7 @@ Note:
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X PUT http://localhost:5000/api/courses/:id \
   -H "Authorization: Bearer <token>" \
@@ -1830,12 +1962,14 @@ curl -X PUT http://localhost:5000/api/courses/:id \
 ```
 
 #### Delete Course (Admin Only)
+
 ```http
 DELETE /api/courses/:id
 Authorization: Bearer <token>
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1849,21 +1983,25 @@ Authorization: Bearer <token>
 ### Task Routes
 
 Tasks are interactive exercises for learning activities. Two types are supported:
+
 - `assemble_sentence`: Students arrange words in the correct order to build sentences
 - `fill_in_gaps`: Students fill in missing words in a sentence by selecting from multiple choice options
 
 #### Get All Tasks
+
 ```http
 GET /api/tasks?type=fill_in_gaps&level=1&difficulty=easy
 Authorization: Bearer <token>
 ```
 
 **Query Parameters:**
+
 - `type` (optional): Task type filter (`assemble_sentence` or `fill_in_gaps`)
 - `level` (optional): Level filter (1-10)
 - `difficulty` (optional): easy, medium, hard
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1917,15 +2055,18 @@ Authorization: Bearer <token>
 ```
 
 #### Get Task by ID
+
 ```http
 GET /api/tasks/:id?shuffle=true
 Authorization: Bearer <token>
 ```
 
 **Query Parameters:**
+
 - `shuffle` (optional): Shuffle words array for display (default: true). Set to `false` to get words in their original order.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1978,12 +2119,14 @@ Authorization: Bearer <token>
 **Note:** When `shuffle=true` (default), the words array is randomized to make the task challenging. The `correctSequence` array indicates the correct order using the `order` values from each word object.
 
 #### Get Random Task
+
 ```http
 GET /api/tasks/random?type=fill_in_gaps&level=1&difficulty=easy
 Authorization: Bearer <token>
 ```
 
 **Query Parameters:**
+
 - `type` (optional): Task type filter (`assemble_sentence` or `fill_in_gaps`)
 - `level` (optional): Level filter (1-10)
 - `difficulty` (optional): easy, medium, hard
@@ -2042,6 +2185,7 @@ Content-Type: application/json
 ```
 
 **Required Fields (assemble_sentence):**
+
 - `title` - Task title
 - `type` - Must be `"assemble_sentence"`
 - `resultSentence` - The correct complete sentence
@@ -2088,6 +2232,7 @@ Content-Type: application/json
 ```
 
 **Required Fields (fill_in_gaps):**
+
 - `title` - Task title
 - `type` - Must be `"fill_in_gaps"`
 - `sentence` - The complete original sentence (e.g., "The cat sat on the mat")
@@ -2100,19 +2245,22 @@ Content-Type: application/json
     - `correctAnswerIndex` (integer, 0-indexed) - Index of the correct option
 
 **How it works:**
+
 - The `sentence` field stores the complete sentence
 - Gap `order` indicates which word position to replace (1-indexed: 1 = first word, 2 = second word, etc.)
-- The client should display the sentence with gap words replaced by underscores (e.g., "The ____ sat on the ____")
+- The client should display the sentence with gap words replaced by underscores (e.g., "The \_**\_ sat on the \_\_**")
 - Users select the correct word from the `options` array
 - Answer is validated using `correctAnswerIndex`
 
 **Validation:**
+
 - Gap orders must not exceed the sentence word count
 - `correctAnswerIndex` must be within the bounds of the `options` array
 - No duplicate gap orders allowed
 - At least 2 options required per gap
 
 **Optional Fields (both types):**
+
 - `description` - Task description
 - `level` - Learning level (1-10, default: 1)
 - `difficulty` - Task difficulty (easy/medium/hard, default: easy)
@@ -2127,12 +2275,14 @@ Content-Type: application/json
 > **Automatic Relationship Synchronization**: When you set `relatedCourse` on a task, it is automatically added to that course's `tasks` array. Similarly, when you add a task ID to a course's `tasks` array, that task's `relatedCourse` field is automatically set. This bidirectional relationship is maintained automatically when tasks or courses are created, updated, or deleted.
 
 **Notes:**
+
 - Base64 encoded files (audio, video, images) in the request body will be automatically uploaded to S3
 - The `createdBy` field is automatically set to the authenticated user
 - For `assemble_sentence`: The `correctSequence` array must contain order numbers that exist in the `words` array
 - For `fill_in_gaps`: All validations are performed automatically (gap order bounds, duplicate checks, etc.)
 
 **Response (assemble_sentence):**
+
 ```json
 {
   "success": true,
@@ -2152,6 +2302,7 @@ Content-Type: application/json
 ```
 
 **Response (fill_in_gaps):**
+
 ```json
 {
   "success": true,
@@ -2189,6 +2340,7 @@ Content-Type: application/json
 Update any task field. The request body depends on the task type (`assemble_sentence` or `fill_in_gaps`).
 
 **Example (assemble_sentence):**
+
 ```http
 PUT /api/tasks/:id
 Authorization: Bearer <token>
@@ -2235,6 +2387,7 @@ Content-Type: application/json
 ```
 
 **Example (fill_in_gaps):**
+
 ```http
 PUT /api/tasks/:id
 Authorization: Bearer <token>
@@ -2258,6 +2411,7 @@ Content-Type: application/json
 **Note:** All fields are optional. Base64 encoded files will be automatically uploaded to S3 and replaced with S3 URLs. You can update any fields specific to the task type.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -2272,6 +2426,7 @@ Content-Type: application/json
 ```
 
 #### Delete Task (Admin Only)
+
 ```http
 DELETE /api/tasks/:id
 Authorization: Bearer <token>
@@ -2280,6 +2435,7 @@ Authorization: Bearer <token>
 **Note:** This performs a soft delete (sets `isActive` to `false`).
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -2303,10 +2459,12 @@ Form Data:
 ```
 
 **Supported Audio Formats:**
+
 - MP3, WAV, OGG, WebM, AAC, M4A, FLAC
 - Maximum file size: 25MB
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -2314,9 +2472,7 @@ Form Data:
     "target_word": "hello",
     "score": 85,
     "recognized_as": "hello",
-    "issues": [
-      "Slight vowel quality difference in /e/"
-    ],
+    "issues": ["Slight vowel quality difference in /e/"],
     "tips": [
       "Try to hold the /e/ sound a bit longer",
       "Ensure clear /l/ articulation"
@@ -2328,6 +2484,7 @@ Form Data:
 ```
 
 **Response Fields:**
+
 - `target_word` - The word that was evaluated
 - `score` - Pronunciation score from 0-100
   - 95-100: Native-like or near-perfect
@@ -2347,6 +2504,7 @@ Form Data:
   - `"unscorable"` - Cannot evaluate (score will be 0)
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:5000/api/tasks/evaluate-pronunciation \
   -H "Authorization: Bearer <token>" \
@@ -2357,6 +2515,7 @@ curl -X POST http://localhost:5000/api/tasks/evaluate-pronunciation \
 **Error Responses:**
 
 Missing audio file (400):
+
 ```json
 {
   "success": false,
@@ -2368,6 +2527,7 @@ Missing audio file (400):
 ```
 
 Missing target word (400):
+
 ```json
 {
   "success": false,
@@ -2379,6 +2539,7 @@ Missing target word (400):
 ```
 
 API error (500):
+
 ```json
 {
   "success": false,
@@ -2391,6 +2552,7 @@ API error (500):
 ```
 
 **Notes:**
+
 - This endpoint does NOT cost stars - it's free to use
 - Uses OpenAI's `gpt-4o-mini-audio-preview-2024-12-17` model for evaluation
 - Audio is processed synchronously (response may take a few seconds)
@@ -2403,20 +2565,24 @@ API error (500):
 #### Task Type: Fill in the Gaps - Visual Example
 
 For a `fill_in_gaps` task with:
+
 - Sentence: `"The cat sat on the mat"`
 - Gaps at positions 2 (cat) and 5 (mat)
 
 **How to display to user:**
+
 ```
 The ____ sat on the ____
 ```
 
 **Gap 1 (position 2):**
+
 - Audio: [play cat.mp3]
 - Options: [ cat ] [ bat ] [ rat ]
 - Correct: cat (index 0)
 
 **Gap 2 (position 5):**
+
 - Audio: [play mat.mp3]
 - Options: [ mat ] [ hat ] [ bat ]
 - Correct: mat (index 0)
@@ -2432,16 +2598,19 @@ Scenes are drag-and-drop activities where users drag objects to their correct dr
 Scenes are also a game type — create a GameType with `identifier: "drag_and_drop"` and `GET /api/game-types/:id/games` will return scenes.
 
 #### Get All Scenes
+
 ```http
 GET /api/scenes?limit=20&offset=0
 Authorization: Bearer <token>
 ```
 
 **Query Parameters:**
+
 - `limit` (optional): Number of scenes to return (1-100, default: 20)
 - `offset` (optional): Number of scenes to skip (default: 0)
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -2475,6 +2644,7 @@ Authorization: Bearer <token>
 ```
 
 #### Get Scene by ID
+
 ```http
 GET /api/scenes/:id
 Authorization: Bearer <token>
@@ -2483,6 +2653,7 @@ Authorization: Bearer <token>
 **Note:** This endpoint costs **1 star** unless `skipStarDeduction=true` is provided.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -2531,6 +2702,7 @@ Authorization: Bearer <token>
 ```
 
 #### Create Scene (Admin Only)
+
 ```http
 POST /api/scenes
 Authorization: Bearer <token>
@@ -2545,15 +2717,18 @@ Form Fields:
 ```
 
 **objects_data Fields:**
+
 - `name` - Object name (required)
 - `statement` - Instruction for this object, e.g. "Place the cat on the chair" (required)
 
 **Drop Zone Fields:**
+
 - `object_index` - Index into the objects_data array (0-based)
 - `x_min`, `y_min` - Top-left corner of the drop zone (normalized 0.0-1.0)
 - `x_max`, `y_max` - Bottom-right corner of the drop zone (normalized 0.0-1.0)
 
 **Validation:**
+
 - Each object in `objects_data` must have `name` and `statement`
 - All coordinates must be between 0.0 and 1.0
 - `x_min` must be less than `x_max`, `y_min` must be less than `y_max`
@@ -2561,6 +2736,7 @@ Form Fields:
 - Each `object_index` must be a valid index into `objects_data`
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:5000/api/scenes \
   -H "Authorization: Bearer <token>" \
@@ -2572,6 +2748,7 @@ curl -X POST http://localhost:5000/api/scenes \
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -2616,6 +2793,7 @@ curl -X POST http://localhost:5000/api/scenes \
 ```
 
 #### Delete Scene (Admin Only)
+
 ```http
 DELETE /api/scenes/:id
 Authorization: Bearer <token>
@@ -2624,6 +2802,7 @@ Authorization: Bearer <token>
 **Note:** This performs a soft delete (sets `isActive` to `false`).
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -2637,24 +2816,30 @@ Authorization: Bearer <token>
 ## Game Types
 
 ### 1. Match Card
+
 Match words with corresponding images or words.
 
 ### 2. Odd One Out
+
 Identify the different item from a group.
 
 ### 3. Write the Letter
+
 User draws letter correctly (drawing data stored, validation on frontend).
 
 ### 4. Word Builder
+
 Drag and drop letters to form correct word.
 
 **Simplified Creation:** Admin only needs to provide the word(s) - the system automatically:
+
 - Splits words into individual letters
 - Maps letter audio from pre-defined letter sounds (A-Z)
 - Generates word pronunciation audio using OpenAI TTS and uploads to S3
 - Auto-generates the `correctAnswer` structure
 
 **Create Word Builder Game (Admin Only):**
+
 ```http
 POST /api/games
 Authorization: Bearer <token>
@@ -2676,6 +2861,7 @@ Content-Type: application/json
 ```
 
 **Auto-Generated Response:**
+
 ```json
 {
   "success": true,
@@ -2691,18 +2877,36 @@ Content-Type: application/json
           "word": "CAT",
           "word_audio": "https://bucket.s3.amazonaws.com/games/word_builder/audio/abc123.mp3",
           "letters": [
-            { "letter": "C", "letter_audio": "https://bucket.s3.amazonaws.com/letters/audio/xxx.mp3" },
-            { "letter": "A", "letter_audio": "https://bucket.s3.amazonaws.com/letters/audio/yyy.mp3" },
-            { "letter": "T", "letter_audio": "https://bucket.s3.amazonaws.com/letters/audio/zzz.mp3" }
+            {
+              "letter": "C",
+              "letter_audio": "https://bucket.s3.amazonaws.com/letters/audio/xxx.mp3"
+            },
+            {
+              "letter": "A",
+              "letter_audio": "https://bucket.s3.amazonaws.com/letters/audio/yyy.mp3"
+            },
+            {
+              "letter": "T",
+              "letter_audio": "https://bucket.s3.amazonaws.com/letters/audio/zzz.mp3"
+            }
           ]
         },
         {
           "word": "DOG",
           "word_audio": "https://bucket.s3.amazonaws.com/games/word_builder/audio/def456.mp3",
           "letters": [
-            { "letter": "D", "letter_audio": "https://bucket.s3.amazonaws.com/letters/audio/..." },
-            { "letter": "O", "letter_audio": "https://bucket.s3.amazonaws.com/letters/audio/..." },
-            { "letter": "G", "letter_audio": "https://bucket.s3.amazonaws.com/letters/audio/..." }
+            {
+              "letter": "D",
+              "letter_audio": "https://bucket.s3.amazonaws.com/letters/audio/..."
+            },
+            {
+              "letter": "O",
+              "letter_audio": "https://bucket.s3.amazonaws.com/letters/audio/..."
+            },
+            {
+              "letter": "G",
+              "letter_audio": "https://bucket.s3.amazonaws.com/letters/audio/..."
+            }
           ]
         }
       ]
@@ -2720,30 +2924,38 @@ Content-Type: application/json
 ```
 
 **Note:**
+
 - Word audio is generated using OpenAI TTS API (requires `OPENAI_API_KEY` in environment)
 - Letter audio URLs are mapped from pre-defined letter sounds (A-Z only)
 - Words are automatically converted to uppercase
 - When `random: true`, letters within each word are shuffled on fetch
 
 ### 5. Shadow Match
+
 Match objects with their shadows.
 
 ### 6. Color Match
+
 Match colors correctly.
 
 ### 7. Sort It
+
 Categorize cards into correct categories.
 
 ### 8. Group & Match
+
 Categorization is a game where players identify and select items that belong to a specific target category.
 
 ### 8. Match pairs
+
 User must match pairs. 4x4 grid
 
 ### 9. Coloring Book
+
 Creative coloring activity where users color SVG images. No correct answer validation - purely creative.
 
 **How it works:**
+
 - Admin creates colors (Color collection) and coloring books (ColoringBook collection)
 - Admin creates a game with type `coloring_book` that references a coloring book and available colors
 - Mobile app fetches the SVG, parses regions client-side, displays color palette
@@ -2751,6 +2963,7 @@ Creative coloring activity where users color SVG images. No correct answer valid
 - When complete, plays the `finalResultAudio` from the coloring book
 
 **Create Coloring Book Game (Admin Only):**
+
 ```http
 POST /api/games
 Authorization: Bearer <token>
@@ -2776,6 +2989,7 @@ Content-Type: application/json
 ```
 
 **Required Fields:**
+
 - `name` - Game name
 - `type` - Must be `"coloring_book"`
 - `difficulty` - easy, medium, hard
@@ -2784,11 +2998,13 @@ Content-Type: application/json
 - `correctAnswer` - Empty object (no validation for creative coloring)
 
 **Optional Fields:**
+
 - `level` - Learning level (1-10)
 - `points` - Points awarded (default: 10)
 - `timeLimit` - Time limit in seconds (optional)
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -2817,6 +3033,7 @@ Content-Type: application/json
 ```
 
 **Mobile Integration Flow:**
+
 1. Fetch game: `GET /api/games/:id` (type: coloring_book)
 2. Fetch coloring book details: `GET /api/coloring-books/:coloringBookId`
 3. Fetch all colors: `GET /api/colors` (filter by IDs in availableColors)
@@ -2828,14 +3045,17 @@ Content-Type: application/json
 9. Play `finalResultAudio` from coloring book
 
 **Note:**
+
 - SVG region handling is done entirely on mobile - API only stores/serves the SVG file
 - All colors in `availableColors` should exist in the Color collection
 - Creative coloring means no "correct answer" validation
 
 ### 10. Image Select (Word to Image)
+
 Listen to or read a word, then select the correct image from multiple choices. A multi-step game where each step presents a word and 4 image options.
 
 **Create Image Select Game (Admin Only):**
+
 ```http
 POST /api/games
 Authorization: Bearer <token>
@@ -2881,6 +3101,7 @@ Content-Type: application/json
 ```
 
 **Required Fields:**
+
 - `name` - Game name
 - `type` - Must be `"image_select"`
 - `difficulty` - easy, medium, hard
@@ -2896,12 +3117,14 @@ Content-Type: application/json
 - `correctAnswer.totalSteps` - Total number of steps in the game
 
 **Optional Fields:**
+
 - `level` - Learning level (1-10)
 - `points` - Points awarded (default: 10)
 - `timeLimit` - Time limit in seconds
 - `random` - When `true`, step order and image order within each step are shuffled on fetch
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -2939,6 +3162,7 @@ Content-Type: application/json
 ```
 
 **Mobile Integration Flow:**
+
 1. Fetch game: `GET /api/games/:id` (type: image_select)
 2. Display `content.title` as the game header
 3. For each step, show the `word` text and play `audio_url`
@@ -2949,9 +3173,11 @@ Content-Type: application/json
 8. Award points after all steps are completed
 
 ### 11. Rolling Select (Pick from Queue)
+
 A scrolling/rolling queue of items where the user must pick the correct item for each step. Items are defined once and referenced by ID in each step.
 
 **Create Rolling Select Game (Admin Only):**
+
 ```http
 POST /api/games
 Authorization: Bearer <token>
@@ -2984,6 +3210,7 @@ Content-Type: application/json
 ```
 
 **Required Fields:**
+
 - `name` - Game name
 - `type` - Must be `"rolling_select"`
 - `difficulty` - easy, medium, hard
@@ -2999,17 +3226,20 @@ Content-Type: application/json
 - `correctAnswer.totalSteps` - Total number of steps in the game
 
 **Validation:**
+
 - Each `target_item_id` in steps must reference a valid `id` from the `items` array
 - At least 2 items are required
 - At least 1 step is required
 
 **Optional Fields:**
+
 - `level` - Learning level (1-10)
 - `points` - Points awarded (default: 10)
 - `timeLimit` - Time limit in seconds
 - `random` - When `true`, step order and item order are shuffled on fetch
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -3036,6 +3266,7 @@ Content-Type: application/json
 ```
 
 **Mobile Integration Flow:**
+
 1. Fetch game: `GET /api/games/:id` (type: rolling_select)
 2. Display `content.title` as the game header
 3. Show the `items` as a scrollable/rolling queue
@@ -3061,6 +3292,7 @@ All errors follow a standard format:
 ```
 
 **Error Codes:**
+
 - `VALIDATION_ERROR` - Input validation failed
 - `NOT_FOUND` - Resource not found
 - `DUPLICATE_ENTRY` - Unique constraint violation
@@ -3068,11 +3300,6 @@ All errors follow a standard format:
 - `FORBIDDEN` - Insufficient permissions
 - `RATE_LIMITED` - No stars remaining (HTTP 429)
 - `SERVER_ERROR` - Internal server error
-
-
-
-
-
 
 ## Chain Word Game
 
@@ -3086,7 +3313,14 @@ This game is returned in the games list with `type: "chain_word"`.
 
 **Endpoint:** `POST /game/play`
 
+**Headers:**
+
+```http
+Authorization: Bearer <token>
+```
+
 **Request Body:**
+
 ```json
 {
   "sessionId": "user-or-device-id",
@@ -3095,6 +3329,7 @@ This game is returned in the games list with `type: "chain_word"`.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -3110,6 +3345,7 @@ This game is returned in the games list with `type: "chain_word"`.
 ```
 
 **Validation:**
+
 - `sessionId` is recommended to keep each user's game state separate
 - `word` is required
 - Word must contain only English letters
@@ -3118,6 +3354,7 @@ This game is returned in the games list with `type: "chain_word"`.
 - If user sends wrong first letter, backend returns an error
 
 **Error Example:**
+
 ```json
 {
   "success": false,
@@ -3134,7 +3371,14 @@ This game is returned in the games list with `type: "chain_word"`.
 
 Use this endpoint before starting a new chain game.
 
+**Headers:**
+
+```http
+Authorization: Bearer <token>
+```
+
 **Request Body:**
+
 ```json
 {
   "sessionId": "user-or-device-id"
@@ -3142,6 +3386,7 @@ Use this endpoint before starting a new chain game.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -3157,6 +3402,7 @@ Use this endpoint before starting a new chain game.
 ### Socket Events
 
 **Play:**
+
 ```json
 {
   "event": "play",
@@ -3174,6 +3420,7 @@ Use this endpoint before starting a new chain game.
 **Reset Event:** `reset`
 
 **Mobile Integration Flow:**
+
 1. Generate or reuse one `sessionId` for the current user/device
 2. Call `POST /game/reset` with `sessionId` when opening the chain game screen
 3. Send user word and `sessionId` to `POST /game/play`

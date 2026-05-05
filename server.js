@@ -11,6 +11,7 @@ const mongoSanitize = require("express-mongo-sanitize");
 const connectDB = require("./src/config/database");
 const { connectRedis, disconnectRedis } = require("./src/config/redis");
 const { errorHandler, notFound } = require("./src/middleware/errorHandler");
+const { protect } = require("./src/middleware/auth");
 
 const userRoutes = require("./src/routes/userRoutes");
 const gameRoutes = require("./src/routes/gameRoutes");
@@ -419,8 +420,8 @@ app.use(
 const gameService = require("./src/services/game.service");
 const gameController = require("./src/controllers/game.controller");
 
-app.post("/game/play", gameController.playRound);
-app.post("/game/reset", gameController.resetGame);
+app.post("/game/play", protect, gameController.playRound);
+app.post("/game/reset", protect, gameController.resetGame);
 
 app.get("/health", (req, res) => {
   res.status(200).json({

@@ -455,7 +455,10 @@ io.on("connection", (socket) => {
   // 🎮 PLAY
   socket.on("play", async (data) => {
     try {
-      const result = await gameService.playRound(data);
+      const result = await gameService.playRound({
+        ...data,
+        sessionId: data?.sessionId || socket.id,
+      });
 
       socket.emit("result", {
         success: true,
@@ -469,8 +472,10 @@ io.on("connection", (socket) => {
   });
 
   // 🔄 RESET
-  socket.on("reset", () => {
-    gameService.resetGame();
+  socket.on("reset", (data) => {
+    gameService.resetGame({
+      sessionId: data?.sessionId || socket.id,
+    });
 
     io.emit("reset", {
       message: "Game reset",

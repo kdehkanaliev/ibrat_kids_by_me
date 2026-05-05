@@ -4,6 +4,8 @@ const gameStore = require("../store/game.store");
 const validator = require("../utils/validator");
 
 async function playRound(payload) {
+  const sessionId =
+    payload && typeof payload.sessionId === "string" ? payload.sessionId : null;
   const userWordInput =
     payload && typeof payload.word === "string" ? payload.word : "";
   const userWord = validator.normalizeWord(userWordInput);
@@ -22,15 +24,15 @@ async function playRound(payload) {
     throw error;
   }
 
-  const requiredLetter = gameStore.getLastLetter();
+  const requiredLetter = gameStore.getLastLetter(sessionId);
 
   if (requiredLetter && userWord.charAt(0) !== requiredLetter) {
-    const error = new Error(`Word must start with ${requiredLetter}`);
+    const error = new Error(`Word must start with "${requiredLetter}"`);
     error.statusCode = 400;
     throw error;
   }
 
-  if (gameStore.hasUsedWord(userWord)) {
+  if (gameStore.hasUsedWord(sessionId, userWord)) {
     const error = new Error("Word has already been used");
     error.statusCode = 400;
     throw error;
@@ -38,10 +40,10 @@ async function playRound(payload) {
 
   const lastLetter = validator.getLastLetter(userWord);
 
-  gameStore.addUsedWord(userWord);
-  gameStore.setLastLetter(lastLetter);
+  gameStore.addUsedWord(sessionId, userWord);
+  gameStore.setLastLetter(sessionId, lastLetter);
 
-  const usedWordsBeforeAiTurn = gameStore.getUsedWords();
+  const usedWordsBeforeAiTurn = gameStore.getUsedWords(sessionId);
   const aiWord = await aiService.generateWord(
     userWord,
     lastLetter,
@@ -49,8 +51,8 @@ async function playRound(payload) {
   );
 
   if (aiWord !== "NO_WORD") {
-    gameStore.addUsedWord(aiWord);
-    gameStore.setLastLetter(validator.getLastLetter(aiWord));
+    gameStore.addUsedWord(sessionId, aiWord);
+    gameStore.setLastLetter(sessionId, validator.getLastLetter(aiWord));
   }
 
   return {
@@ -59,17 +61,22 @@ async function playRound(payload) {
     requiredLetter: lastLetter,
     nextRequiredLetter:
       aiWord === "NO_WORD" ? null : validator.getLastLetter(aiWord),
-    usedWords: gameStore.getUsedWords(),
+    sessionId: sessionId || "default",
+    usedWords: gameStore.getUsedWords(sessionId),
   };
 }
 
-function resetGame() {
-  gameStore.reset();
+function resetGame(payload) {
+  const sessionId =
+    payload && typeof payload.sessionId === "string" ? payload.sessionId : null;
+
+  gameStore.reset(sessionId);
 
   return {
     message: "Game reset successfully",
-    usedWords: gameStore.getUsedWords(),
-    lastLetter: gameStore.getLastLetter(),
+    sessionId: sessionId || "default",
+    usedWords: gameStore.getUsedWords(sessionId),
+    lastLetter: gameStore.getLastLetter(sessionId),
   };
 }
 

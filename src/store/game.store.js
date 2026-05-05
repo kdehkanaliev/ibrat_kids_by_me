@@ -1,35 +1,56 @@
 // src/store/game.store.js
-const state = {
-  usedWords: new Set(),
-  lastLetter: null,
-};
+const sessions = new Map();
 
-function addUsedWord(word) {
-  state.usedWords.add(word);
+function getSession(sessionId) {
+  const key = sessionId || "default";
+
+  if (!sessions.has(key)) {
+    sessions.set(key, {
+      usedWords: new Set(),
+      lastLetter: null,
+    });
+  }
+
+  return sessions.get(key);
 }
 
-function hasUsedWord(word) {
+function addUsedWord(sessionId, word) {
+  getSession(sessionId).usedWords.add(word);
+}
+
+function hasUsedWord(sessionId, word) {
+  const state = getSession(sessionId);
+
   return state.usedWords.has(word);
 }
 
-function getUsedWords() {
+function getUsedWords(sessionId) {
+  const state = getSession(sessionId);
+
   return Array.from(state.usedWords);
 }
 
-function setLastLetter(letter) {
+function setLastLetter(sessionId, letter) {
+  const state = getSession(sessionId);
+
   state.lastLetter = letter;
 }
 
-function getLastLetter() {
+function getLastLetter(sessionId) {
+  const state = getSession(sessionId);
+
   return state.lastLetter;
 }
 
-function reset() {
+function reset(sessionId) {
+  const state = getSession(sessionId);
+
   state.usedWords.clear();
   state.lastLetter = null;
 }
 
 module.exports = {
+  getSession: getSession,
   addUsedWord: addUsedWord,
   hasUsedWord: hasUsedWord,
   getUsedWords: getUsedWords,

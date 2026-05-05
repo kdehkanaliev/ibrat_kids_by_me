@@ -3,6 +3,34 @@ const GameType = require('../models/GameType');
 const { processBase64Images } = require('../middleware/upload');
 const { processWordBuilderContent } = require('../utils/wordBuilderHelper');
 
+const chainWordGame = {
+  id: 'chain_word',
+  name: 'Chain Word Game',
+  type: 'chain_word',
+  level: 1,
+  difficulty: 'easy',
+  content: {
+    title: 'Chain Word Game',
+    mode: 'ai_word_chain',
+    playEndpoint: '/game/play',
+    resetEndpoint: '/game/reset',
+    requiresSessionId: true,
+  },
+  correctAnswer: {
+    type: 'dynamic',
+  },
+  points: 10,
+  isActive: true,
+  isDynamic: true,
+};
+
+const shouldIncludeChainWordGame = (type, difficulty) => {
+  if (type && type !== 'chain_word') return false;
+  if (difficulty && difficulty !== chainWordGame.difficulty) return false;
+
+  return true;
+};
+
 const shuffleArray = (arr = []) => {
   const array = [...arr];
   for (let i = array.length - 1; i > 0; i--) {
@@ -123,6 +151,10 @@ exports.getGames = async (req, res) => {
 
     games.forEach(addDisplayItems);
 
+    if (shouldIncludeChainWordGame(type, difficulty)) {
+      games.unshift(chainWordGame);
+    }
+
     res.status(200).json({
       success: true,
       count: games.length,
@@ -174,6 +206,13 @@ exports.getGame = async (req, res) => {
 exports.getRandomGame = async (req, res) => {
   try {
     const { type } = req.query;
+
+    if (type === 'chain_word') {
+      return res.status(200).json({
+        success: true,
+        data: chainWordGame,
+      });
+    }
 
     const query = { isActive: true };
     if (type) query.type = type;
@@ -404,3 +443,4 @@ exports.deleteGame = async (req, res) => {
 };
 
 exports.addDisplayItems = addDisplayItems;
+exports.chainWordGame = chainWordGame;

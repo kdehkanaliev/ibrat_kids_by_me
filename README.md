@@ -3078,6 +3078,10 @@ All errors follow a standard format:
 
 Word chain game between user and AI. User sends a word, AI responds with a word that starts with the last letter of the user's word. The next user word must start with the last letter of the AI word.
 
+This game is returned in the games list with `type: "chain_word"`.
+
+**List Endpoint:** `GET /api/games?type=chain_word`
+
 ### Play Round
 
 **Endpoint:** `POST /game/play`
@@ -3085,6 +3089,7 @@ Word chain game between user and AI. User sends a word, AI responds with a word 
 **Request Body:**
 ```json
 {
+  "sessionId": "user-or-device-id",
   "word": "apple"
 }
 ```
@@ -3098,12 +3103,14 @@ Word chain game between user and AI. User sends a word, AI responds with a word 
     "aiWord": "earth",
     "requiredLetter": "e",
     "nextRequiredLetter": "h",
+    "sessionId": "user-or-device-id",
     "usedWords": ["apple", "earth"]
   }
 }
 ```
 
 **Validation:**
+- `sessionId` is recommended to keep each user's game state separate
 - `word` is required
 - Word must contain only English letters
 - Word must not be repeated
@@ -3127,12 +3134,20 @@ Word chain game between user and AI. User sends a word, AI responds with a word 
 
 Use this endpoint before starting a new chain game.
 
+**Request Body:**
+```json
+{
+  "sessionId": "user-or-device-id"
+}
+```
+
 **Response:**
 ```json
 {
   "success": true,
   "data": {
     "message": "Game reset successfully",
+    "sessionId": "user-or-device-id",
     "usedWords": [],
     "lastLetter": null
   }
@@ -3146,6 +3161,7 @@ Use this endpoint before starting a new chain game.
 {
   "event": "play",
   "data": {
+    "sessionId": "user-or-device-id",
     "word": "apple"
   }
 }
@@ -3158,8 +3174,9 @@ Use this endpoint before starting a new chain game.
 **Reset Event:** `reset`
 
 **Mobile Integration Flow:**
-1. Call `POST /game/reset` when opening the chain game screen
-2. Send user word to `POST /game/play`
-3. Display `data.aiWord`
-4. Save `data.nextRequiredLetter`
-5. Next user word must start with `data.nextRequiredLetter`
+1. Generate or reuse one `sessionId` for the current user/device
+2. Call `POST /game/reset` with `sessionId` when opening the chain game screen
+3. Send user word and `sessionId` to `POST /game/play`
+4. Display `data.aiWord`
+5. Save `data.nextRequiredLetter`
+6. Next user word must start with `data.nextRequiredLetter`

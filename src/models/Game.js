@@ -435,6 +435,15 @@ function validateGameContent(type, content, correctAnswer) {
       }
       break;
 
+    case 'chain_word':
+      if (!content.playEndpoint || typeof content.playEndpoint !== 'string') {
+        throw new Error('Chain word game must have playEndpoint string');
+      }
+      if (!content.resetEndpoint || typeof content.resetEndpoint !== 'string') {
+        throw new Error('Chain word game must have resetEndpoint string');
+      }
+      break;
+
     default:
       throw new Error(`Unknown game type: ${type}`);
   }

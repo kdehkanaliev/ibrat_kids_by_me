@@ -23,9 +23,7 @@ AWS_S3_BUCKET=your_s3_bucket_name
 
 # OpenAI API for Text-to-Speech (Word Builder game)
 OPENAI_API_KEY=your_openai_api_key
-
-# Gemini API for Chain Word game
-GEMINI_API_KEY=your_gemini_api_key
+OPENAI_MODEL=gpt-4o-mini
 ```
 
 **Required for Star System (Rate Limiting):**
@@ -41,13 +39,13 @@ GEMINI_API_KEY=your_gemini_api_key
 - `AWS_REGION`: AWS region where your S3 bucket is located
 - `AWS_S3_BUCKET`: Name of your S3 bucket for storing course media
 
-**Required for Word Builder TTS:**
+**Required for Word Builder TTS and Chain Word Game:**
 
-- `OPENAI_API_KEY`: Your OpenAI API key for generating word pronunciation audio
+- `OPENAI_API_KEY`: Your OpenAI API key for generating word pronunciation audio, Chain Word validation, and AI word generation
 
 **Required for Chain Word Game:**
 
-- `GEMINI_API_KEY`: Your Gemini API key for word validation and AI word generation
+- `OPENAI_MODEL`: OpenAI model used for Chain Word validation and AI word generation (default: `gpt-4o-mini`)
 
 ## Docker
 

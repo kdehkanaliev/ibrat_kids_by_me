@@ -419,6 +419,7 @@ app.use(
 
 const gameService = require("./src/services/game.service");
 const gameController = require("./src/controllers/game.controller");
+const User = require("./src/models/User");
 
 app.post("/game/play", protect, gameController.playRound);
 app.post("/game/reset", protect, gameController.resetGame);

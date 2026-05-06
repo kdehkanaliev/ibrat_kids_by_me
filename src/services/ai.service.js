@@ -1,21 +1,11 @@
 // src/services/ai.service.js
+const OpenAI = require("openai");
 const validator = require("../utils/validator");
-const axios = require("axios");
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-const API_KEY = process.env.GEMINI_API_KEY;
-const MODEL_FALLBACKS = [
-  MODEL,
-  "gemini-flash-lite-latest",
-  "gemini-2.0-flash-lite",
-  "gemini-2.0-flash",
-].filter((model, index, models) => models.indexOf(model) === index);
-const VALIDATION_MODEL_FALLBACKS = [
-  "gemini-flash-lite-latest",
-  MODEL,
-  "gemini-2.0-flash-lite",
-  "gemini-2.0-flash",
-].filter((model, index, models) => models.indexOf(model) === index);
+const MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
+const API_KEY = process.env.OPENAI_API_KEY;
+const openai = API_KEY ? new OpenAI({ apiKey: API_KEY }) : null;
+
 const FALLBACK_WORDS = [
   "apple",
   "banana",
@@ -63,7 +53,6 @@ GAME RULES:
 - Only return a single lowercase word
 - If no valid word exists, return: NO_WORD
 
-
 User word: ${word}
 Last letter: ${letter}
 Used words: ${usedWords.join(", ")}
@@ -92,61 +81,36 @@ function getFallbackWord(letter, usedWords) {
   );
 }
 
-async function askGemini(prompt, maxOutputTokens, models) {
-  if (!API_KEY) {
+async function askOpenAi(prompt, maxTokens, temperature) {
+  if (!openai) {
     return null;
   }
 
-  for (const model of models) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${API_KEY}`;
-
-    try {
-      const response = await axios.post(
-        url,
+  try {
+    const response = await openai.chat.completions.create({
+      model: MODEL,
+      messages: [
         {
-          contents: [
-            {
-              parts: [
-                {
-                  text: prompt,
-                },
-              ],
-            },
-          ],
-          generationConfig: {
-            temperature: 0,
-            maxOutputTokens: maxOutputTokens,
-            thinkingConfig: {
-              thinkingBudget: 0,
-            },
-          },
+          role: "user",
+          content: prompt,
         },
-        { timeout: 30000 },
-      );
+      ],
+      max_tokens: maxTokens,
+      temperature: temperature,
+    });
 
-      const text =
-        response?.data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-
-      if (text) {
-        return text;
-      }
-    } catch (error) {
-      console.warn(
-        `Gemini request failed with ${model}:`,
-        error.response?.status || error.code || error.message,
-      );
-    }
+    return response.choices?.[0]?.message?.content || "";
+  } catch (error) {
+    console.warn(
+      "OpenAI request failed:",
+      error.status || error.code || error.message,
+    );
+    return null;
   }
-
-  return null;
 }
 
 async function isEnglishWordByAi(word) {
-  const raw = await askGemini(
-    buildEnglishValidationPrompt(word),
-    8,
-    VALIDATION_MODEL_FALLBACKS,
-  );
+  const raw = await askOpenAi(buildEnglishValidationPrompt(word), 8, 0);
 
   if (!raw) {
     const error = new Error("AI word validation is unavailable");
@@ -158,62 +122,36 @@ async function isEnglishWordByAi(word) {
 }
 
 async function generateWord(word, letter, usedWords) {
-  if (!API_KEY) {
+  if (!openai) {
     return getFallbackWord(letter, usedWords);
   }
 
   const rejectedWords = [];
 
-  for (const model of MODEL_FALLBACKS) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${API_KEY}`;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const raw = await askOpenAi(
+      buildPrompt(word, letter, usedWords, rejectedWords),
+      8,
+      0.8,
+    );
 
-    for (let attempt = 0; attempt < 2; attempt++) {
-      let response;
-
-      try {
-        response = await axios.post(
-          url,
-          {
-            contents: [
-              {
-                parts: [
-                  {
-                    text: buildPrompt(word, letter, usedWords, rejectedWords),
-                  },
-                ],
-              },
-            ],
-            generationConfig: {
-              temperature: 0.8,
-              maxOutputTokens: 8,
-              thinkingConfig: {
-                thinkingBudget: 0,
-              },
-            },
-          },
-          { timeout: 15000 },
-        );
-      } catch (error) {
-        break;
-      }
-
-      const raw =
-        response?.data?.candidates?.[0]?.content?.parts?.[0]?.text || "NO_WORD";
-
-      const normalized = validator.normalizeWord
-        ? validator.normalizeWord(raw)
-        : raw.trim().toLowerCase();
-
-      if (normalized === "NO_WORD") {
-        continue;
-      }
-
-      if (validator.isPlayableAiWord(normalized, letter, usedWords)) {
-        return normalized;
-      }
-
-      rejectedWords.push(normalized);
+    if (!raw) {
+      return getFallbackWord(letter, usedWords);
     }
+
+    const normalized = validator.normalizeWord
+      ? validator.normalizeWord(raw)
+      : raw.trim().toLowerCase();
+
+    if (normalized === "NO_WORD") {
+      continue;
+    }
+
+    if (validator.isPlayableAiWord(normalized, letter, usedWords)) {
+      return normalized;
+    }
+
+    rejectedWords.push(normalized);
   }
 
   return getFallbackWord(letter, usedWords);

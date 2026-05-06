@@ -137,6 +137,22 @@ exports.getGames = async (req, res) => {
   try {
     const { type, difficulty } = req.query;
 
+    if (type === 'chain_word') {
+      if (!shouldIncludeChainWordGame(type, difficulty)) {
+        return res.status(200).json({
+          success: true,
+          count: 0,
+          data: [],
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        count: 1,
+        data: [chainWordGame],
+      });
+    }
+
     const query = { isActive: true };
 
     if (type) {
@@ -161,6 +177,17 @@ exports.getGames = async (req, res) => {
       data: games,
     });
   } catch (error) {
+    const { type, difficulty } = req.query;
+
+    if (shouldIncludeChainWordGame(type, difficulty)) {
+      return res.status(200).json({
+        success: true,
+        count: 1,
+        data: [chainWordGame],
+        warning: 'Old games database is unavailable',
+      });
+    }
+
     res.status(500).json({
       success: false,
       error: {
@@ -177,6 +204,13 @@ exports.getGames = async (req, res) => {
 // @access  Private
 exports.getGame = async (req, res) => {
   try {
+    if (req.params.id === 'chain_word') {
+      return res.status(200).json({
+        success: true,
+        data: chainWordGame,
+      });
+    }
+
     const game = await Game.findById(req.params.id).lean();
 
     if (!game) {

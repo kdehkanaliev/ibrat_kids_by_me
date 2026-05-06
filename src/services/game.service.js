@@ -8,10 +8,16 @@ async function playRound(payload) {
     payload && typeof payload.sessionId === "string" ? payload.sessionId : null;
   const userWordInput =
     payload && typeof payload.word === "string" ? payload.word : "";
+  const trimmedUserWordInput = userWordInput.trim();
   const userWord = validator.normalizeWord(userWordInput);
 
-  if (!userWord || userWord === "NO_WORD") {
-    const error = new Error("A valid English word is required");
+  if (
+    !trimmedUserWordInput ||
+    !/^[a-zA-Z]+$/.test(trimmedUserWordInput) ||
+    !userWord ||
+    userWord === "NO_WORD"
+  ) {
+    const error = new Error("Use only English words");
     error.statusCode = 400;
     throw error;
   }
@@ -28,6 +34,14 @@ async function playRound(payload) {
 
   if (requiredLetter && userWord.charAt(0) !== requiredLetter) {
     const error = new Error(`Word must start with "${requiredLetter}"`);
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const isEnglishWord = await aiService.isEnglishWordByAi(userWord);
+
+  if (!isEnglishWord) {
+    const error = new Error("Use only English words");
     error.statusCode = 400;
     throw error;
   }

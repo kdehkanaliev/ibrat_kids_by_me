@@ -23,6 +23,9 @@ AWS_S3_BUCKET=your_s3_bucket_name
 
 # OpenAI API for Text-to-Speech (Word Builder game)
 OPENAI_API_KEY=your_openai_api_key
+
+# Gemini API for Chain Word game
+GEMINI_API_KEY=your_gemini_api_key
 ```
 
 **Required for Star System (Rate Limiting):**
@@ -41,6 +44,57 @@ OPENAI_API_KEY=your_openai_api_key
 **Required for Word Builder TTS:**
 
 - `OPENAI_API_KEY`: Your OpenAI API key for generating word pronunciation audio
+
+**Required for Chain Word Game:**
+
+- `GEMINI_API_KEY`: Your Gemini API key for word validation and AI word generation
+
+## Docker
+
+This Docker image is all-in-one: it starts the Node app, MongoDB, and Redis inside one container.
+
+Build image:
+
+```bash
+docker build -t ibrat-kids-backend .
+```
+
+Run container:
+
+```bash
+docker run -p 3000:3000 ibrat-kids-backend
+```
+
+Run with persistent MongoDB and Redis data:
+
+```bash
+docker run -d \
+  --name ibrat-kids-backend \
+  -p 3000:3000 \
+  -v ibrat_mongo_data:/data/db \
+  -v ibrat_redis_data:/data/redis \
+  ibrat-kids-backend
+```
+
+Push to Docker Hub:
+
+```bash
+docker tag ibrat-kids-backend DOCKER_USERNAME/ibrat-kids-backend:latest
+docker push DOCKER_USERNAME/ibrat-kids-backend:latest
+```
+
+Run from Docker Hub on a server:
+
+```bash
+docker run -d \
+  --name ibrat-kids-backend \
+  -p 3000:3000 \
+  -v ibrat_mongo_data:/data/db \
+  -v ibrat_redis_data:/data/redis \
+  DOCKER_USERNAME/ibrat-kids-backend:latest
+```
+
+The `.env` file is copied into the Docker image so the app can start without extra runtime flags.
 
 ---
 

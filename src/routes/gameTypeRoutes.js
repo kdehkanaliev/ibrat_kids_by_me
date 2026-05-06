@@ -3,6 +3,7 @@ const {
   getGameTypes,
   getGameType,
   getGamesByType,
+  updateChainWordCoverImage,
   createGameType,
   updateGameType,
   deleteGameType,
@@ -39,6 +40,10 @@ const router = express.Router();
  *         description: Server error
  */
 router.get('/', protect, getGameTypes);
+
+router.get('/chain_word', protect, getGameType);
+router.get('/chain_word/games', protect, getGamesByType);
+router.put('/chain_word/cover-image', protect, adminOnly, updateChainWordCoverImage);
 
 /**
  * @swagger

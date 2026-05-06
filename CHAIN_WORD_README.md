@@ -3,7 +3,7 @@
 Base URL:
 
 ```text
-http://16.16.115.115
+https://enthusiastic-vibrancy-production-5bac.up.railway.app
 ```
 
 All Chain Word requests require authorization.
@@ -17,7 +17,79 @@ Content-Type: application/json
 
 ## Get Game
 
-Use this endpoint to get the Chain Word game from the games list.
+Use this endpoint to get Chain Word from the game types list.
+
+```http
+GET /api/game-types
+```
+
+Full URL:
+
+```text
+https://enthusiastic-vibrancy-production-5bac.up.railway.app/api/game-types
+```
+
+Chain Word item:
+
+```json
+{
+  "id": "chain_word",
+  "name": "Chain Word Game",
+  "identifier": "chain_word",
+  "coverImage": "https://example.com/chain-word-cover.png",
+  "description": "AI-powered English word chain game",
+  "isActive": true,
+  "isDynamic": true
+}
+```
+
+## Update Cover Image
+
+Admin can update the Chain Word cover image. The new string replaces the old `coverImage`.
+
+```http
+PUT /api/game-types/chain_word/cover-image
+```
+
+Full URL:
+
+```text
+https://enthusiastic-vibrancy-production-5bac.up.railway.app/api/game-types/chain_word/cover-image
+```
+
+Headers:
+
+```http
+Authorization: Bearer <admin_token>
+Content-Type: application/json
+```
+
+Request body:
+
+```json
+{
+  "coverImage": "https://example.com/chain-word-cover.png"
+}
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "chain_word",
+    "name": "Chain Word Game",
+    "identifier": "chain_word",
+    "coverImage": "https://example.com/chain-word-cover.png",
+    "description": "AI-powered English word chain game",
+    "isActive": true,
+    "isDynamic": true
+  }
+}
+```
+
+Use this endpoint to get only the Chain Word game data.
 
 ```http
 GET /api/games?type=chain_word
@@ -26,7 +98,7 @@ GET /api/games?type=chain_word
 Full URL:
 
 ```text
-http://16.16.115.115/api/games?type=chain_word
+https://enthusiastic-vibrancy-production-5bac.up.railway.app/api/games?type=chain_word
 ```
 
 Response:
@@ -61,7 +133,7 @@ POST /game/reset
 Full URL:
 
 ```text
-http://16.16.115.115/game/reset
+https://enthusiastic-vibrancy-production-5bac.up.railway.app/game/reset
 ```
 
 Request body:
@@ -97,7 +169,7 @@ POST /game/play
 Full URL:
 
 ```text
-http://16.16.115.115/game/play
+https://enthusiastic-vibrancy-production-5bac.up.railway.app/game/play
 ```
 
 Request body:
@@ -185,7 +257,7 @@ Unauthorized:
 ## Mobile Flow
 
 1. Login or create guest user and save token.
-2. Get Chain Word game: `GET /api/games?type=chain_word`.
+2. Get Chain Word game type from `GET /api/game-types`.
 3. Generate one stable `sessionId` per user/device.
 4. Call `POST /game/reset` with `sessionId`.
 5. Send user word to `POST /game/play`.

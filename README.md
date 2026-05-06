@@ -47,55 +47,6 @@ OPENAI_MODEL=gpt-4o-mini
 
 - `OPENAI_MODEL`: OpenAI model used for Chain Word validation and AI word generation (default: `gpt-4o-mini`)
 
-## Docker
-
-This Docker image is all-in-one: it starts the Node app, MongoDB, and Redis inside one container.
-
-Build image:
-
-```bash
-docker build -t ibrat-kids-backend .
-```
-
-Run container:
-
-```bash
-docker run -p 3000:3000 ibrat-kids-backend
-```
-
-Run with persistent MongoDB and Redis data:
-
-```bash
-docker run -d \
-  --name ibrat-kids-backend \
-  -p 3000:3000 \
-  -v ibrat_mongo_data:/data/db \
-  -v ibrat_redis_data:/data/redis \
-  ibrat-kids-backend
-```
-
-Push to Docker Hub:
-
-```bash
-docker tag ibrat-kids-backend DOCKER_USERNAME/ibrat-kids-backend:latest
-docker push DOCKER_USERNAME/ibrat-kids-backend:latest
-```
-
-Run from Docker Hub on a server:
-
-```bash
-docker run -d \
-  --name ibrat-kids-backend \
-  -p 3000:3000 \
-  -v ibrat_mongo_data:/data/db \
-  -v ibrat_redis_data:/data/redis \
-  DOCKER_USERNAME/ibrat-kids-backend:latest
-```
-
-The `.env` file is copied into the Docker image so the app can start without extra runtime flags.
-
----
-
 ## API Documentation
 
 ### Authentication

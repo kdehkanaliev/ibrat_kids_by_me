@@ -5,7 +5,18 @@ const {
   isBase64Image,
   uploadBase64ToS3,
 } = require('../middleware/upload');
-const { addDisplayItems } = require('./gameController');
+const { addDisplayItems, chainWordGame } = require('./gameController');
+const chainWordStore = require('../store/chainWord.store');
+
+const getChainWordGameType = () => ({
+  id: 'chain_word',
+  name: 'Chain Word Game',
+  identifier: 'chain_word',
+  coverImage: chainWordStore.getCoverImage(),
+  description: 'AI-powered English word chain game',
+  isActive: true,
+  isDynamic: true,
+});
 
 // @desc    Get all game types
 // @route   GET /api/game-types
@@ -13,7 +24,15 @@ const { addDisplayItems } = require('./gameController');
 exports.getGameTypes = async (req, res) => {
   try {
     // Empty object fetches all documents
-    const gameTypes = await GameType.find({}).sort({ name: 1 });
+    const gameTypes = await GameType.find({}).sort({ name: 1 }).lean();
+    const chainWordGameType = getChainWordGameType();
+    const hasChainWord = gameTypes.some(
+      (gameType) => gameType.identifier === chainWordGameType.identifier,
+    );
+
+    if (!hasChainWord) {
+      gameTypes.push(chainWordGameType);
+    }
 
     res.status(200).json({
       success: true,
@@ -37,6 +56,13 @@ exports.getGameTypes = async (req, res) => {
 // @access  Private
 exports.getGameType = async (req, res) => {
   try {
+    if (req.params.id === 'chain_word') {
+      return res.status(200).json({
+        success: true,
+        data: getChainWordGameType(),
+      });
+    }
+
     const gameType = await GameType.findById(req.params.id);
 
     if (!gameType) {
@@ -80,6 +106,18 @@ exports.getGameType = async (req, res) => {
 // @access  Private
 exports.getGamesByType = async (req, res) => {
   try {
+    if (req.params.id === 'chain_word') {
+      const chainWordGameType = getChainWordGameType();
+
+      return res.status(200).json({
+        success: true,
+        gameType: chainWordGameType.name,
+        identifier: chainWordGameType.identifier,
+        count: 1,
+        data: [chainWordGame],
+      });
+    }
+
     const gameType = await GameType.findById(req.params.id);
 
     if (!gameType) {
@@ -148,6 +186,41 @@ exports.getGamesByType = async (req, res) => {
       error: {
         code: 'SERVER_ERROR',
         message: 'Error fetching games by type',
+        details: error.message,
+      },
+    });
+  }
+};
+
+// @desc    Update Chain Word cover image
+// @route   PUT /api/game-types/chain_word/cover-image
+// @access  Private/Admin
+exports.updateChainWordCoverImage = async (req, res) => {
+  try {
+    const { coverImage } = req.body;
+
+    if (typeof coverImage !== 'string' || !coverImage.trim()) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'coverImage must be a non-empty string',
+        },
+      });
+    }
+
+    chainWordStore.setCoverImage(coverImage.trim());
+
+    res.status(200).json({
+      success: true,
+      data: getChainWordGameType(),
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error updating Chain Word cover image',
         details: error.message,
       },
     });

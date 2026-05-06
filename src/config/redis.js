@@ -4,14 +4,13 @@ let redisClient = null;
 
 const connectRedis = async () => {
   try {
-    // 🔥 Railway bo‘lsa REDIS_URL ishlatadi, local bo‘lsa eski config
     const redisConfig = process.env.REDIS_URL
       ? {
           url: process.env.REDIS_URL,
         }
       : {
           socket: {
-            host: process.env.REDIS_HOST || "localhost",
+            host: process.env.REDIS_HOST,
             port: parseInt(process.env.REDIS_PORT) || 6379,
           },
           ...(process.env.REDIS_PASSWORD && {

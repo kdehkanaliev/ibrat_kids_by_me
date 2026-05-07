@@ -105,21 +105,6 @@ async function askOpenAi(prompt, maxTokens, temperature) {
       "OpenAI request failed:",
       error.status || error.code || error.message,
     );
-
-    if (error.status === 429) {
-      const rateLimitError = new Error("OpenAI rate limit exceeded");
-      rateLimitError.statusCode = 429;
-      rateLimitError.code = "AI_RATE_LIMITED";
-      throw rateLimitError;
-    }
-
-    if (error.status === 401) {
-      const authError = new Error("Invalid OpenAI API key");
-      authError.statusCode = 500;
-      authError.code = "AI_AUTH_ERROR";
-      throw authError;
-    }
-
     return null;
   }
 }

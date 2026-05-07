@@ -37,6 +37,7 @@ module.exports = (io) => {
         const aiMsg = {
           sender: "ai",
           text: result.aiWord,
+          avatar: result.aiAvatar,
           time: new Date(),
         };
 

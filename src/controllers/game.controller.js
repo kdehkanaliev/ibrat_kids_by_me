@@ -27,7 +27,7 @@ async function playRound(req, res, next) {
 
 async function resetGame(req, res, next) {
   try {
-    const result = gameService.resetGame({
+    const result = await gameService.resetGame({
       sessionId: getSessionId(req),
     });
 

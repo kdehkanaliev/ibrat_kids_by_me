@@ -10,3 +10,4 @@ yarn-error.log*
 .claude
 Dockerfile
 .dockerignore
+backups

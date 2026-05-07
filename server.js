@@ -474,13 +474,15 @@ io.on("connection", (socket) => {
   });
 
   // 🔄 RESET
-  socket.on("reset", (data) => {
-    gameService.resetGame({
+  socket.on("reset", async (data) => {
+    const result = await gameService.resetGame({
       sessionId: data?.sessionId || socket.id,
     });
 
-    io.emit("reset", {
+    socket.emit("reset", {
       message: "Game reset",
+      success: true,
+      data: result,
     });
   });
 

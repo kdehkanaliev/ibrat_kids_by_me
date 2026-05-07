@@ -3342,7 +3342,12 @@ Authorization: Bearer <token>
     "requiredLetter": "e",
     "nextRequiredLetter": "h",
     "sessionId": "user-or-device-id",
-    "usedWords": ["apple", "earth"]
+    "usedWords": ["apple", "earth"],
+    "aiAvatar": {
+      "id": "avatar_id_here",
+      "name": "Koko",
+      "imageUrl": "https://bucket.s3.amazonaws.com/avatars/koko.png"
+    }
   }
 }
 ```
@@ -3397,7 +3402,12 @@ Authorization: Bearer <token>
     "message": "Game reset successfully",
     "sessionId": "user-or-device-id",
     "usedWords": [],
-    "lastLetter": null
+    "lastLetter": null,
+    "aiAvatar": {
+      "id": "avatar_id_here",
+      "name": "Koko",
+      "imageUrl": "https://bucket.s3.amazonaws.com/avatars/koko.png"
+    }
   }
 }
 ```
@@ -3426,7 +3436,8 @@ Authorization: Bearer <token>
 
 1. Generate or reuse one `sessionId` for the current user/device
 2. Call `POST /game/reset` with `sessionId` when opening the chain game screen
-3. Send user word and `sessionId` to `POST /game/play`
-4. Display `data.aiWord`
-5. Save `data.nextRequiredLetter`
-6. Next user word must start with `data.nextRequiredLetter`
+3. Display `data.aiAvatar` as the Chain Word AI avatar for this session
+4. Send user word and `sessionId` to `POST /game/play`
+5. Display `data.aiWord`
+6. Save `data.nextRequiredLetter`
+7. Next user word must start with `data.nextRequiredLetter`

@@ -1,5 +1,6 @@
 // src/services/game.service.js
 const aiService = require("./ai.service");
+const avatarService = require("./avatar.service");
 const gameStore = require("../store/game.store");
 const validator = require("../utils/validator");
 
@@ -22,9 +23,32 @@ async function enqueueAiTurn(letter, task) {
   return currentTask;
 }
 
+async function assignChainWordAvatar(sessionId, previousAvatarId) {
+  try {
+    const avatar = await avatarService.getNextChainWordAvatar(previousAvatarId);
+
+    return gameStore.setAiAvatar(sessionId, avatar);
+  } catch (error) {
+    console.warn("Failed to assign Chain Word avatar:", error.message);
+
+    return gameStore.getAiAvatar(sessionId);
+  }
+}
+
+async function getChainWordAvatar(sessionId) {
+  const avatar = gameStore.getAiAvatar(sessionId);
+
+  if (avatar) {
+    return avatar;
+  }
+
+  return assignChainWordAvatar(sessionId);
+}
+
 async function playRound(payload) {
   const sessionId =
     payload && typeof payload.sessionId === "string" ? payload.sessionId : null;
+  const aiAvatar = await getChainWordAvatar(sessionId);
   const userWordInput =
     payload && typeof payload.word === "string" ? payload.word : "";
   const trimmedUserWordInput = userWordInput.trim();
@@ -105,20 +129,27 @@ async function playRound(payload) {
       aiWord === "NO_WORD" ? null : validator.getLastLetter(aiWord),
     sessionId: sessionId || "default",
     usedWords: gameStore.getUsedWords(sessionId),
+    aiAvatar: aiAvatar,
   };
 }
 
-function resetGame(payload) {
+async function resetGame(payload) {
   const sessionId =
     payload && typeof payload.sessionId === "string" ? payload.sessionId : null;
+  const previousAvatar = gameStore.getAiAvatar(sessionId);
 
   gameStore.reset(sessionId);
+  const aiAvatar = await assignChainWordAvatar(
+    sessionId,
+    previousAvatar && previousAvatar.id,
+  );
 
   return {
     message: "Game reset successfully",
     sessionId: sessionId || "default",
     usedWords: gameStore.getUsedWords(sessionId),
     lastLetter: gameStore.getLastLetter(sessionId),
+    aiAvatar: aiAvatar,
   };
 }
 

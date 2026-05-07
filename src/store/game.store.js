@@ -10,6 +10,7 @@ function getSession(sessionId) {
     sessions.set(key, {
       usedWords: new Set(),
       lastLetter: null,
+      aiAvatar: null,
     });
   }
 
@@ -49,6 +50,19 @@ function reset(sessionId) {
 
   state.usedWords.clear();
   state.lastLetter = null;
+  state.aiAvatar = null;
+}
+
+function getAiAvatar(sessionId) {
+  return getSession(sessionId).aiAvatar;
+}
+
+function setAiAvatar(sessionId, avatar) {
+  const state = getSession(sessionId);
+
+  state.aiAvatar = avatar || null;
+
+  return state.aiAvatar;
 }
 
 function getRecentAiWords(letter) {
@@ -75,6 +89,8 @@ module.exports = {
   setLastLetter: setLastLetter,
   getLastLetter: getLastLetter,
   reset: reset,
+  getAiAvatar: getAiAvatar,
+  setAiAvatar: setAiAvatar,
   getRecentAiWords: getRecentAiWords,
   addRecentAiWord: addRecentAiWord,
 };

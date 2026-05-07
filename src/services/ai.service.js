@@ -121,22 +121,22 @@ async function isEnglishWordByAi(word) {
   return raw.trim().toLowerCase().startsWith("yes");
 }
 
-async function generateWord(word, letter, usedWords) {
+async function generateWord(word, letter, usedWords, rejectedWords = []) {
   if (!openai) {
-    return getFallbackWord(letter, usedWords);
+    return getFallbackWord(letter, usedWords.concat(rejectedWords));
   }
 
-  const rejectedWords = [];
+  const rejectedCandidates = [...new Set(rejectedWords)];
 
   for (let attempt = 0; attempt < 3; attempt++) {
     const raw = await askOpenAi(
-      buildPrompt(word, letter, usedWords, rejectedWords),
+      buildPrompt(word, letter, usedWords, rejectedCandidates),
       8,
       0.8,
     );
 
     if (!raw) {
-      return getFallbackWord(letter, usedWords);
+      return getFallbackWord(letter, usedWords.concat(rejectedCandidates));
     }
 
     const normalized = validator.normalizeWord
@@ -147,14 +147,20 @@ async function generateWord(word, letter, usedWords) {
       continue;
     }
 
-    if (validator.isPlayableAiWord(normalized, letter, usedWords)) {
+    if (
+      validator.isPlayableAiWord(
+        normalized,
+        letter,
+        usedWords.concat(rejectedCandidates),
+      )
+    ) {
       return normalized;
     }
 
-    rejectedWords.push(normalized);
+    rejectedCandidates.push(normalized);
   }
 
-  return getFallbackWord(letter, usedWords);
+  return getFallbackWord(letter, usedWords.concat(rejectedCandidates));
 }
 
 module.exports = {

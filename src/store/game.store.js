@@ -1,5 +1,7 @@
 // src/store/game.store.js
 const sessions = new Map();
+const recentAiWordsByLetter = new Map();
+const RECENT_AI_WORD_LIMIT = 20;
 
 function getSession(sessionId) {
   const key = sessionId || "default";
@@ -49,6 +51,22 @@ function reset(sessionId) {
   state.lastLetter = null;
 }
 
+function getRecentAiWords(letter) {
+  return recentAiWordsByLetter.get(letter) || [];
+}
+
+function addRecentAiWord(letter, word) {
+  if (!letter || !word || word === "NO_WORD") {
+    return;
+  }
+
+  const recentWords = getRecentAiWords(letter).filter(
+    (recentWord) => recentWord !== word,
+  );
+  recentWords.unshift(word);
+  recentAiWordsByLetter.set(letter, recentWords.slice(0, RECENT_AI_WORD_LIMIT));
+}
+
 module.exports = {
   getSession: getSession,
   addUsedWord: addUsedWord,
@@ -57,4 +75,6 @@ module.exports = {
   setLastLetter: setLastLetter,
   getLastLetter: getLastLetter,
   reset: reset,
+  getRecentAiWords: getRecentAiWords,
+  addRecentAiWord: addRecentAiWord,
 };

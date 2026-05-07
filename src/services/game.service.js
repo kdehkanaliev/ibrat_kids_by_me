@@ -3,6 +3,25 @@ const aiService = require("./ai.service");
 const gameStore = require("../store/game.store");
 const validator = require("../utils/validator");
 
+const aiQueuesByLetter = new Map();
+
+async function enqueueAiTurn(letter, task) {
+  const previousTask = aiQueuesByLetter.get(letter) || Promise.resolve();
+
+  const currentTask = previousTask
+    .catch(() => {})
+    .then(task)
+    .finally(() => {
+      if (aiQueuesByLetter.get(letter) === currentTask) {
+        aiQueuesByLetter.delete(letter);
+      }
+    });
+
+  aiQueuesByLetter.set(letter, currentTask);
+
+  return currentTask;
+}
+
 async function playRound(payload) {
   const sessionId =
     payload && typeof payload.sessionId === "string" ? payload.sessionId : null;
@@ -57,12 +76,21 @@ async function playRound(payload) {
   gameStore.addUsedWord(sessionId, userWord);
   gameStore.setLastLetter(sessionId, lastLetter);
 
-  const usedWordsBeforeAiTurn = gameStore.getUsedWords(sessionId);
-  const aiWord = await aiService.generateWord(
-    userWord,
-    lastLetter,
-    usedWordsBeforeAiTurn,
-  );
+  const aiWord = await enqueueAiTurn(lastLetter, async () => {
+    const usedWordsBeforeAiTurn = gameStore.getUsedWords(sessionId);
+    const recentAiWords = gameStore.getRecentAiWords(lastLetter);
+
+    const generatedWord = await aiService.generateWord(
+      userWord,
+      lastLetter,
+      usedWordsBeforeAiTurn,
+      recentAiWords,
+    );
+
+    gameStore.addRecentAiWord(lastLetter, generatedWord);
+
+    return generatedWord;
+  });
 
   if (aiWord !== "NO_WORD") {
     gameStore.addUsedWord(sessionId, aiWord);

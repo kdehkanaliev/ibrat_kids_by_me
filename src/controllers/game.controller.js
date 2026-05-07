@@ -1,11 +1,19 @@
 // src/controllers/game.controller.js
 const gameService = require("../services/game.service");
 
+function getSessionId(req) {
+  return (
+    req.headers["x-session-id"] ||
+    req.body.sessionId ||
+    (req.user && req.user._id && req.user._id.toString())
+  );
+}
+
 async function playRound(req, res, next) {
   try {
     const result = await gameService.playRound({
       ...req.body,
-      sessionId: req.headers["x-session-id"] || req.body.sessionId,
+      sessionId: getSessionId(req),
     });
 
     return res.status(200).json({
@@ -20,7 +28,7 @@ async function playRound(req, res, next) {
 async function resetGame(req, res, next) {
   try {
     const result = gameService.resetGame({
-      sessionId: req.headers["x-session-id"] || req.body.sessionId,
+      sessionId: getSessionId(req),
     });
 
     return res.status(200).json({

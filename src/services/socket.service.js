@@ -25,7 +25,6 @@ function Socket() {
       }
     });
 
-    // 🔄 RESET
     socket.on("reset", (data) => {
       gameService.resetGame({
         sessionId: data?.sessionId || socket.id,

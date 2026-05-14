@@ -566,6 +566,16 @@ exports.completeCourse = async (req, res) => {
     user.completedCourses.push(course._id);
     await user.save();
 
+    // Emit socket event to trigger audio game for this course
+    if (global.io) {
+      const userRoom = `user-${req.user._id}`;
+      global.io.to(userRoom).emit('course-completed', {
+        courseId: course._id.toString(),
+        courseTitle: course.title,
+        timestamp: new Date().toISOString(),
+      });
+    }
+
     res.status(200).json({
       success: true,
       message: 'Course completed successfully',

@@ -1,9 +1,7 @@
 const gameService = require("../services/game.service");
 
-// 🔥 GLOBAL messages emas, per socket bo‘lishi kerak
 module.exports = (io) => {
   io.on("connection", (socket) => {
-    // 🧠 EACH USER HAS OWN STATE
     const userState = {
       messages: [],
     };
@@ -18,7 +16,6 @@ module.exports = (io) => {
           sessionId: data?.sessionId || socket.id,
         });
 
-        // ✅ USER MESSAGE (LOCAL SOCKET)
         const userMsg = {
           sender: "user",
           text: word,

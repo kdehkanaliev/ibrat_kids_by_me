@@ -399,7 +399,11 @@ const io = new Server(httpServer, {
   },
 });
 
+// Make io globally accessible for controllers and other services
+global.io = io;
+
 require("./src/sockets/chat.socket")(io);
+require("./src/sockets/audioTest.socket")(io);
 
 app.use("/api/users", userRoutes);
 app.use("/api/games", gameRoutes);
@@ -415,6 +419,10 @@ app.use("/api/scenes", sceneRoutes);
 app.use(
   "/chain-test",
   express.static(path.join(__dirname, "public/chain-test")),
+);
+app.use(
+  "/audio-test",
+  express.static(path.join(__dirname, "public/audio-test")),
 );
 
 const gameService = require("./src/services/game.service");

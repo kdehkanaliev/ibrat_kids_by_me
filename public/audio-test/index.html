@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Audio Hearing Test</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <link rel="stylesheet" href="/audio-test/styles.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Audio Hearing Test</h1>
+
+      <label class="field">
+        <span>Lesson</span>
+        <select id="lessonSelect" disabled>
+          <option value="">Connect to load lessons</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Words</span>
+        <input id="wordsInput" autocomplete="off" readonly />
+      </label>
+
+      <div class="controls">
+        <button id="connectBtn" type="button">Connect</button>
+        <button id="refreshLessonsBtn" type="button" class="secondary" disabled>
+          Refresh Lessons
+        </button>
+        <button id="startBtn" type="button" disabled>Start Game</button>
+        <button id="stopBtn" type="button" class="secondary" disabled>
+          Stop
+        </button>
+        <button id="clearBtn" type="button" class="secondary">Clear</button>
+      </div>
+
+      <section class="grid">
+        <div class="panel">
+          <span>Current word</span>
+          <strong id="currentWordText">-</strong>
+        </div>
+        <div class="panel">
+          <span>Timer</span>
+          <strong id="timerText">7</strong>
+        </div>
+        <div class="panel">
+          <span>Browser heard</span>
+          <strong id="browserText">-</strong>
+        </div>
+        <div class="panel">
+          <span>Backend received</span>
+          <strong id="backendText">-</strong>
+        </div>
+        <div class="panel">
+          <span>Score</span>
+          <strong id="scoreText">-</strong>
+        </div>
+        <div class="panel">
+          <span>Status</span>
+          <strong id="statusText">idle</strong>
+        </div>
+      </section>
+
+      <pre id="log"></pre>
+    </main>
+
+    <script src="/audio-test/app.js"></script>
+  </body>
+</html>

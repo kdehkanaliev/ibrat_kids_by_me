@@ -125,7 +125,6 @@ module.exports = (io) => {
     // Join user-specific room for targeted messaging
     if (userId) {
       socket.join(`user-${userId}`);
-      console.log(`User ${userId} joined room user-${userId}`);
     }
 
     function clearWordTimeout() {

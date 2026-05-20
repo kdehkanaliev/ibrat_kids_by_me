@@ -6,6 +6,7 @@ const { generateTTSAudio } = require("../utils/tts");
 const AUDIO_CHOICE_OPTION_COUNT = 3;
 const AUDIO_CHOICE_ROUND_COUNT = 5;
 const AUDIO_CHOICE_ROUND_TIMEOUT_MS = 7000;
+const AUDIO_CHOICE_TIMEOUT_GRACE_MS = 500;
 const audioChoiceSessions = new Map();
 const audioChoiceAudioCache = new Map();
 
@@ -113,6 +114,31 @@ async function getAudioChoiceAudio(word) {
   return audio;
 }
 
+function warmAudioChoiceAudios(words) {
+  const promises = new Map();
+
+  words.forEach((word) => {
+    const cacheKey = normalizeText(word.text);
+
+    if (promises.has(cacheKey)) {
+      return;
+    }
+
+    const promise = getAudioChoiceAudio(word.text);
+    promise.catch(() => {});
+    promises.set(cacheKey, promise);
+  });
+
+  return promises;
+}
+
+async function getAudioChoiceRoundAudio(session, target) {
+  const cacheKey = normalizeText(target.text);
+  const promise = session.audioPromises && session.audioPromises.get(cacheKey);
+
+  return promise || getAudioChoiceAudio(target.text);
+}
+
 function buildAudioChoiceOptions(allWords, target) {
   const distractors = sampleItems(
     allWords.filter((word) => word.normalized !== target.normalized),
@@ -145,7 +171,7 @@ function applyAudioChoiceTimeout(session) {
     session &&
     session.status === "playing" &&
     session.expiresAt &&
-    Date.now() > session.expiresAt
+    Date.now() > session.expiresAt + AUDIO_CHOICE_TIMEOUT_GRACE_MS
   ) {
     return buildAudioChoiceGameOver(session, "lost", "timeout");
   }
@@ -162,7 +188,7 @@ async function buildAudioChoiceRound(session) {
 
   const target = session.roundTargets[session.roundIndex];
   const options = buildAudioChoiceOptions(session.allWords, target);
-  const audio = await getAudioChoiceAudio(target.text);
+  const audio = await getAudioChoiceRoundAudio(session, target);
   const now = Date.now();
 
   session.expiresAt = now + AUDIO_CHOICE_ROUND_TIMEOUT_MS;
@@ -248,6 +274,7 @@ async function startAudioChoiceGame(req, res, next) {
       status: "playing",
       allWords,
       roundTargets,
+      audioPromises: warmAudioChoiceAudios(roundTargets),
       roundIndex: 0,
       currentRound: null,
       expiresAt: null,

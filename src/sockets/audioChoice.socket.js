@@ -99,6 +99,32 @@ async function getAudioForWord(word) {
   return audio;
 }
 
+function warmAudios(words) {
+  const promises = new Map();
+
+  words.forEach((word) => {
+    const cacheKey = normalizeText(word.text);
+
+    if (promises.has(cacheKey)) {
+      return;
+    }
+
+    const promise = getAudioForWord(word.text);
+    promise.catch(() => {});
+    promises.set(cacheKey, promise);
+  });
+
+  return promises;
+}
+
+async function getRoundAudio(gameState, target) {
+  const cacheKey = normalizeText(target.text);
+  const promise =
+    gameState.audioPromises && gameState.audioPromises.get(cacheKey);
+
+  return promise || getAudioForWord(target.text);
+}
+
 function buildRoundOptions(allWords, target) {
   const distractors = sample(
     allWords.filter((word) => word.normalized !== target.normalized),
@@ -159,7 +185,7 @@ module.exports = (io) => {
 
       const target = gameState.roundTargets[gameState.roundIndex];
       const options = buildRoundOptions(gameState.allWords, target);
-      const audio = await getAudioForWord(target.text);
+      const audio = await getRoundAudio(gameState, target);
 
       gameState.currentRound = {
         target,
@@ -198,6 +224,7 @@ module.exports = (io) => {
           status: "playing",
           allWords,
           roundTargets: sample(allWords, Math.min(ROUND_COUNT, allWords.length)),
+          audioPromises: null,
           roundIndex: 0,
           currentRound: null,
         };
@@ -207,6 +234,8 @@ module.exports = (io) => {
             allWords[index % allWords.length],
           );
         }
+
+        gameState.audioPromises = warmAudios(gameState.roundTargets);
 
         await emitRound();
       } catch (error) {

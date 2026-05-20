@@ -1,11 +1,14 @@
 const startBtn = document.getElementById("startBtn");
 const replayBtn = document.getElementById("replayBtn");
 const stopBtn = document.getElementById("stopBtn");
+const leftBtn = document.getElementById("leftBtn");
+const rightBtn = document.getElementById("rightBtn");
 const tokenInput = document.getElementById("tokenInput");
 const roundText = document.getElementById("roundText");
 const timerText = document.getElementById("timerText");
 const statusText = document.getElementById("statusText");
 const optionsLayer = document.getElementById("optionsLayer");
+const rocket = document.getElementById("rocket");
 const logEl = document.getElementById("log");
 
 const sessionId = `audio-choice-${Date.now()}-${Math.random()
@@ -18,6 +21,9 @@ let timerId = null;
 let timeoutId = null;
 let secondsLeft = 7;
 let isSelecting = false;
+let rocketLane = 1;
+
+const lanePositions = ["17.5%", "50%", "82.5%"];
 
 function log(event, payload) {
   const line = `[${new Date().toLocaleTimeString()}] ${event} ${
@@ -69,12 +75,28 @@ function updateControls(isPlaying) {
   startBtn.disabled = isPlaying;
   replayBtn.disabled = !isPlaying || !currentAudio || isSelecting;
   stopBtn.disabled = !isPlaying;
+  leftBtn.disabled = !isPlaying || isSelecting || rocketLane === 0;
+  rightBtn.disabled = !isPlaying || isSelecting || rocketLane === 2;
 }
 
-function setOptionsDisabled(disabled) {
-  optionsLayer.querySelectorAll("button").forEach((button) => {
-    button.disabled = disabled;
-  });
+function updateRocketPosition() {
+  rocket.style.setProperty("--rocket-left", lanePositions[rocketLane]);
+}
+
+function moveRocket(direction) {
+  if (!currentRound || isSelecting) {
+    return;
+  }
+
+  rocketLane = Math.max(0, Math.min(2, rocketLane + direction));
+  updateRocketPosition();
+  updateControls(true);
+}
+
+function triggerRocketBlast() {
+  rocket.classList.remove("blast");
+  void rocket.offsetWidth;
+  rocket.classList.add("blast");
 }
 
 function playAudio(audio) {
@@ -92,13 +114,11 @@ function renderOptions(round) {
   optionsLayer.replaceChildren();
 
   round.options.forEach((option) => {
-    const button = document.createElement("button");
-    button.className = "word-option";
-    button.type = "button";
-    button.textContent = option.text;
-    button.style.setProperty("--fall-duration", `${round.secondsLimit}s`);
-    button.addEventListener("click", () => selectWord(option.id));
-    optionsLayer.appendChild(button);
+    const word = document.createElement("div");
+    word.className = "word-option";
+    word.textContent = option.text;
+    word.style.setProperty("--fall-duration", `${round.secondsLimit}s`);
+    optionsLayer.appendChild(word);
   });
 }
 
@@ -114,21 +134,19 @@ function startRoundTimer(round) {
 
   timeoutId = setTimeout(async () => {
     try {
-      const data = await request("/game/audio-choice/state");
-
-      if (data.gameOver) {
-        finishGame(data.gameOver);
-      }
+      await resolveRocketCollision();
     } catch (error) {
       setStatus("error");
-      log("timeout-check-error", { message: error.message });
+      log("collision-error", { message: error.message });
     }
-  }, round.secondsLimit * 1000 + 200);
+  }, round.secondsLimit * 1000);
 }
 
 function showRound(round) {
   currentRound = round;
   isSelecting = false;
+  rocketLane = 1;
+  updateRocketPosition();
   roundText.textContent = `Round ${round.roundNumber}/${round.totalRounds}`;
   setStatus("playing");
   renderOptions(round);
@@ -178,6 +196,21 @@ async function startGame() {
   }
 }
 
+async function resolveRocketCollision() {
+  if (!currentRound || isSelecting) {
+    return;
+  }
+
+  const selectedOption = currentRound.options[rocketLane];
+
+  if (!selectedOption) {
+    return;
+  }
+
+  triggerRocketBlast();
+  await selectWord(selectedOption.id);
+}
+
 async function selectWord(wordId) {
   if (!currentRound || isSelecting) {
     return;
@@ -185,7 +218,9 @@ async function selectWord(wordId) {
 
   const selectedRoundIndex = currentRound.roundIndex;
   isSelecting = true;
-  setOptionsDisabled(true);
+  optionsLayer.querySelectorAll(".word-option").forEach((word) => {
+    word.style.animationPlayState = "paused";
+  });
   updateControls(true);
 
   try {
@@ -200,7 +235,6 @@ async function selectWord(wordId) {
 
     if (data.stale) {
       isSelecting = false;
-      setOptionsDisabled(false);
       updateControls(true);
       log("stale-select", data);
       return;
@@ -219,7 +253,6 @@ async function selectWord(wordId) {
     }
   } catch (error) {
     isSelecting = false;
-    setOptionsDisabled(false);
     updateControls(true);
     setStatus("error");
     log("select-error", { message: error.message });
@@ -243,6 +276,18 @@ async function stopGame() {
 }
 
 startBtn.addEventListener("click", startGame);
+leftBtn.addEventListener("click", () => moveRocket(-1));
+rightBtn.addEventListener("click", () => moveRocket(1));
+
+window.addEventListener("keydown", (event) => {
+  if (event.key === "ArrowLeft") {
+    moveRocket(-1);
+  }
+
+  if (event.key === "ArrowRight") {
+    moveRocket(1);
+  }
+});
 
 replayBtn.addEventListener("click", () => {
   if (currentRound) {
@@ -252,4 +297,5 @@ replayBtn.addEventListener("click", () => {
 
 stopBtn.addEventListener("click", stopGame);
 
+updateRocketPosition();
 updateControls(false);

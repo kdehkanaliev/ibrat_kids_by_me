@@ -2,7 +2,7 @@
 
 Bu document mobile va frontend developerlar uchun audio-choice rocket game integration guide.
 
-O'yin logikasi: backend audio orqali bitta target word beradi, frontend esa 3 ta tushayotgan word option ko'rsatadi. User audio orqali eshitgan to'g'ri wordni tanlashi kerak.
+O'yin logikasi: backend audio orqali bitta target word beradi, frontend esa 3 ta tushayotgan word option ko'rsatadi. User rocketni chapga/o'ngga surib, audio orqali eshitgan to'g'ri word qatoriga olib kelishi kerak.
 
 ## Game Rules
 
@@ -10,7 +10,7 @@ O'yin logikasi: backend audio orqali bitta target word beradi, frontend esa 3 ta
 - 1 tasi to'g'ri answer.
 - 2 tasi distractor.
 - To'g'ri answer audio orqali beriladi.
-- User 7 sekund ichida tanlashi kerak.
+- User 7 sekund ichida rocketni to'g'ri word qatoriga olib kelishi kerak.
 - Wrong answer = `lost`.
 - Timeout = `lost`.
 - 5 ta round to'g'ri yechilsa = `won`.
@@ -135,10 +135,13 @@ Frontend nima qiladi:
 
 - `audio`ni play qiladi.
 - `options`dagi 3 ta wordni tushiradi.
-- `secondsLimit` bo'yicha 7 sekundlik timer boshlaydi.
-- User tanlaganda `select` endpoint chaqiradi.
+- Rocketni 3 qatordan birida ko'rsatadi.
+- User left/right bilan rocketni suradi.
+- `secondsLimit` oxirida rocket turgan qatordagi option uchun `select` endpoint chaqiradi.
 
 ### 2. Select Word
+
+Bu endpoint user wordni qo'lda bosganda emas, rocket wordga urilganda chaqiriladi. Frontend rocket qaysi qator/lane'da turgan bo'lsa, o'sha lane'dagi `option.id`ni yuboradi.
 
 Request:
 
@@ -387,11 +390,21 @@ async function startGame() {
 function showRound(round) {
   playAudio(round.audio);
   renderFallingWords(round.options);
+  resetRocketToMiddleLane();
   startTimer(round.secondsLimit);
 }
 
-async function onWordTap(option, round) {
+function onLeftButtonPress() {
+  moveRocketLeft();
+}
+
+function onRightButtonPress() {
+  moveRocketRight();
+}
+
+async function onWordHitsRocket(round) {
   disableOptions();
+  const option = round.options[currentRocketLane];
 
   const response = await api.post(
     "/game/audio-choice/select",

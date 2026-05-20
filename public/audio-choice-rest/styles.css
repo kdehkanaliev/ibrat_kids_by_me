@@ -36,7 +36,8 @@ h1 {
 }
 
 .stats,
-.controls {
+.controls,
+.move-controls {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -93,6 +94,12 @@ button:disabled {
   background: #475569;
 }
 
+#leftBtn,
+#rightBtn {
+  flex: 1 1 160px;
+  background: #7c3aed;
+}
+
 .stage {
   position: relative;
   height: min(560px, 58vh);
@@ -124,6 +131,11 @@ button:disabled {
   border-radius: 8px;
   background: #ffffff;
   color: #111827;
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  font-weight: 900;
+  text-align: center;
   box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
   animation: fall var(--fall-duration, 7s) linear forwards;
 }
@@ -142,7 +154,7 @@ button:disabled {
 
 .rocket {
   position: absolute;
-  left: 50%;
+  left: var(--rocket-left, 50%);
   bottom: 18px;
   width: 112px;
   transform: translateX(-50%);
@@ -152,6 +164,11 @@ button:disabled {
   color: #ffffff;
   background: #dc2626;
   font-weight: 900;
+  transition: left 160ms ease;
+}
+
+.rocket.blast {
+  animation: blast 220ms ease;
 }
 
 pre {
@@ -174,6 +191,23 @@ pre {
 
   to {
     transform: translateY(calc(min(560px, 58vh) - 124px));
+  }
+}
+
+@keyframes blast {
+  0% {
+    transform: translateX(-50%) scale(1);
+    filter: brightness(1);
+  }
+
+  50% {
+    transform: translateX(-50%) scale(1.18);
+    filter: brightness(1.7);
+  }
+
+  100% {
+    transform: translateX(-50%) scale(1);
+    filter: brightness(1);
   }
 }
 

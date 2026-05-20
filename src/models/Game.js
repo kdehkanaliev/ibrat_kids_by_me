@@ -444,6 +444,21 @@ function validateGameContent(type, content, correctAnswer) {
       }
       break;
 
+    case 'audio_choice':
+      if (!content.startEndpoint || typeof content.startEndpoint !== 'string') {
+        throw new Error('Audio choice game must have startEndpoint string');
+      }
+      if (!content.selectEndpoint || typeof content.selectEndpoint !== 'string') {
+        throw new Error('Audio choice game must have selectEndpoint string');
+      }
+      if (!content.stateEndpoint || typeof content.stateEndpoint !== 'string') {
+        throw new Error('Audio choice game must have stateEndpoint string');
+      }
+      if (!content.stopEndpoint || typeof content.stopEndpoint !== 'string') {
+        throw new Error('Audio choice game must have stopEndpoint string');
+      }
+      break;
+
     default:
       throw new Error(`Unknown game type: ${type}`);
   }

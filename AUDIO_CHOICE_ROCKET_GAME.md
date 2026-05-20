@@ -65,6 +65,8 @@ data:audio/mpeg;base64,...
 
 Frontend shu value'ni audio playerga source qilib beradi.
 
+O'yin start bo'lganda 5 ta round uchun target audio'lar oldindan parallel tayyorlanadi. Shu sababli birinchi round OpenAI TTS javobini kutishi mumkin, keyingi roundlar esa tezroq ochiladi.
+
 ## Public Test Page
 
 Browserda test qilish uchun:
@@ -74,6 +76,93 @@ http://127.0.0.1:5001/audio-choice-rest/
 ```
 
 Productionda mobile o'z UI'ini ishlatadi, bu sahifa faqat backend game flow test uchun.
+
+## Game Type Integration
+
+Bu o'yin boshqa game'lar qatorida dynamic game sifatida qaytadi. DB'ga alohida game seed qilish shart emas.
+
+Mobile app o'yinni topish uchun game list yoki game type listdan foydalanadi. `type` va `identifier` qiymati:
+
+```txt
+audio_choice
+```
+
+Qo'llab-quvvatlanadigan discovery route'lar:
+
+```http
+GET /api/game-types
+GET /api/game-types/audio_choice
+GET /api/game-types/audio_choice/games
+GET /api/games?type=audio_choice
+GET /api/games/audio_choice
+GET /api/games/random?type=audio_choice
+```
+
+Bu route'lar auth bilan ishlaydi:
+
+```http
+Authorization: Bearer <token>
+```
+
+`GET /api/game-types` yoki `GET /api/game-types/audio_choice` response ichida keladigan game type:
+
+```json
+{
+  "id": "audio_choice",
+  "name": "Audio Choice Rocket",
+  "identifier": "audio_choice",
+  "coverImage": "",
+  "description": "Audio-based rocket lane selection game",
+  "isActive": true,
+  "isDynamic": true
+}
+```
+
+`GET /api/games?type=audio_choice`, `GET /api/games/audio_choice`, `GET /api/games/random?type=audio_choice`, yoki `GET /api/game-types/audio_choice/games` ichida keladigan game:
+
+```json
+{
+  "id": "audio_choice",
+  "name": "Audio Choice Rocket",
+  "type": "audio_choice",
+  "level": 1,
+  "difficulty": "easy",
+  "content": {
+    "title": "Audio Choice Rocket",
+    "mode": "rocket_audio_choice",
+    "startEndpoint": "/game/audio-choice/start",
+    "selectEndpoint": "/game/audio-choice/select",
+    "stateEndpoint": "/game/audio-choice/state",
+    "stopEndpoint": "/game/audio-choice/stop",
+    "publicPreviewPath": "/audio-choice-rest/",
+    "requiresSessionId": true,
+    "requiresAuth": true,
+    "totalRounds": 5,
+    "optionsPerRound": 3,
+    "secondsPerRound": 7,
+    "inputMode": "rocket_lane_collision"
+  },
+  "correctAnswer": {
+    "type": "dynamic"
+  },
+  "points": 10,
+  "timeLimit": 35,
+  "isActive": true,
+  "isDynamic": true
+}
+```
+
+Mobile app shu game object ichidagi `content.startEndpoint`, `content.selectEndpoint`, `content.stateEndpoint`, `content.stopEndpoint` orqali real o'yin flow'ni boshlaydi.
+
+Lesson tugagandan keyingi flow:
+
+```txt
+1. Lesson tugaydi.
+2. App game listdan `type: "audio_choice"` game'ni oladi yoki oldindan bilgan endpoint bilan start qiladi.
+3. App `POST /game/audio-choice/start` chaqiradi.
+4. Backend barcha active course'lardagi playable wordlardan 5 round tayyorlaydi.
+5. User 5 roundni yutsa `won`, xato lane yoki timeout bo'lsa `lost`.
+```
 
 ## REST API
 
@@ -454,6 +543,17 @@ REST controller:
 
 ```txt
 src/controllers/game.controller.js
+```
+
+Dynamic game and game list integration:
+
+```txt
+src/controllers/gameController.js
+src/controllers/gameTypeController.js
+src/routes/gameRoutes.js
+src/routes/gameTypeRoutes.js
+src/middleware/validators.js
+src/models/Game.js
 ```
 
 REST/public route registration:

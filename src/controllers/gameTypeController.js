@@ -5,7 +5,11 @@ const {
   isBase64Image,
   uploadBase64ToS3,
 } = require('../middleware/upload');
-const { addDisplayItems, chainWordGame } = require('./gameController');
+const {
+  addDisplayItems,
+  chainWordGame,
+  audioChoiceRocketGame,
+} = require('./gameController');
 const chainWordStore = require('../store/chainWord.store');
 
 const getChainWordGameType = () => ({
@@ -18,6 +22,26 @@ const getChainWordGameType = () => ({
   isDynamic: true,
 });
 
+const getAudioChoiceGameType = () => ({
+  id: 'audio_choice',
+  name: 'Audio Choice Rocket',
+  identifier: 'audio_choice',
+  coverImage: '',
+  description: 'Audio-based rocket lane selection game',
+  isActive: true,
+  isDynamic: true,
+});
+
+const dynamicGameTypes = [getChainWordGameType, getAudioChoiceGameType];
+
+const getDynamicGameType = (id) => {
+  const gameTypeFactory = dynamicGameTypes.find(
+    (factory) => factory().identifier === id || factory().id === id,
+  );
+
+  return gameTypeFactory ? gameTypeFactory() : null;
+};
+
 // @desc    Get all game types
 // @route   GET /api/game-types
 // @access  Private
@@ -25,14 +49,17 @@ exports.getGameTypes = async (req, res) => {
   try {
     // Empty object fetches all documents
     const gameTypes = await GameType.find({}).sort({ name: 1 }).lean();
-    const chainWordGameType = getChainWordGameType();
-    const hasChainWord = gameTypes.some(
-      (gameType) => gameType.identifier === chainWordGameType.identifier,
-    );
 
-    if (!hasChainWord) {
-      gameTypes.push(chainWordGameType);
-    }
+    dynamicGameTypes.forEach((getGameType) => {
+      const dynamicGameType = getGameType();
+      const alreadyExists = gameTypes.some(
+        (gameType) => gameType.identifier === dynamicGameType.identifier,
+      );
+
+      if (!alreadyExists) {
+        gameTypes.push(dynamicGameType);
+      }
+    });
 
     res.status(200).json({
       success: true,
@@ -56,10 +83,12 @@ exports.getGameTypes = async (req, res) => {
 // @access  Private
 exports.getGameType = async (req, res) => {
   try {
-    if (req.params.id === 'chain_word') {
+    const dynamicGameType = getDynamicGameType(req.params.id);
+
+    if (dynamicGameType) {
       return res.status(200).json({
         success: true,
-        data: getChainWordGameType(),
+        data: dynamicGameType,
       });
     }
 
@@ -106,15 +135,20 @@ exports.getGameType = async (req, res) => {
 // @access  Private
 exports.getGamesByType = async (req, res) => {
   try {
-    if (req.params.id === 'chain_word') {
-      const chainWordGameType = getChainWordGameType();
+    const dynamicGameType = getDynamicGameType(req.params.id);
+
+    if (dynamicGameType) {
+      const dynamicGame =
+        dynamicGameType.identifier === 'chain_word'
+          ? chainWordGame
+          : audioChoiceRocketGame;
 
       return res.status(200).json({
         success: true,
-        gameType: chainWordGameType.name,
-        identifier: chainWordGameType.identifier,
+        gameType: dynamicGameType.name,
+        identifier: dynamicGameType.identifier,
         count: 1,
-        data: [chainWordGame],
+        data: [dynamicGame],
       });
     }
 

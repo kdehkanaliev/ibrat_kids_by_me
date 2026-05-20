@@ -24,12 +24,53 @@ const chainWordGame = {
   isDynamic: true,
 };
 
-const shouldIncludeChainWordGame = (type, difficulty) => {
-  if (type && type !== 'chain_word') return false;
-  if (difficulty && difficulty !== chainWordGame.difficulty) return false;
-
-  return true;
+const audioChoiceRocketGame = {
+  id: 'audio_choice',
+  name: 'Audio Choice Rocket',
+  type: 'audio_choice',
+  level: 1,
+  difficulty: 'easy',
+  content: {
+    title: 'Audio Choice Rocket',
+    mode: 'rocket_audio_choice',
+    startEndpoint: '/game/audio-choice/start',
+    selectEndpoint: '/game/audio-choice/select',
+    stateEndpoint: '/game/audio-choice/state',
+    stopEndpoint: '/game/audio-choice/stop',
+    publicPreviewPath: '/audio-choice-rest/',
+    requiresSessionId: true,
+    requiresAuth: true,
+    totalRounds: 5,
+    optionsPerRound: 3,
+    secondsPerRound: 7,
+    inputMode: 'rocket_lane_collision',
+  },
+  correctAnswer: {
+    type: 'dynamic',
+  },
+  points: 10,
+  timeLimit: 35,
+  isActive: true,
+  isDynamic: true,
 };
+
+const dynamicGames = [chainWordGame, audioChoiceRocketGame];
+
+const getDynamicGame = (id) =>
+  dynamicGames.find((game) => game.id === id || game.type === id);
+
+const getDynamicGamesForFilters = (type, difficulty) =>
+  dynamicGames.filter((game) => {
+    if (type && type !== game.type && type !== game.id) return false;
+    if (difficulty && difficulty !== game.difficulty) return false;
+
+    return true;
+  });
+
+const shouldIncludeChainWordGame = (type, difficulty) =>
+  getDynamicGamesForFilters(type, difficulty).some(
+    (game) => game.id === chainWordGame.id,
+  );
 
 const shuffleArray = (arr = []) => {
   const array = [...arr];
@@ -136,9 +177,10 @@ const processGameForResponse = (game) => {
 exports.getGames = async (req, res) => {
   try {
     const { type, difficulty } = req.query;
+    const dynamicGamesForFilters = getDynamicGamesForFilters(type, difficulty);
 
-    if (type === 'chain_word') {
-      if (!shouldIncludeChainWordGame(type, difficulty)) {
+    if (type && getDynamicGame(type)) {
+      if (!dynamicGamesForFilters.length) {
         return res.status(200).json({
           success: true,
           count: 0,
@@ -148,8 +190,8 @@ exports.getGames = async (req, res) => {
 
       return res.status(200).json({
         success: true,
-        count: 1,
-        data: [chainWordGame],
+        count: dynamicGamesForFilters.length,
+        data: dynamicGamesForFilters,
       });
     }
 
@@ -167,8 +209,8 @@ exports.getGames = async (req, res) => {
 
     games.forEach(addDisplayItems);
 
-    if (shouldIncludeChainWordGame(type, difficulty)) {
-      games.unshift(chainWordGame);
+    if (dynamicGamesForFilters.length) {
+      games.unshift(...dynamicGamesForFilters);
     }
 
     res.status(200).json({
@@ -179,11 +221,13 @@ exports.getGames = async (req, res) => {
   } catch (error) {
     const { type, difficulty } = req.query;
 
-    if (shouldIncludeChainWordGame(type, difficulty)) {
+    const dynamicGamesForFilters = getDynamicGamesForFilters(type, difficulty);
+
+    if (dynamicGamesForFilters.length) {
       return res.status(200).json({
         success: true,
-        count: 1,
-        data: [chainWordGame],
+        count: dynamicGamesForFilters.length,
+        data: dynamicGamesForFilters,
         warning: 'Old games database is unavailable',
       });
     }
@@ -204,10 +248,12 @@ exports.getGames = async (req, res) => {
 // @access  Private
 exports.getGame = async (req, res) => {
   try {
-    if (req.params.id === 'chain_word') {
+    const dynamicGame = getDynamicGame(req.params.id);
+
+    if (dynamicGame) {
       return res.status(200).json({
         success: true,
-        data: chainWordGame,
+        data: dynamicGame,
       });
     }
 
@@ -240,11 +286,12 @@ exports.getGame = async (req, res) => {
 exports.getRandomGame = async (req, res) => {
   try {
     const { type } = req.query;
+    const dynamicGame = getDynamicGame(type);
 
-    if (type === 'chain_word') {
+    if (dynamicGame) {
       return res.status(200).json({
         success: true,
-        data: chainWordGame,
+        data: dynamicGame,
       });
     }
 
@@ -286,7 +333,14 @@ exports.createGame = async (req, res) => {
   try {
     // Validate that the game type exists
     if (req.body.type) {
-      const gameType = await GameType.findOne({ identifier: req.body.type.toLowerCase(), isActive: true });
+      const gameTypeIdentifier = req.body.type.toLowerCase();
+      const gameType =
+        getDynamicGame(gameTypeIdentifier) ||
+        (await GameType.findOne({
+          identifier: gameTypeIdentifier,
+          isActive: true,
+        }));
+
       if (!gameType) {
         return res.status(400).json({
           success: false,
@@ -361,7 +415,14 @@ exports.updateGame = async (req, res) => {
 
     // Validate that the game type exists if it's being updated
     if (req.body.type) {
-      const gameType = await GameType.findOne({ identifier: req.body.type.toLowerCase(), isActive: true });
+      const gameTypeIdentifier = req.body.type.toLowerCase();
+      const gameType =
+        getDynamicGame(gameTypeIdentifier) ||
+        (await GameType.findOne({
+          identifier: gameTypeIdentifier,
+          isActive: true,
+        }));
+
       if (!gameType) {
         return res.status(400).json({
           success: false,
@@ -478,3 +539,5 @@ exports.deleteGame = async (req, res) => {
 
 exports.addDisplayItems = addDisplayItems;
 exports.chainWordGame = chainWordGame;
+exports.audioChoiceRocketGame = audioChoiceRocketGame;
+exports.getDynamicGame = getDynamicGame;

@@ -45,12 +45,20 @@ const getRedisClient = () => {
   if (!redisClient) {
     throw new Error("Redis client not initialized. Call connectRedis() first.");
   }
+
+  if (!redisClient.isOpen || !redisClient.isReady) {
+    throw new Error("Redis client is not ready.");
+  }
+
   return redisClient;
 };
 
 const disconnectRedis = async () => {
   if (redisClient) {
-    await redisClient.quit();
+    if (redisClient.isOpen) {
+      await redisClient.quit();
+    }
+
     redisClient = null;
     console.log("Redis client disconnected");
   }

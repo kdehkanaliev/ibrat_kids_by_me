@@ -44,6 +44,8 @@ router.get('/', protect, getGameTypes);
 router.get('/chain_word', protect, getGameType);
 router.get('/chain_word/games', protect, getGamesByType);
 router.put('/chain_word/cover-image', protect, adminOnly, updateChainWordCoverImage);
+router.get('/audio_choice', protect, getGameType);
+router.get('/audio_choice/games', protect, getGamesByType);
 
 /**
  * @swagger

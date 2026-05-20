@@ -131,6 +131,7 @@ const gameValidation = {
         'image_select',
         'rolling_select',
         'chain_word',
+        'audio_choice',
       ])
       .withMessage('Invalid game type'),
     body('level')
@@ -187,6 +188,7 @@ const gameValidation = {
         'image_select',
         'rolling_select',
         'chain_word',
+        'audio_choice',
       ])
       .withMessage('Invalid game type'),
     body('level')
@@ -234,6 +236,7 @@ const gameValidation = {
         'image_select',
         'rolling_select',
         'chain_word',
+        'audio_choice',
       ])
       .withMessage('Invalid game type'),
     query('difficulty')
@@ -300,6 +303,7 @@ const progressValidation = {
         'image_select',
         'rolling_select',
         'chain_word',
+        'audio_choice',
       ])
       .withMessage('Invalid game type'),
     validate,

@@ -8,6 +8,29 @@ const isStarSystemEnabled = () => {
   return process.env.STARS_ENABLED !== 'false';
 };
 
+const isRedisUnavailableError = (error) => {
+  const message = String(error?.message || '').toLowerCase();
+
+  return (
+    message.includes('redis client') ||
+    message.includes('client is closed') ||
+    message.includes('socket closed') ||
+    message.includes('connection is closed') ||
+    message.includes('the client is closed')
+  );
+};
+
+const skipStarsBecauseRedisIsUnavailable = (req, next) => {
+  req.starInfo = {
+    remaining: -1,
+    resetAt: null,
+    deducted: false,
+    reason: 'redis_unavailable',
+  };
+
+  return next();
+};
+
 /**
  * Middleware to check and deduct stars for protected routes
  * Must be used after the 'protect' auth middleware
@@ -103,6 +126,11 @@ exports.requireStar = async (req, res, next) => {
 
     next();
   } catch (error) {
+    if (isRedisUnavailableError(error)) {
+      console.warn('Star system skipped because Redis is unavailable');
+      return skipStarsBecauseRedisIsUnavailable(req, next);
+    }
+
     console.error('Star middleware error:', error);
     return res.status(500).json({
       success: false,

@@ -421,6 +421,8 @@ async function getAudioChoiceState(req, res, next) {
   }
 }
 
+//hi
+
 async function stopAudioChoiceGame(req, res, next) {
   try {
     const sessionId = getSessionId(req);

@@ -1,0 +1,269 @@
+const Course = require("../models/Course");
+const { generateTTSAudio } = require("../utils/tts");
+
+const OPTION_COUNT = 3;
+const ROUND_COUNT = 5;
+const ROUND_TIMEOUT_MS = 7000;
+const audioCache = new Map();
+
+function normalizeText(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]|_/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function getWordCount(value) {
+  return normalizeText(value).split(" ").filter(Boolean).length;
+}
+
+function isPlayableWord(value) {
+  const wordCount = getWordCount(value);
+  return wordCount > 0 && wordCount <= 2;
+}
+
+function getVideoWords(video) {
+  const words = (Array.isArray(video.words) ? video.words : [])
+    .filter((word) => typeof word === "string" && isPlayableWord(word))
+    .map((word) => word.trim());
+
+  if (words.length > 0) {
+    return words;
+  }
+
+  return typeof video.title === "string" && isPlayableWord(video.title)
+    ? [video.title.trim()]
+    : [];
+}
+
+function getUniqueWords(words) {
+  const seen = new Set();
+  const result = [];
+
+  words.forEach((word) => {
+    const normalized = normalizeText(word);
+
+    if (!normalized || seen.has(normalized)) {
+      return;
+    }
+
+    seen.add(normalized);
+    result.push({
+      id: normalized,
+      text: word.trim(),
+      normalized,
+    });
+  });
+
+  return result;
+}
+
+function shuffle(items) {
+  const copy = [...items];
+
+  for (let index = copy.length - 1; index > 0; index -= 1) {
+    const randomIndex = Math.floor(Math.random() * (index + 1));
+    [copy[index], copy[randomIndex]] = [copy[randomIndex], copy[index]];
+  }
+
+  return copy;
+}
+
+function sample(items, count) {
+  return shuffle(items).slice(0, count);
+}
+
+async function getAllPlayableWords() {
+  const courses = await Course.find({ isActive: true })
+    .select("course_videos.title course_videos.words")
+    .lean();
+
+  const words = courses.flatMap((course) =>
+    (course.course_videos || []).flatMap(getVideoWords),
+  );
+
+  return getUniqueWords(words);
+}
+
+async function getAudioForWord(word) {
+  const cacheKey = normalizeText(word);
+
+  if (audioCache.has(cacheKey)) {
+    return audioCache.get(cacheKey);
+  }
+
+  const audio = await generateTTSAudio(word);
+  audioCache.set(cacheKey, audio);
+
+  return audio;
+}
+
+function buildRoundOptions(allWords, target) {
+  const distractors = sample(
+    allWords.filter((word) => word.normalized !== target.normalized),
+    OPTION_COUNT - 1,
+  );
+
+  return shuffle([target, ...distractors]).map((word) => ({
+    id: word.id,
+    text: word.text,
+  }));
+}
+
+module.exports = (io) => {
+  io.on("connection", (socket) => {
+    let gameState = null;
+    let timeoutId = null;
+
+    function clearRoundTimeout() {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+    }
+
+    function emitGameOver(status, reason) {
+      if (!gameState || gameState.status !== "playing") {
+        return;
+      }
+
+      gameState.status = status;
+      clearRoundTimeout();
+
+      socket.emit("audio-choice-game-over", {
+        status,
+        reason,
+        roundIndex: gameState.roundIndex,
+        totalRounds: ROUND_COUNT,
+        correctAnswerId: gameState.currentRound
+          ? gameState.currentRound.target.id
+          : "",
+        correctAnswerText: gameState.currentRound
+          ? gameState.currentRound.target.text
+          : "",
+      });
+    }
+
+    async function emitRound() {
+      if (!gameState || gameState.status !== "playing") {
+        return;
+      }
+
+      clearRoundTimeout();
+
+      if (gameState.roundIndex >= ROUND_COUNT) {
+        emitGameOver("won", "completed");
+        return;
+      }
+
+      const target = gameState.roundTargets[gameState.roundIndex];
+      const options = buildRoundOptions(gameState.allWords, target);
+      const audio = await getAudioForWord(target.text);
+
+      gameState.currentRound = {
+        target,
+        options,
+      };
+
+      socket.emit("audio-choice-round", {
+        status: gameState.status,
+        roundIndex: gameState.roundIndex,
+        roundNumber: gameState.roundIndex + 1,
+        totalRounds: ROUND_COUNT,
+        secondsLimit: ROUND_TIMEOUT_MS / 1000,
+        audio,
+        options,
+      });
+
+      timeoutId = setTimeout(() => {
+        emitGameOver("lost", "timeout");
+      }, ROUND_TIMEOUT_MS);
+    }
+
+    socket.on("audio-choice-start-game", async () => {
+      try {
+        clearRoundTimeout();
+
+        const allWords = await getAllPlayableWords();
+
+        if (allWords.length < OPTION_COUNT) {
+          socket.emit("audio-choice-error", {
+            message: "At least three playable words are required",
+          });
+          return;
+        }
+
+        gameState = {
+          status: "playing",
+          allWords,
+          roundTargets: sample(allWords, Math.min(ROUND_COUNT, allWords.length)),
+          roundIndex: 0,
+          currentRound: null,
+        };
+
+        if (gameState.roundTargets.length < ROUND_COUNT) {
+          gameState.roundTargets = Array.from({ length: ROUND_COUNT }, (_, index) =>
+            allWords[index % allWords.length],
+          );
+        }
+
+        await emitRound();
+      } catch (error) {
+        socket.emit("audio-choice-error", {
+          message: error.message || "Could not start audio choice game",
+        });
+      }
+    });
+
+    socket.on("audio-choice-select-word", async (payload = {}) => {
+      if (!gameState || gameState.status !== "playing" || !gameState.currentRound) {
+        socket.emit("audio-choice-error", {
+          message: "Game has not started",
+        });
+        return;
+      }
+
+      const selectedId = normalizeText(payload.wordId || payload.word || "");
+      const correctId = gameState.currentRound.target.id;
+      const requestedRoundIndex =
+        payload.roundIndex === undefined ? null : Number(payload.roundIndex);
+
+      if (
+        requestedRoundIndex !== null &&
+        requestedRoundIndex !== gameState.roundIndex
+      ) {
+        socket.emit("audio-choice-stale-selection", {
+          message: "Selection ignored because it belongs to an old round",
+          roundIndex: gameState.roundIndex,
+          totalRounds: ROUND_COUNT,
+        });
+        return;
+      }
+
+      if (selectedId !== correctId) {
+        emitGameOver("lost", "wrong_answer");
+        return;
+      }
+
+      clearRoundTimeout();
+      socket.emit("audio-choice-result", {
+        isCorrect: true,
+        roundIndex: gameState.roundIndex,
+        selectedId,
+        correctAnswerId: correctId,
+      });
+
+      gameState.roundIndex += 1;
+      await emitRound();
+    });
+
+    socket.on("audio-choice-stop-game", () => {
+      emitGameOver("stopped", "stopped");
+    });
+
+    socket.on("disconnect", () => {
+      clearRoundTimeout();
+    });
+  });
+};

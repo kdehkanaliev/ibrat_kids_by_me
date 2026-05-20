@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Audio Choice Rocket</title>
+    <link rel="stylesheet" href="/audio-choice-rest/styles.css" />
+  </head>
+  <body>
+    <main>
+      <section class="hud">
+        <h1>Audio Choice Rocket</h1>
+        <div class="stats">
+          <span id="roundText">Round 0/5</span>
+          <span id="timerText">7</span>
+          <span id="statusText">idle</span>
+        </div>
+        <label class="token-field">
+          <span>Token</span>
+          <input id="tokenInput" type="password" autocomplete="off" />
+        </label>
+        <div class="controls">
+          <button id="startBtn" type="button">Start</button>
+          <button id="replayBtn" type="button" disabled>Replay Audio</button>
+          <button id="stopBtn" type="button" disabled>Stop</button>
+        </div>
+      </section>
+
+      <section class="stage" aria-label="Rocket game stage">
+        <div id="optionsLayer" class="options-layer"></div>
+        <div class="rocket">Rocket</div>
+      </section>
+
+      <pre id="log"></pre>
+    </main>
+
+    <script src="/audio-choice-rest/app.js"></script>
+  </body>
+</html>

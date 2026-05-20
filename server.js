@@ -34,7 +34,15 @@ connectRedis().catch((err) => {
   console.error("Star system will not work without Redis connection");
 });
 
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        "media-src": ["'self'", "data:", "blob:"],
+      },
+    },
+  }),
+);
 app.use(cors());
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
@@ -404,6 +412,7 @@ global.io = io;
 
 require("./src/sockets/chat.socket")(io);
 require("./src/sockets/audioTest.socket")(io);
+require("./src/sockets/audioChoice.socket")(io);
 
 app.use("/api/users", userRoutes);
 app.use("/api/games", gameRoutes);
@@ -424,6 +433,10 @@ app.use(
   "/audio-test",
   express.static(path.join(__dirname, "public/audio-test")),
 );
+app.use(
+  "/audio-choice-rest",
+  express.static(path.join(__dirname, "public/audio-choice-rest")),
+);
 
 const gameService = require("./src/services/game.service");
 const gameController = require("./src/controllers/game.controller");
@@ -431,6 +444,10 @@ const User = require("./src/models/User");
 
 app.post("/game/play", protect, gameController.playRound);
 app.post("/game/reset", protect, gameController.resetGame);
+app.post("/game/audio-choice/start", protect, gameController.startAudioChoiceGame);
+app.post("/game/audio-choice/select", protect, gameController.selectAudioChoiceWord);
+app.get("/game/audio-choice/state", protect, gameController.getAudioChoiceState);
+app.post("/game/audio-choice/stop", protect, gameController.stopAudioChoiceGame);
 
 app.get("/health", (req, res) => {
   res.status(200).json({

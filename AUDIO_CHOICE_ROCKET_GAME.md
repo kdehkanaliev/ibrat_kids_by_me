@@ -12,7 +12,7 @@ O'yin logikasi: backend audio orqali bitta target word beradi, frontend esa 3 ta
 - To'g'ri answer audio orqali beriladi.
 - User 7 sekund ichida rocketni to'g'ri word qatoriga olib kelishi kerak.
 - Wrong answer = `lost`.
-- Timeout = `lost`.
+- Agar selection yuborilmasa va state check qilinsa, timeout = `lost`.
 - 5 ta round to'g'ri yechilsa = `won`.
 - So'zlar barcha active courselardan olinadi.
 - 3+ so'zli phrase'lar skip qilinadi.
@@ -179,7 +179,8 @@ Lesson tugagandan keyingi flow:
 2. App game listdan `type: "audio_choice"` game'ni oladi yoki oldindan bilgan endpoint bilan start qiladi.
 3. App `POST /game/audio-choice/start` chaqiradi.
 4. Backend barcha active course'lardagi playable wordlardan 5 round tayyorlaydi.
-5. User 5 roundni yutsa `won`, xato lane yoki timeout bo'lsa `lost`.
+5. User 5 roundni yutsa `won`, xato lane bo'lsa `lost`.
+6. Agar selection umuman yuborilmasa va state check qilinsa, timeout bo'ladi.
 ```
 
 ## REST API
@@ -272,6 +273,8 @@ Body:
 ```
 
 Muhim: `roundIndex` yuborish kerak. Bu duplicate click yoki eski rounddan kelgan request keyingi roundni avtomatik o'tkazib yubormasligi uchun ishlatiladi.
+
+`select` endpoint javobni timeoutdan oldin tekshiradi. Ya'ni 7 sekund tugaganda rocket wordga urilib, frontend selected word yuborsa, backend shu selected wordni qabul qiladi. Timeout faqat selection kelmasa va client `GET /game/audio-choice/state` orqali holatni tekshirsa qaytadi.
 
 Correct answer response, keyingi round bor bo'lsa:
 

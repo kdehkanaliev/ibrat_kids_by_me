@@ -444,10 +444,26 @@ const User = require("./src/models/User");
 
 app.post("/game/play", protect, gameController.playRound);
 app.post("/game/reset", protect, gameController.resetGame);
-app.post("/game/audio-choice/start", protect, gameController.startAudioChoiceGame);
-app.post("/game/audio-choice/select", protect, gameController.selectAudioChoiceWord);
-app.get("/game/audio-choice/state", protect, gameController.getAudioChoiceState);
-app.post("/game/audio-choice/stop", protect, gameController.stopAudioChoiceGame);
+app.post(
+  "/game/audio-choice/start",
+  protect,
+  gameController.startAudioChoiceGame,
+);
+app.post(
+  "/game/audio-choice/select",
+  protect,
+  gameController.selectAudioChoiceWord,
+);
+app.get(
+  "/game/audio-choice/state",
+  protect,
+  gameController.getAudioChoiceState,
+);
+app.post(
+  "/game/audio-choice/stop",
+  protect,
+  gameController.stopAudioChoiceGame,
+);
 
 app.get("/health", (req, res) => {
   res.status(200).json({

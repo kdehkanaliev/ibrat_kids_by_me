@@ -313,18 +313,6 @@ async function selectAudioChoiceWord(req, res, next) {
       });
     }
 
-    const timeoutGameOver = applyAudioChoiceTimeout(session);
-
-    if (timeoutGameOver) {
-      return res.status(200).json({
-        success: true,
-        data: {
-          sessionId,
-          gameOver: timeoutGameOver,
-        },
-      });
-    }
-
     if (session.status !== "playing" || !session.currentRound) {
       return res.status(200).json({
         success: true,

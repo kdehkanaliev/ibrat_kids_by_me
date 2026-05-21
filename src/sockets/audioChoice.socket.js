@@ -199,6 +199,8 @@ module.exports = (io) => {
         totalRounds: ROUND_COUNT,
         secondsLimit: ROUND_TIMEOUT_MS / 1000,
         audio,
+        correctAnswerId: target.id,
+        correctAnswerText: target.text,
         options,
       });
 

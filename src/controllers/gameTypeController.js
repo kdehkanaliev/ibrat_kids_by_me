@@ -4,6 +4,7 @@ const Scene = require('../models/Scene');
 const {
   isBase64Image,
   uploadBase64ToS3,
+  deleteS3ObjectByUrl,
 } = require('../middleware/upload');
 const {
   addDisplayItems,
@@ -11,6 +12,7 @@ const {
   audioChoiceRocketGame,
 } = require('./gameController');
 const chainWordStore = require('../store/chainWord.store');
+const audioChoiceStore = require('../store/audioChoice.store');
 
 const getChainWordGameType = () => ({
   id: 'chain_word',
@@ -26,7 +28,7 @@ const getAudioChoiceGameType = () => ({
   id: 'audio_choice',
   name: 'Audio Choice Rocket',
   identifier: 'audio_choice',
-  coverImage: '',
+  coverImage: audioChoiceStore.getCoverImage(),
   description: 'Audio-based rocket lane selection game',
   isActive: true,
   isDynamic: true,
@@ -255,6 +257,57 @@ exports.updateChainWordCoverImage = async (req, res) => {
       error: {
         code: 'SERVER_ERROR',
         message: 'Error updating Chain Word cover image',
+        details: error.message,
+      },
+    });
+  }
+};
+
+// @desc    Update Audio Choice cover image
+// @route   PUT /api/game-types/audio_choice/cover-image
+// @access  Private/Admin
+exports.updateAudioChoiceCoverImage = async (req, res) => {
+  try {
+    const { coverImage } = req.body;
+
+    if (typeof coverImage !== 'string' || !coverImage.trim()) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'coverImage must be a non-empty string',
+        },
+      });
+    }
+
+    const previousCoverImage = audioChoiceStore.getCoverImage();
+    const nextCoverImage = isBase64Image(coverImage)
+      ? await uploadBase64ToS3(coverImage, 'game-types/audio-choice')
+      : coverImage.trim();
+
+    if (previousCoverImage && previousCoverImage !== nextCoverImage) {
+      try {
+        await deleteS3ObjectByUrl(previousCoverImage);
+      } catch (deleteError) {
+        console.warn(
+          'Could not delete previous Audio Choice cover image:',
+          deleteError.message,
+        );
+      }
+    }
+
+    audioChoiceStore.setCoverImage(nextCoverImage);
+
+    res.status(200).json({
+      success: true,
+      data: getAudioChoiceGameType(),
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error updating Audio Choice cover image',
         details: error.message,
       },
     });

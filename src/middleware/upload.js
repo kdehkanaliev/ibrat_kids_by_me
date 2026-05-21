@@ -1,6 +1,6 @@
 const multer = require('multer');
 const multerS3 = require('multer-s3');
-const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
+const { S3Client, PutObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
 const path = require('path');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
@@ -88,6 +88,44 @@ const uploadBufferToS3 = async (buffer, folder, mimeType, originalName) => {
   await s3Client.send(command);
 
   return `https://${process.env.AWS_S3_BUCKET}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`;
+};
+
+const getS3KeyFromUrl = (fileUrl) => {
+  if (typeof fileUrl !== 'string' || !fileUrl.trim()) {
+    return null;
+  }
+
+  try {
+    const parsedUrl = new URL(fileUrl);
+    const bucket = process.env.AWS_S3_BUCKET;
+    const region = process.env.AWS_REGION;
+    const expectedHost = `${bucket}.s3.${region}.amazonaws.com`;
+
+    if (parsedUrl.hostname !== expectedHost) {
+      return null;
+    }
+
+    return decodeURIComponent(parsedUrl.pathname.replace(/^\/+/, ''));
+  } catch (_error) {
+    return null;
+  }
+};
+
+const deleteS3ObjectByUrl = async (fileUrl) => {
+  const key = getS3KeyFromUrl(fileUrl);
+
+  if (!key) {
+    return false;
+  }
+
+  const command = new DeleteObjectCommand({
+    Bucket: process.env.AWS_S3_BUCKET,
+    Key: key,
+  });
+
+  await s3Client.send(command);
+
+  return true;
 };
 
 const uploadCourse = (req, res, next) => {
@@ -610,6 +648,7 @@ module.exports = {
   uploadBase64VideoToS3,
   uploadBase64VideoToS3WithCrop,
   uploadBufferToS3,
+  deleteS3ObjectByUrl,
   processBase64Images,
   processAndUploadVideo,
   getVideoDuration,

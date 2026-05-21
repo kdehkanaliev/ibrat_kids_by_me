@@ -118,6 +118,24 @@ Authorization: Bearer <token>
 }
 ```
 
+Cover image update qilish uchun admin route:
+
+```http
+PUT /api/game-types/audio_choice/cover-image
+Content-Type: application/json
+Authorization: Bearer <admin-token>
+```
+
+Body:
+
+```json
+{
+  "coverImage": "data:image/png;base64,..."
+}
+```
+
+`coverImage` base64 image yoki tayyor image URL bo'lishi mumkin. Agar oldin cover image bo'lmasa, shu rasm saqlanadi. Agar oldin cover image bo'lsa va u backend S3 bucketidagi rasm bo'lsa, backend eski rasmni o'chirib yangi rasmni saqlaydi.
+
 `GET /api/games?type=audio_choice`, `GET /api/games/audio_choice`, `GET /api/games/random?type=audio_choice`, yoki `GET /api/game-types/audio_choice/games` ichida keladigan game:
 
 ```json
@@ -210,6 +228,8 @@ Backend response:
       "secondsLimit": 7,
       "expiresAt": "2026-05-20T12:00:07.000Z",
       "audio": "data:audio/mpeg;base64,...",
+      "correctAnswerId": "apple",
+      "correctAnswerText": "Apple",
       "options": [
         { "id": "apple", "text": "Apple" },
         { "id": "banana", "text": "Banana" },
@@ -223,6 +243,7 @@ Backend response:
 Frontend nima qiladi:
 
 - `audio`ni play qiladi.
+- Kerak bo'lsa `correctAnswerId` va `correctAnswerText`ni internal state'da saqlaydi.
 - `options`dagi 3 ta wordni tushiradi.
 - Rocketni 3 qatordan birida ko'rsatadi.
 - User left/right bilan rocketni suradi.
@@ -273,6 +294,8 @@ Correct answer response, keyingi round bor bo'lsa:
       "secondsLimit": 7,
       "expiresAt": "2026-05-20T12:00:14.000Z",
       "audio": "data:audio/mpeg;base64,...",
+      "correctAnswerId": "pear",
+      "correctAnswerText": "Pear",
       "options": [
         { "id": "pear", "text": "Pear" },
         { "id": "apple", "text": "Apple" },
@@ -553,7 +576,9 @@ src/controllers/gameTypeController.js
 src/routes/gameRoutes.js
 src/routes/gameTypeRoutes.js
 src/middleware/validators.js
+src/middleware/upload.js
 src/models/Game.js
+src/store/audioChoice.store.js
 ```
 
 REST/public route registration:

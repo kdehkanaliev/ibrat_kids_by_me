@@ -206,6 +206,8 @@ async function buildAudioChoiceRound(session) {
       secondsLimit: AUDIO_CHOICE_ROUND_TIMEOUT_MS / 1000,
       expiresAt: new Date(session.expiresAt).toISOString(),
       audio,
+      correctAnswerId: target.id,
+      correctAnswerText: target.text,
       options,
     },
   };

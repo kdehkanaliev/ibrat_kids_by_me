@@ -31,19 +31,21 @@ Agar lesson ichida `words` bo'sh bo'lsa, backend lesson title'dan foydalanadi:
 Course.course_videos[].title
 ```
 
-Faqat 1 yoki 2 so'zli itemlar o'yinga kiradi.
+Faqat 1 ta so'zdan iborat itemlar o'yinga kiradi.
 
 Qoladi:
 
 ```txt
 Apple
-Good morning
-Teddy bear
+Banana
+Chair
 ```
 
 Skip bo'ladi:
 
 ```txt
+Good morning
+Teddy bear
 My name is
 Nice to meet you
 How are you

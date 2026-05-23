@@ -32,7 +32,7 @@ function getWordCount(value) {
 
 function isPlayableAudioChoiceWord(value) {
   const wordCount = getWordCount(value);
-  return wordCount > 0 && wordCount <= 2;
+  return wordCount === 1;
 }
 
 function getAudioChoiceVideoWords(video) {

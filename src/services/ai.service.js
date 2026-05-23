@@ -52,6 +52,7 @@ GAME RULES:
 - No explanations, no JSON, no punctuation
 - Only return a single lowercase word
 - If no valid word exists, return: NO_WORD
+-The word you return must be for kids
 
 User word: ${word}
 Last letter: ${letter}

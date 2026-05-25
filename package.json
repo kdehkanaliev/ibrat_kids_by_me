@@ -39,9 +39,6 @@
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.1"
   },
-  "optionalDependencies": {
-    "vosk": "^0.3.39"
-  },
   "devDependencies": {
     "nodemon": "^3.0.1"
   }

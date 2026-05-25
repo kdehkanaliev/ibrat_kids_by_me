@@ -2449,7 +2449,7 @@ Authorization: Bearer <token>
 
 #### Evaluate Pronunciation
 
-Evaluates a spoken word locally with Vosk speech recognition. Returns a score (0-100) by comparing recognized text with the target word.
+Evaluates the pronunciation of a spoken word using OpenAI. Returns a detailed score (0-100) with feedback on pronunciation accuracy.
 
 ```http
 POST /api/tasks/evaluate-pronunciation
@@ -2475,11 +2475,13 @@ Form Data:
     "target_word": "hello",
     "score": 85,
     "recognized_as": "hello",
-    "issues": [],
-    "tips": [],
-    "confidence": 0.85,
-    "status": "ok",
-    "correct": true
+    "issues": ["Slight vowel quality difference in /e/"],
+    "tips": [
+      "Try to hold the /e/ sound a bit longer",
+      "Ensure clear /l/ articulation"
+    ],
+    "confidence": 0.95,
+    "status": "ok"
   }
 }
 ```
@@ -2495,15 +2497,14 @@ Form Data:
   - 30-49: Major mispronunciation
   - 1-29: Mostly incorrect
   - 0: Unscorable (no audio/corrupted)
-- `recognized_as` - What Vosk recognized (empty if unscorable)
-- `issues` - Array of simple mismatch notes
-- `tips` - Array of simple practice tips
-- `confidence` - Similarity score level (0-1)
+- `recognized_as` - What word the AI recognized (empty if unscorable)
+- `issues` - Array of specific pronunciation problems identified
+- `tips` - Array of actionable practice tips
+- `confidence` - AI confidence level (0-1)
 - `status` - Evaluation status:
   - `"ok"` - Successfully evaluated
   - `"unclear"` - Audio ambiguous but gradable
   - `"unscorable"` - Cannot evaluate (score will be 0)
-- `correct` - Whether the recognized text matched the target threshold
 
 **cURL Example:**
 
@@ -2540,14 +2541,14 @@ Missing target word (400):
 }
 ```
 
-Vosk config error (500):
+API error (500):
 
 ```json
 {
   "success": false,
   "error": {
-    "code": "CONFIG_ERROR",
-    "message": "Vosk model not found",
+    "code": "API_ERROR",
+    "message": "OpenAI API quota exceeded",
     "details": "..."
   }
 }
@@ -2556,10 +2557,11 @@ Vosk config error (500):
 **Notes:**
 
 - This endpoint does NOT cost stars - it's free to use
-- Uses local/offline Vosk recognition for evaluation
+- Uses `OPENAI_PRONUNCIATION_MODEL` for OpenAI pronunciation evaluation (default: `gpt-audio`)
 - Audio is processed synchronously (response may take a few seconds)
-- Audio is converted to PCM mono 16kHz before recognition
-- Requires `vosk` package and `VOSK_MODEL_PATH` environment variable, or a model at `models/vosk-model-small-en-us-0.15`
+- Evaluation is based on General American or Standard British pronunciation standards
+- The AI evaluates pronunciation only, not accent, speaker identity, or audio quality
+- Requires `OPENAI_API_KEY` environment variable to be configured
 
 ---
 

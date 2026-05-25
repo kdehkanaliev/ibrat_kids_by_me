@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Game Type Cover Upload</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="toolbar">
+        <div>
+          <h1>Game Type Cover</h1>
+          <p>Temporary admin upload panel</p>
+        </div>
+        <button id="refreshBtn" type="button">Refresh</button>
+      </section>
+
+      <section class="panel">
+        <label>
+          Admin token
+          <textarea
+            id="tokenInput"
+            rows="3"
+            placeholder="Bearer token"
+            autocomplete="off"
+          ></textarea>
+        </label>
+
+        <div class="grid">
+          <label>
+            Game type
+            <select id="gameTypeSelect">
+              <option value="audio_choice">Audio Choice Rocket</option>
+              <option value="chain_word">Chain Word Game</option>
+            </select>
+          </label>
+
+          <label>
+            Cover image
+            <input
+              id="coverInput"
+              type="file"
+              accept="image/jpeg,image/jpg,image/png,image/webp,image/gif,image/svg+xml"
+            />
+          </label>
+        </div>
+
+        <div class="actions">
+          <button id="uploadBtn" type="button">Upload</button>
+          <button id="sendEmptyBtn" type="button">Send Without File</button>
+        </div>
+      </section>
+
+      <section class="preview">
+        <div>
+          <h2 id="nameText">No data yet</h2>
+          <p id="urlText">Cover URL will appear here</p>
+        </div>
+        <div class="imageBox">
+          <img id="coverPreview" alt="" />
+          <span id="emptyPreview">No image</span>
+        </div>
+      </section>
+
+      <pre id="log"></pre>
+    </main>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

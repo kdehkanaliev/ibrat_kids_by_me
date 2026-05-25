@@ -65,6 +65,31 @@ const createUploadMiddleware = () => {
   ]);
 };
 
+const uploadCoverImage = multer({
+  storage: multer.memoryStorage(),
+  fileFilter: (_req, file, cb) => {
+    const imageMimeTypes = [
+      'image/jpeg',
+      'image/jpg',
+      'image/png',
+      'image/webp',
+      'image/gif',
+      'image/svg+xml',
+    ];
+
+    if (imageMimeTypes.includes(file.mimetype)) {
+      cb(null, true);
+      return;
+    }
+
+    cb(new Error('Cover image must be JPEG, JPG, PNG, WebP, GIF, or SVG'), false);
+  },
+  limits: {
+    fileSize: 10 * 1024 * 1024,
+  },
+}).single('coverImage');
+
+
 /**
  * Upload a file buffer to S3
  * @param {Buffer} buffer - The file buffer
@@ -641,6 +666,7 @@ const uploadAudio = multer({
 
 module.exports = {
   uploadCourse,
+  uploadCoverImage,
   uploadScene,
   uploadAudio,
   uploadBase64ToS3,

@@ -4,6 +4,7 @@ const Scene = require('../models/Scene');
 const {
   isBase64Image,
   uploadBase64ToS3,
+  uploadBufferToS3,
   deleteS3ObjectByUrl,
 } = require('../middleware/upload');
 const {
@@ -42,6 +43,48 @@ const getDynamicGameType = (id) => {
   );
 
   return gameTypeFactory ? gameTypeFactory() : null;
+};
+
+const replaceCoverImage = async ({
+  req,
+  res,
+  store,
+  getGameType,
+  folder,
+  label,
+}) => {
+  if (!req.file) {
+    return res.status(200).json({
+      success: true,
+      data: getGameType(),
+    });
+  }
+
+  const previousCoverImage = store.getCoverImage();
+  const nextCoverImage = await uploadBufferToS3(
+    req.file.buffer,
+    folder,
+    req.file.mimetype,
+    req.file.originalname || 'cover-image',
+  );
+
+  if (previousCoverImage && previousCoverImage !== nextCoverImage) {
+    try {
+      await deleteS3ObjectByUrl(previousCoverImage);
+    } catch (deleteError) {
+      console.warn(
+        `Could not delete previous ${label} cover image:`,
+        deleteError.message,
+      );
+    }
+  }
+
+  store.setCoverImage(nextCoverImage);
+
+  return res.status(200).json({
+    success: true,
+    data: getGameType(),
+  });
 };
 
 // @desc    Get all game types
@@ -233,23 +276,13 @@ exports.getGamesByType = async (req, res) => {
 // @access  Private/Admin
 exports.updateChainWordCoverImage = async (req, res) => {
   try {
-    const { coverImage } = req.body;
-
-    if (typeof coverImage !== 'string' || !coverImage.trim()) {
-      return res.status(400).json({
-        success: false,
-        error: {
-          code: 'VALIDATION_ERROR',
-          message: 'coverImage must be a non-empty string',
-        },
-      });
-    }
-
-    chainWordStore.setCoverImage(coverImage.trim());
-
-    res.status(200).json({
-      success: true,
-      data: getChainWordGameType(),
+    return await replaceCoverImage({
+      req,
+      res,
+      store: chainWordStore,
+      getGameType: getChainWordGameType,
+      folder: 'game-types/chain-word',
+      label: 'Chain Word',
     });
   } catch (error) {
     res.status(500).json({
@@ -268,39 +301,13 @@ exports.updateChainWordCoverImage = async (req, res) => {
 // @access  Private/Admin
 exports.updateAudioChoiceCoverImage = async (req, res) => {
   try {
-    const { coverImage } = req.body;
-
-    if (typeof coverImage !== 'string' || !coverImage.trim()) {
-      return res.status(400).json({
-        success: false,
-        error: {
-          code: 'VALIDATION_ERROR',
-          message: 'coverImage must be a non-empty string',
-        },
-      });
-    }
-
-    const previousCoverImage = audioChoiceStore.getCoverImage();
-    const nextCoverImage = isBase64Image(coverImage)
-      ? await uploadBase64ToS3(coverImage, 'game-types/audio-choice')
-      : coverImage.trim();
-
-    if (previousCoverImage && previousCoverImage !== nextCoverImage) {
-      try {
-        await deleteS3ObjectByUrl(previousCoverImage);
-      } catch (deleteError) {
-        console.warn(
-          'Could not delete previous Audio Choice cover image:',
-          deleteError.message,
-        );
-      }
-    }
-
-    audioChoiceStore.setCoverImage(nextCoverImage);
-
-    res.status(200).json({
-      success: true,
-      data: getAudioChoiceGameType(),
+    return await replaceCoverImage({
+      req,
+      res,
+      store: audioChoiceStore,
+      getGameType: getAudioChoiceGameType,
+      folder: 'game-types/audio-choice',
+      label: 'Audio Choice',
     });
   } catch (error) {
     res.status(500).json({

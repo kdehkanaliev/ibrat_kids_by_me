@@ -1,240 +1,8 @@
 const Task = require('../models/Task');
 const { processBase64Images } = require('../middleware/upload');
-const OpenAI = require('openai');
-const fs = require('fs');
-const path = require('path');
-const { tmpdir } = require('os');
-const { promisify } = require('util');
-const { spawn } = require('child_process');
-const ffmpegPath = require('ffmpeg-static');
-
-const unlink = promisify(fs.unlink);
-
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
-
-const pronunciationEvaluationResponseFormat = {
-  type: 'json_schema',
-  json_schema: {
-    name: 'pronunciation_evaluation',
-    strict: true,
-    schema: {
-      type: 'object',
-      additionalProperties: false,
-      required: ['target_word', 'score', 'recognized_as', 'issues', 'tips', 'confidence', 'status'],
-      properties: {
-        target_word: {
-          type: 'string',
-        },
-        score: {
-          type: 'integer',
-          minimum: 0,
-          maximum: 100,
-        },
-        recognized_as: {
-          type: 'string',
-        },
-        issues: {
-          type: 'array',
-          items: {
-            type: 'string',
-          },
-        },
-        tips: {
-          type: 'array',
-          items: {
-            type: 'string',
-          },
-        },
-        confidence: {
-          type: 'number',
-          minimum: 0,
-          maximum: 1,
-        },
-        status: {
-          type: 'string',
-          enum: ['ok', 'unclear', 'unscorable'],
-        },
-      },
-    },
-  },
-};
-
-const getAudioExtension = (mimeType = '', originalName = '') => {
-  const originalExtension = path.extname(originalName).replace('.', '').toLowerCase();
-
-  if (originalExtension) {
-    return originalExtension;
-  }
-
-  const mimeToExtension = {
-    'audio/mpeg': 'mp3',
-    'audio/mp3': 'mp3',
-    'audio/wav': 'wav',
-    'audio/wave': 'wav',
-    'audio/x-wav': 'wav',
-    'audio/ogg': 'ogg',
-    'audio/webm': 'webm',
-    'audio/aac': 'aac',
-    'audio/m4a': 'm4a',
-    'audio/x-m4a': 'm4a',
-    'audio/mp4': 'm4a',
-    'audio/flac': 'flac',
-  };
-
-  return mimeToExtension[mimeType] || 'mp3';
-};
-
-const cleanupTempFiles = async (tempFilePaths) => {
-  for (const filePath of tempFilePaths) {
-    try {
-      await unlink(filePath);
-    } catch (cleanupError) {
-      console.warn('Failed to delete temporary file:', cleanupError);
-    }
-  }
-
-  tempFilePaths.clear();
-};
-
-const prepareAudioForOpenAI = async (audioBuffer, mimeType, originalName, tempFilePaths) => {
-  const extension = getAudioExtension(mimeType, originalName);
-
-  if (extension === 'mp3' || extension === 'wav') {
-    return {
-      buffer: audioBuffer,
-      format: extension,
-    };
-  }
-
-  if (!ffmpegPath) {
-    throw new Error('ffmpeg binary is not available');
-  }
-
-  const uniqueId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  const inputPath = path.join(tmpdir(), `audio-input-${uniqueId}.${extension}`);
-  const outputPath = path.join(tmpdir(), `audio-output-${uniqueId}.mp3`);
-
-  tempFilePaths.add(inputPath);
-  tempFilePaths.add(outputPath);
-
-  fs.writeFileSync(inputPath, audioBuffer);
-
-  await new Promise((resolve, reject) => {
-    const ffmpeg = spawn(ffmpegPath, [
-      '-y',
-      '-i',
-      inputPath,
-      '-vn',
-      '-acodec',
-      'libmp3lame',
-      '-ar',
-      '44100',
-      '-ac',
-      '1',
-      outputPath,
-    ]);
-
-    let errorOutput = '';
-
-    ffmpeg.stderr.on('data', (data) => {
-      errorOutput += data.toString();
-    });
-
-    ffmpeg.on('close', (code) => {
-      if (code === 0) {
-        resolve();
-        return;
-      }
-
-      reject(new Error(`ffmpeg failed with code ${code}: ${errorOutput}`));
-    });
-
-    ffmpeg.on('error', (error) => {
-      reject(error);
-    });
-  });
-
-  return {
-    buffer: fs.readFileSync(outputPath),
-    format: 'mp3',
-  };
-};
-
-const extractMessageText = (content) => {
-  if (typeof content === 'string') {
-    return content;
-  }
-
-  if (!Array.isArray(content)) {
-    return '';
-  }
-
-  return content
-    .map((part) => {
-      if (typeof part === 'string') {
-        return part;
-      }
-
-      if (part && typeof part.text === 'string') {
-        return part.text;
-      }
-
-      return '';
-    })
-    .join('\n')
-    .trim();
-};
-
-const parsePronunciationEvaluation = async (responseText, targetWord) => {
-  const candidates = [];
-  const trimmedResponse = typeof responseText === 'string' ? responseText.trim() : '';
-
-  if (trimmedResponse) {
-    candidates.push(trimmedResponse);
-
-    const fencedJsonMatch = trimmedResponse.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
-    if (fencedJsonMatch && fencedJsonMatch[1]) {
-      candidates.push(fencedJsonMatch[1].trim());
-    }
-
-    const jsonMatch = trimmedResponse.match(/\{[\s\S]*\}/);
-    if (jsonMatch && jsonMatch[0]) {
-      candidates.push(jsonMatch[0].trim());
-    }
-  }
-
-  for (const candidate of [...new Set(candidates)]) {
-    try {
-      return JSON.parse(candidate);
-    } catch (error) {
-    }
-  }
-
-  if (!trimmedResponse) {
-    throw new Error('Empty AI response');
-  }
-
-  const repairedResponse = await openai.chat.completions.create({
-    model: 'gpt-4o-mini-2024-07-18',
-    response_format: pronunciationEvaluationResponseFormat,
-    messages: [
-      {
-        role: 'system',
-        content: 'Convert the pronunciation evaluation into the required JSON object. Preserve the original meaning and uncertainty. Do not add extra text.',
-      },
-      {
-        role: 'user',
-        content: `Target word: "${targetWord}"\n\nPronunciation evaluation:\n${trimmedResponse}`,
-      },
-    ],
-  });
-
-  const repairedText = extractMessageText(repairedResponse.choices[0]?.message?.content);
-
-  return JSON.parse(repairedText);
-};
+const {
+  evaluatePronunciation: evaluatePronunciationWithVosk,
+} = require('../services/voskPronunciation.service');
 
 const shuffleArray = (arr = []) => {
   const array = [...arr];
@@ -542,8 +310,6 @@ exports.deleteTask = async (req, res) => {
 // @route   POST /api/tasks/evaluate-pronunciation
 // @access  Private
 exports.evaluatePronunciation = async (req, res) => {
-  const tempFilePaths = new Set();
-
   try {
     // Check if audio file was uploaded
     if (!req.file) {
@@ -573,100 +339,37 @@ exports.evaluatePronunciation = async (req, res) => {
     const mimeType = req.file.mimetype;
     const originalName = req.file.originalname || '';
 
-    // Read evaluation prompt
-    const evaluationPrompt = fs.readFileSync(
-      path.join(process.cwd(), 'evaluation_prompt.txt'),
-      'utf8'
-    );
-    const preparedAudio = await prepareAudioForOpenAI(
+    const evaluation = await evaluatePronunciationWithVosk({
+      targetWord,
       audioBuffer,
       mimeType,
       originalName,
-      tempFilePaths
-    );
-
-    const response = await openai.chat.completions.create({
-      model: 'gpt-4o-mini-audio-preview-2024-12-17',
-      modalities: ['text'],
-      messages: [
-        {
-          role: 'system',
-          content: evaluationPrompt,
-        },
-        {
-          role: 'user',
-          content: [
-            {
-              type: 'text',
-              text: `Target word: "${targetWord}"\n\nPlease evaluate the pronunciation of the uploaded audio.`,
-            },
-            {
-              type: 'input_audio',
-              input_audio: {
-                data: preparedAudio.buffer.toString('base64'),
-                format: preparedAudio.format,
-              },
-            },
-          ],
-        },
-      ],
     });
-
-    await cleanupTempFiles(tempFilePaths);
-
-    const responseText = extractMessageText(response.choices[0]?.message?.content);
-
-    let evaluation;
-    try {
-      evaluation = await parsePronunciationEvaluation(responseText, targetWord);
-    } catch (parseError) {
-      return res.status(500).json({
-        success: false,
-        error: {
-          code: 'PARSE_ERROR',
-          message: 'Failed to parse AI response',
-          details: responseText,
-        },
-      });
-    }
 
     res.status(200).json({
       success: true,
       data: evaluation,
     });
   } catch (error) {
-    await cleanupTempFiles(tempFilePaths);
-
     console.error('Error evaluating pronunciation:', error);
 
-    if (error.code === 'ENOENT' && error.path && error.path.includes('evaluation_prompt.txt')) {
+    if (error.code === 'VOSK_MODEL_NOT_FOUND') {
       return res.status(500).json({
         success: false,
         error: {
           code: 'CONFIG_ERROR',
-          message: 'Evaluation prompt file not found',
+          message: 'Vosk model not found',
           details: error.message,
         },
       });
     }
 
-    if (error.status === 401 || error.code === 'invalid_api_key') {
+    if (error.code === 'MODULE_NOT_FOUND' || error.code === 'VOSK_LOAD_ERROR') {
       return res.status(500).json({
         success: false,
         error: {
-          code: 'API_ERROR',
-          message: 'Invalid OpenAI API key',
-          details: error.message,
-        },
-      });
-    }
-
-    if (error.status === 429 || error.code === 'insufficient_quota') {
-      return res.status(500).json({
-        success: false,
-        error: {
-          code: 'API_ERROR',
-          message: 'OpenAI API quota exceeded',
+          code: 'CONFIG_ERROR',
+          message: 'Vosk speech recognition is not available',
           details: error.message,
         },
       });

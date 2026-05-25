@@ -120,23 +120,35 @@ Authorization: Bearer <token>
 }
 ```
 
-Cover image update qilish uchun admin route:
+Audio Choice cover image update qilish uchun admin route:
 
 ```http
 PUT /api/game-types/audio_choice/cover-image
-Content-Type: application/json
 Authorization: Bearer <admin-token>
+Content-Type: multipart/form-data
 ```
 
-Body:
+Form-data:
 
-```json
-{
-  "coverImage": "data:image/png;base64,..."
-}
+```txt
+coverImage=<image file optional>
 ```
 
-`coverImage` base64 image yoki tayyor image URL bo'lishi mumkin. Agar oldin cover image bo'lmasa, shu rasm saqlanadi. Agar oldin cover image bo'lsa va u backend S3 bucketidagi rasm bo'lsa, backend eski rasmni o'chirib yangi rasmni saqlaydi.
+Qabul qilinadigan formatlar: JPEG, JPG, PNG, WebP, GIF, SVG. Agar `coverImage` file yuborilsa, backend rasmni darrov S3 bucketga yuklaydi va qaytgan URL'ni game type `coverImage` fieldiga yozadi. Agar file yuborilmasa, hozirgi `coverImage` o'zgarmaydi va game type qaytariladi. Agar oldin cover image bo'lsa va u backend S3 bucketidagi rasm bo'lsa, backend eski rasmni o'chirib yangi rasmni saqlaydi.
+
+Chain Word uchun ham xuddi shu format:
+
+```http
+PUT /api/game-types/chain_word/cover-image
+Authorization: Bearer <admin-token>
+Content-Type: multipart/form-data
+```
+
+Form-data:
+
+```txt
+coverImage=<image file optional>
+```
 
 `GET /api/games?type=audio_choice`, `GET /api/games/audio_choice`, `GET /api/games/random?type=audio_choice`, yoki `GET /api/game-types/audio_choice/games` ichida keladigan game:
 

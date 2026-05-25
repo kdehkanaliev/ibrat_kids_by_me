@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pronunciation Test</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="header">
+        <div>
+          <h1>Pronunciation Test</h1>
+          <p>Temporary tester for <code>/api/tasks/evaluate-pronunciation</code></p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <label>
+          Auth token
+          <textarea id="tokenInput" rows="3" placeholder="Bearer token"></textarea>
+        </label>
+
+        <div class="grid">
+          <label>
+            Target word
+            <input id="wordInput" type="text" placeholder="hello" autocomplete="off" />
+          </label>
+
+          <label>
+            Audio file
+            <input
+              id="audioInput"
+              type="file"
+              accept="audio/mpeg,audio/mp3,audio/wav,audio/wave,audio/x-wav,audio/ogg,audio/webm,audio/aac,audio/m4a,audio/x-m4a,audio/mp4,audio/flac"
+            />
+          </label>
+        </div>
+
+        <div class="actions">
+          <button id="submitBtn" type="button">Evaluate</button>
+          <button id="clearBtn" type="button">Clear</button>
+        </div>
+      </section>
+
+      <section class="result">
+        <div class="metric">
+          <span>Score</span>
+          <strong id="scoreText">-</strong>
+        </div>
+        <div class="metric">
+          <span>Status</span>
+          <strong id="statusText">idle</strong>
+        </div>
+        <div class="metric">
+          <span>Correct</span>
+          <strong id="correctText">-</strong>
+        </div>
+        <div class="wide">
+          <span>Recognized as</span>
+          <strong id="recognizedText">-</strong>
+        </div>
+      </section>
+
+      <pre id="log"></pre>
+    </main>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

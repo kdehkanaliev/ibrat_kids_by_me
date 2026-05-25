@@ -12,6 +12,7 @@ const {
 const { protect, adminOnly } = require('../middleware/auth');
 const { gameTypeValidation, paramValidation } = require('../middleware/validators');
 const { requireStar, withStarInfo } = require('../middleware/starMiddleware');
+const { uploadCoverImage } = require('../middleware/upload');
 
 const router = express.Router();
 
@@ -44,10 +45,10 @@ router.get('/', protect, getGameTypes);
 
 router.get('/chain_word', protect, getGameType);
 router.get('/chain_word/games', protect, getGamesByType);
-router.put('/chain_word/cover-image', protect, adminOnly, updateChainWordCoverImage);
+router.put('/chain_word/cover-image', protect, adminOnly, uploadCoverImage, updateChainWordCoverImage);
 router.get('/audio_choice', protect, getGameType);
 router.get('/audio_choice/games', protect, getGamesByType);
-router.put('/audio_choice/cover-image', protect, adminOnly, updateAudioChoiceCoverImage);
+router.put('/audio_choice/cover-image', protect, adminOnly, uploadCoverImage, updateAudioChoiceCoverImage);
 
 /**
  * @swagger

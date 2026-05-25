@@ -437,6 +437,14 @@ app.use(
   "/audio-choice-rest",
   express.static(path.join(__dirname, "public/audio-choice-rest")),
 );
+app.use(
+  "/game-type-cover",
+  express.static(path.join(__dirname, "public/game-type-cover")),
+);
+app.use(
+  "/pronunciation-test",
+  express.static(path.join(__dirname, "public/pronunciation-test")),
+);
 
 const gameService = require("./src/services/game.service");
 const gameController = require("./src/controllers/game.controller");

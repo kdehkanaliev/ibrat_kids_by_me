@@ -3441,3 +3441,6 @@ Authorization: Bearer <token>
 5. Display `data.aiWord`
 6. Save `data.nextRequiredLetter`
 7. Next user word must start with `data.nextRequiredLetter`
+
+
+.

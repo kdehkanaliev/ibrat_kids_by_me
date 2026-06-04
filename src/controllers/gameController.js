@@ -210,7 +210,7 @@ exports.getGames = async (req, res) => {
     games.forEach(addDisplayItems);
 
     if (dynamicGamesForFilters.length) {
-      games.unshift(...dynamicGamesForFilters);
+      games.push(...dynamicGamesForFilters);
     }
 
     res.status(200).json({

@@ -100,6 +100,14 @@ const ensureStoredDynamicGameType = async (baseGameType) => {
   ).lean();
 };
 
+const getCreatedAtTime = (item) => {
+  if (!item?.createdAt) {
+    return Number.MAX_SAFE_INTEGER;
+  }
+
+  return new Date(item.createdAt).getTime();
+};
+
 const getDynamicGameType = async (id) => {
   const baseGameType = dynamicGameTypes.find(
     (gameType) => gameType.identifier === id || gameType.id === id,
@@ -197,7 +205,7 @@ const replaceCoverImage = async ({
 // @access  Private
 exports.getGameTypes = async (req, res) => {
   try {
-    const gameTypes = await GameType.find({}).sort({ name: 1 }).lean();
+    const gameTypes = await GameType.find({}).sort({ createdAt: 1 }).lean();
     const regularGameTypes = gameTypes.filter(
       (gameType) => !dynamicGameTypeIdentifiers.includes(gameType.identifier),
     );
@@ -205,7 +213,7 @@ exports.getGameTypes = async (req, res) => {
       dynamicGameTypes.map((gameType) => getDynamicGameType(gameType.identifier)),
     );
     const allGameTypes = [...regularGameTypes, ...resolvedDynamicGameTypes].sort(
-      (a, b) => a.name.localeCompare(b.name),
+      (a, b) => getCreatedAtTime(a) - getCreatedAtTime(b),
     );
 
     res.status(200).json({

@@ -137,7 +137,7 @@ button:disabled {
   font-weight: 900;
   text-align: center;
   box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
-  animation: fall var(--fall-duration, 7s) linear forwards;
+  animation: fall var(--fall-duration, 5s) linear forwards;
 }
 
 .word-option:nth-child(1) {

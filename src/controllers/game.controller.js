@@ -5,7 +5,7 @@ const { generateTTSAudio } = require("../utils/tts");
 
 const AUDIO_CHOICE_OPTION_COUNT = 3;
 const AUDIO_CHOICE_ROUND_COUNT = 5;
-const AUDIO_CHOICE_ROUND_TIMEOUT_MS = 7000;
+const AUDIO_CHOICE_ROUND_TIMEOUT_MS = 5000;
 const AUDIO_CHOICE_TIMEOUT_GRACE_MS = 500;
 const audioChoiceSessions = new Map();
 const audioChoiceAudioCache = new Map();

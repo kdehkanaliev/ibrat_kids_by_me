@@ -524,11 +524,13 @@ async function selectAudioChoiceWord(req, res, next) {
     const session = audioChoiceSessions.get(sessionId);
 
     if (!session) {
+      console.log(`[Audio Choice] Session not found - sessionId: ${sessionId}, available: ${Array.from(audioChoiceSessions.keys()).join(', ')}`);
       return res.status(404).json({
         success: false,
         error: {
           code: "NOT_FOUND",
           message: "Audio choice game session not found",
+          sessionId,
         },
       });
     }

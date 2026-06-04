@@ -355,20 +355,34 @@ async function updateAudioChoiceWordAsset(req, res, next, assetType) {
       });
     }
 
+    if (!Array.isArray(video.words)) {
+      video.words = [];
+    }
+
     const targetNormalized = normalizeText(word);
-    const wordIndex = (video.words || []).findIndex(
+    let wordIndex = video.words.findIndex(
       (entry) =>
         normalizeText(getAudioChoiceWordText(entry)) === targetNormalized,
     );
 
     if (wordIndex === -1) {
-      return res.status(404).json({
-        success: false,
-        error: {
-          code: "NOT_FOUND",
-          message: "Word not found in course video",
-        },
-      });
+      const titleMatchesWord =
+        typeof video.title === "string" &&
+        isPlayableAudioChoiceWord(video.title) &&
+        normalizeText(video.title) === targetNormalized;
+
+      if (!titleMatchesWord) {
+        return res.status(404).json({
+          success: false,
+          error: {
+            code: "NOT_FOUND",
+            message: "Word not found in course video",
+          },
+        });
+      }
+
+      video.words.push({ text: video.title.trim(), image: "", audio: "" });
+      wordIndex = video.words.length - 1;
     }
 
     const folder =

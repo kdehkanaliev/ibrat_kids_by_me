@@ -1,10 +1,16 @@
 const Course = require('../models/Course');
+const Game = require('../models/Game');
+const GameType = require('../models/GameType');
 const User = require('../models/User');
 const {
   processBase64Images,
   uploadBufferToS3,
   processAndUploadVideo,
 } = require('../middleware/upload');
+const {
+  addDisplayItems,
+  getDynamicGame,
+} = require('./gameController');
 
 /**
  * Helper to parse fields that can be JSON strings or arrays of IDs/objects
@@ -34,6 +40,67 @@ const parseArrayField = (field) => {
   }
 
   return [parsed];
+};
+
+const getItemId = (item) => {
+  if (!item) return '';
+  if (typeof item === 'string') return item;
+  if (item._id) return item._id.toString();
+  if (item.id) return item.id.toString();
+  return item.toString();
+};
+
+const removeEmptyMediaFields = (data) => {
+  ['thumbnail', 'title_text_image', 'background_image', 'introduction_video'].forEach(
+    (field) => {
+      if (data[field] === '') {
+        delete data[field];
+      }
+    },
+  );
+};
+
+const hydrateCourseGames = async (course) => {
+  const courseObj = typeof course.toJSON === 'function' ? course.toJSON() : { ...course };
+  const gameIds = (courseObj.games || []).map(getItemId).filter(Boolean);
+  const dynamicGameIds = gameIds.filter((id) => getDynamicGame(id));
+  const regularGameIds = gameIds.filter((id) => !getDynamicGame(id));
+  const regularGames = regularGameIds.length
+    ? await Game.find({ _id: { $in: regularGameIds } }).lean()
+    : [];
+  const dynamicGameTypes = dynamicGameIds.length
+    ? await GameType.find({ identifier: { $in: dynamicGameIds } }).lean()
+    : [];
+  const regularGamesById = new Map();
+  const dynamicGameTypesByIdentifier = new Map();
+
+  regularGames.forEach((game) => {
+    addDisplayItems(game);
+    regularGamesById.set(game._id.toString(), game);
+  });
+
+  dynamicGameTypes.forEach((gameType) => {
+    dynamicGameTypesByIdentifier.set(gameType.identifier, gameType);
+  });
+
+  courseObj.games = gameIds
+    .map((id) => {
+      const dynamicGame = getDynamicGame(id);
+
+      if (dynamicGame) {
+        const dynamicGameType = dynamicGameTypesByIdentifier.get(id);
+
+        return {
+          ...dynamicGame,
+          coverImage: dynamicGameType?.coverImage || '',
+        };
+      }
+
+      return regularGamesById.get(id);
+    })
+    .filter(Boolean);
+
+  return courseObj;
 };
 
 /**
@@ -146,9 +213,7 @@ exports.getCourses = async (req, res) => {
 // @access  Private
 exports.getCourse = async (req, res) => {
   try {
-    const course = await Course.findById(req.params.id)
-      .populate('games')
-      .populate('tasks');
+    const course = await Course.findById(req.params.id).populate('tasks');
 
     if (!course) {
       return res.status(404).json({
@@ -177,9 +242,11 @@ exports.getCourse = async (req, res) => {
       }
     }
 
+    const courseData = await hydrateCourseGames(course);
+
     res.status(200).json({
       success: true,
-      data: course,
+      data: courseData,
     });
   } catch (error) {
     if (error.kind === 'ObjectId') {
@@ -220,6 +287,7 @@ exports.createCourse = async (req, res) => {
       difficulty: processedBody.difficulty,
       duration: processedBody.duration,
       introduction_text: processedBody.introduction_text,
+      isActive: processedBody.isActive,
       order: processedBody.order,
       path: processedBody.path,
       games: parseArrayField(processedBody.games),
@@ -375,6 +443,7 @@ exports.updateCourse = async (req, res) => {
       difficulty: processedBody.difficulty,
       duration: processedBody.duration,
       introduction_text: processedBody.introduction_text,
+      isActive: processedBody.isActive,
       order: processedBody.order,
       path: processedBody.path,
       games: parseArrayField(processedBody.games),
@@ -384,6 +453,7 @@ exports.updateCourse = async (req, res) => {
     Object.keys(updateData).forEach(
       (key) => updateData[key] === undefined && delete updateData[key]
     );
+    removeEmptyMediaFields(updateData);
 
     if (req.files) {
       // Handle image uploads (no cropping needed)

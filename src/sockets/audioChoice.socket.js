@@ -18,22 +18,54 @@ function getWordCount(value) {
   return normalizeText(value).split(" ").filter(Boolean).length;
 }
 
+function getWordText(word) {
+  if (typeof word === "string") {
+    return word;
+  }
+
+  if (!word || typeof word !== "object") {
+    return "";
+  }
+
+  return word.text || word.word || word.name || "";
+}
+
+function getWordImage(word) {
+  if (!word || typeof word !== "object") {
+    return "";
+  }
+
+  return word.image || word.imageUrl || word.img || "";
+}
+
+function getWordAudio(word) {
+  if (!word || typeof word !== "object") {
+    return "";
+  }
+
+  return word.audio || word.audioUrl || "";
+}
+
 function isPlayableWord(value) {
-  const wordCount = getWordCount(value);
+  const wordCount = getWordCount(getWordText(value));
   return wordCount === 1;
 }
 
 function getVideoWords(video) {
   const words = (Array.isArray(video.words) ? video.words : [])
-    .filter((word) => typeof word === "string" && isPlayableWord(word))
-    .map((word) => word.trim());
+    .filter((word) => isPlayableWord(word))
+    .map((word) => ({
+      text: getWordText(word).trim(),
+      image: getWordImage(word),
+      audio: getWordAudio(word),
+    }));
 
   if (words.length > 0) {
     return words;
   }
 
   return typeof video.title === "string" && isPlayableWord(video.title)
-    ? [video.title.trim()]
+    ? [{ text: video.title.trim(), image: "", audio: "" }]
     : [];
 }
 
@@ -42,17 +74,28 @@ function getUniqueWords(words) {
   const result = [];
 
   words.forEach((word) => {
-    const normalized = normalizeText(word);
+    const text = getWordText(word).trim();
+    const normalized = normalizeText(text);
 
     if (!normalized || seen.has(normalized)) {
+      if (normalized) {
+        const existing = result.find((item) => item.normalized === normalized);
+
+        if (existing) {
+          existing.image = existing.image || getWordImage(word);
+          existing.audio = existing.audio || getWordAudio(word);
+        }
+      }
       return;
     }
 
     seen.add(normalized);
     result.push({
       id: normalized,
-      text: word.trim(),
+      text,
       normalized,
+      image: getWordImage(word),
+      audio: getWordAudio(word),
     });
   });
 
@@ -87,13 +130,18 @@ async function getAllPlayableWords() {
 }
 
 async function getAudioForWord(word) {
-  const cacheKey = normalizeText(word);
+  if (word && typeof word === "object" && word.audio) {
+    return word.audio;
+  }
+
+  const text = getWordText(word);
+  const cacheKey = normalizeText(text);
 
   if (audioCache.has(cacheKey)) {
     return audioCache.get(cacheKey);
   }
 
-  const audio = await generateTTSAudio(word);
+  const audio = await generateTTSAudio(text);
   audioCache.set(cacheKey, audio);
 
   return audio;
@@ -109,7 +157,7 @@ function warmAudios(words) {
       return;
     }
 
-    const promise = getAudioForWord(word.text);
+    const promise = getAudioForWord(word);
     promise.catch(() => {});
     promises.set(cacheKey, promise);
   });
@@ -122,7 +170,7 @@ async function getRoundAudio(gameState, target) {
   const promise =
     gameState.audioPromises && gameState.audioPromises.get(cacheKey);
 
-  return promise || getAudioForWord(target.text);
+  return promise || getAudioForWord(target);
 }
 
 function buildRoundOptions(allWords, target) {
@@ -134,6 +182,7 @@ function buildRoundOptions(allWords, target) {
   return shuffle([target, ...distractors]).map((word) => ({
     id: word.id,
     text: word.text,
+    image: word.image || "",
   }));
 }
 
@@ -168,6 +217,9 @@ module.exports = (io) => {
         correctAnswerText: gameState.currentRound
           ? gameState.currentRound.target.text
           : "",
+        correctAnswerImage: gameState.currentRound
+          ? gameState.currentRound.target.image || ""
+          : "",
       });
     }
 
@@ -201,6 +253,7 @@ module.exports = (io) => {
         audio,
         correctAnswerId: target.id,
         correctAnswerText: target.text,
+        correctAnswerImage: target.image || "",
         options,
       });
 
@@ -225,15 +278,19 @@ module.exports = (io) => {
         gameState = {
           status: "playing",
           allWords,
-          roundTargets: sample(allWords, Math.min(ROUND_COUNT, allWords.length)),
+          roundTargets: sample(
+            allWords,
+            Math.min(ROUND_COUNT, allWords.length),
+          ),
           audioPromises: null,
           roundIndex: 0,
           currentRound: null,
         };
 
         if (gameState.roundTargets.length < ROUND_COUNT) {
-          gameState.roundTargets = Array.from({ length: ROUND_COUNT }, (_, index) =>
-            allWords[index % allWords.length],
+          gameState.roundTargets = Array.from(
+            { length: ROUND_COUNT },
+            (_, index) => allWords[index % allWords.length],
           );
         }
 
@@ -248,7 +305,11 @@ module.exports = (io) => {
     });
 
     socket.on("audio-choice-select-word", async (payload = {}) => {
-      if (!gameState || gameState.status !== "playing" || !gameState.currentRound) {
+      if (
+        !gameState ||
+        gameState.status !== "playing" ||
+        !gameState.currentRound
+      ) {
         socket.emit("audio-choice-error", {
           message: "Game has not started",
         });

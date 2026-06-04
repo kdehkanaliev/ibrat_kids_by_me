@@ -44,13 +44,24 @@ const courseVideoSchema = new mongoose.Schema({
     default: [],
   },
   words: {
-    type: [String],
+    type: [mongoose.Schema.Types.Mixed],
     default: [],
     validate: {
       validator: function (arr) {
-        return arr.every(word => typeof word === 'string' && word.trim().length > 0);
+        return arr.every((word) => {
+          if (typeof word === 'string') {
+            return word.trim().length > 0;
+          }
+
+          return (
+            word &&
+            typeof word === 'object' &&
+            typeof word.text === 'string' &&
+            word.text.trim().length > 0
+          );
+        });
       },
-      message: "All words must be non-empty strings",
+      message: "All words must be non-empty strings or objects with a text field",
     },
   },
 });
@@ -110,8 +121,20 @@ const courseSchema = new mongoose.Schema(
       default: [],
     },
     games: {
-      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Game" }],
+      type: [mongoose.Schema.Types.Mixed],
       default: [],
+      validate: {
+        validator: function (arr) {
+          return arr.every((game) => {
+            if (typeof game === 'string') {
+              return game.trim().length > 0;
+            }
+
+            return mongoose.Types.ObjectId.isValid(game);
+          });
+        },
+        message: "Games must contain valid game IDs or dynamic game identifiers",
+      },
     },
     tasks: {
       type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Task" }],

@@ -19,7 +19,7 @@ let currentAudio = null;
 let currentRound = null;
 let timerId = null;
 let timeoutId = null;
-let secondsLeft = 7;
+let secondsLeft = 5;
 let isSelecting = false;
 let rocketLane = 1;
 
@@ -116,8 +116,20 @@ function renderOptions(round) {
   round.options.forEach((option) => {
     const word = document.createElement("div");
     word.className = "word-option";
-    word.textContent = option.text;
     word.style.setProperty("--fall-duration", `${round.secondsLimit}s`);
+
+    if (option.image) {
+      const image = document.createElement("img");
+      image.className = "word-image";
+      image.src = option.image;
+      image.alt = option.text;
+      word.appendChild(image);
+    }
+
+    const label = document.createElement("span");
+    label.textContent = option.text;
+    word.appendChild(label);
+
     optionsLayer.appendChild(word);
   });
 }

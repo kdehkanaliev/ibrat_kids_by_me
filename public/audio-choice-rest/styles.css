@@ -138,6 +138,15 @@ button:disabled {
   text-align: center;
   box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
   animation: fall var(--fall-duration, 5s) linear forwards;
+  overflow: hidden;
+  gap: 4px;
+}
+
+.word-image {
+  width: 100%;
+  max-width: 62px;
+  aspect-ratio: 1;
+  object-fit: contain;
 }
 
 .word-option:nth-child(1) {

@@ -2,6 +2,10 @@
 const Course = require("../models/Course");
 const gameService = require("../services/game.service");
 const { generateTTSAudio } = require("../utils/tts");
+const {
+  uploadBufferToS3,
+  deleteS3ObjectByUrl,
+} = require("../middleware/upload");
 
 const AUDIO_CHOICE_OPTION_COUNT = 3;
 const AUDIO_CHOICE_ROUND_COUNT = 5;
@@ -30,17 +34,47 @@ function getWordCount(value) {
   return normalizeText(value).split(" ").filter(Boolean).length;
 }
 
+function getAudioChoiceWordText(word) {
+  if (typeof word === "string") {
+    return word;
+  }
+
+  if (!word || typeof word !== "object") {
+    return "";
+  }
+
+  return word.text || word.word || word.name || "";
+}
+
+function getAudioChoiceWordImage(word) {
+  if (!word || typeof word !== "object") {
+    return "";
+  }
+
+  return word.image || word.imageUrl || word.img || "";
+}
+
+function getAudioChoiceWordAudio(word) {
+  if (!word || typeof word !== "object") {
+    return "";
+  }
+
+  return word.audio || word.audioUrl || "";
+}
+
 function isPlayableAudioChoiceWord(value) {
-  const wordCount = getWordCount(value);
+  const wordCount = getWordCount(getAudioChoiceWordText(value));
   return wordCount === 1;
 }
 
 function getAudioChoiceVideoWords(video) {
   const words = (Array.isArray(video.words) ? video.words : [])
-    .filter(
-      (word) => typeof word === "string" && isPlayableAudioChoiceWord(word),
-    )
-    .map((word) => word.trim());
+    .filter((word) => isPlayableAudioChoiceWord(word))
+    .map((word) => ({
+      text: getAudioChoiceWordText(word).trim(),
+      image: getAudioChoiceWordImage(word),
+      audio: getAudioChoiceWordAudio(word),
+    }));
 
   if (words.length > 0) {
     return words;
@@ -48,7 +82,7 @@ function getAudioChoiceVideoWords(video) {
 
   return typeof video.title === "string" &&
     isPlayableAudioChoiceWord(video.title)
-    ? [video.title.trim()]
+    ? [{ text: video.title.trim(), image: "", audio: "" }]
     : [];
 }
 
@@ -57,17 +91,28 @@ function getUniqueAudioChoiceWords(words) {
   const result = [];
 
   words.forEach((word) => {
-    const normalized = normalizeText(word);
+    const text = getAudioChoiceWordText(word).trim();
+    const normalized = normalizeText(text);
 
     if (!normalized || seen.has(normalized)) {
+      if (normalized) {
+        const existing = result.find((item) => item.normalized === normalized);
+
+        if (existing) {
+          existing.image = existing.image || getAudioChoiceWordImage(word);
+          existing.audio = existing.audio || getAudioChoiceWordAudio(word);
+        }
+      }
       return;
     }
 
     seen.add(normalized);
     result.push({
       id: normalized,
-      text: word.trim(),
+      text,
       normalized,
+      image: getAudioChoiceWordImage(word),
+      audio: getAudioChoiceWordAudio(word),
     });
   });
 
@@ -102,13 +147,18 @@ async function getAllAudioChoiceWords() {
 }
 
 async function getAudioChoiceAudio(word) {
-  const cacheKey = normalizeText(word);
+  if (word && typeof word === "object" && word.audio) {
+    return word.audio;
+  }
+
+  const text = getAudioChoiceWordText(word);
+  const cacheKey = normalizeText(text);
 
   if (audioChoiceAudioCache.has(cacheKey)) {
     return audioChoiceAudioCache.get(cacheKey);
   }
 
-  const audio = await generateTTSAudio(word);
+  const audio = await generateTTSAudio(text);
   audioChoiceAudioCache.set(cacheKey, audio);
 
   return audio;
@@ -124,7 +174,7 @@ function warmAudioChoiceAudios(words) {
       return;
     }
 
-    const promise = getAudioChoiceAudio(word.text);
+    const promise = getAudioChoiceAudio(word);
     promise.catch(() => {});
     promises.set(cacheKey, promise);
   });
@@ -136,7 +186,7 @@ async function getAudioChoiceRoundAudio(session, target) {
   const cacheKey = normalizeText(target.text);
   const promise = session.audioPromises && session.audioPromises.get(cacheKey);
 
-  return promise || getAudioChoiceAudio(target.text);
+  return promise || getAudioChoiceAudio(target);
 }
 
 function buildAudioChoiceOptions(allWords, target) {
@@ -148,6 +198,7 @@ function buildAudioChoiceOptions(allWords, target) {
   return shuffleArray([target, ...distractors]).map((word) => ({
     id: word.id,
     text: word.text,
+    image: word.image || "",
   }));
 }
 
@@ -162,6 +213,9 @@ function buildAudioChoiceGameOver(session, status, reason) {
     correctAnswerId: session.currentRound ? session.currentRound.target.id : "",
     correctAnswerText: session.currentRound
       ? session.currentRound.target.text
+      : "",
+    correctAnswerImage: session.currentRound
+      ? session.currentRound.target.image || ""
       : "",
   };
 }
@@ -208,9 +262,161 @@ async function buildAudioChoiceRound(session) {
       audio,
       correctAnswerId: target.id,
       correctAnswerText: target.text,
+      correctAnswerImage: target.image || "",
       options,
     },
   };
+}
+
+function getVideoByRequest(course, body) {
+  if (body.videoId) {
+    return course.course_videos.id(body.videoId);
+  }
+
+  if (body.videoIndex !== undefined) {
+    const index = Number(body.videoIndex);
+
+    if (Number.isInteger(index) && index >= 0) {
+      return course.course_videos[index];
+    }
+  }
+
+  return null;
+}
+
+function normalizeWordEntryForAssets(word) {
+  if (typeof word === "string") {
+    return { text: word.trim(), image: "", audio: "" };
+  }
+
+  return {
+    ...word,
+    text: getAudioChoiceWordText(word).trim(),
+    image: getAudioChoiceWordImage(word),
+    audio: getAudioChoiceWordAudio(word),
+  };
+}
+
+async function updateAudioChoiceWordAsset(req, res, next, assetType) {
+  try {
+    const { courseId, word } = req.body;
+
+    if (!courseId) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "courseId is required",
+        },
+      });
+    }
+
+    if (!word || typeof word !== "string" || !word.trim()) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "word is required",
+        },
+      });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: "VALIDATION_ERROR",
+          message: `${assetType} file is required`,
+        },
+      });
+    }
+
+    const course = await Course.findById(courseId);
+
+    if (!course) {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: "NOT_FOUND",
+          message: "Course not found",
+        },
+      });
+    }
+
+    const video = getVideoByRequest(course, req.body);
+
+    if (!video) {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: "NOT_FOUND",
+          message: "Course video not found. Send videoId or videoIndex",
+        },
+      });
+    }
+
+    const targetNormalized = normalizeText(word);
+    const wordIndex = (video.words || []).findIndex(
+      (entry) =>
+        normalizeText(getAudioChoiceWordText(entry)) === targetNormalized,
+    );
+
+    if (wordIndex === -1) {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: "NOT_FOUND",
+          message: "Word not found in course video",
+        },
+      });
+    }
+
+    const folder =
+      assetType === "image"
+        ? "audio-choice/words/images"
+        : "audio-choice/words/audio";
+    const fileUrl = await uploadBufferToS3(
+      req.file.buffer,
+      folder,
+      req.file.mimetype,
+      req.file.originalname,
+    );
+    const nextWord = normalizeWordEntryForAssets(video.words[wordIndex]);
+    const previousUrl = nextWord[assetType];
+
+    nextWord[assetType] = fileUrl;
+    video.words[wordIndex] = nextWord;
+    course.markModified("course_videos");
+    await course.save();
+
+    if (previousUrl) {
+      await deleteS3ObjectByUrl(previousUrl).catch((deleteError) => {
+        console.warn(
+          "Failed to delete previous audio choice asset:",
+          deleteError,
+        );
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        courseId: course._id,
+        videoId: video._id,
+        word: nextWord,
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function uploadAudioChoiceWordImage(req, res, next) {
+  return updateAudioChoiceWordAsset(req, res, next, "image");
+}
+
+async function uploadAudioChoiceWordAudio(req, res, next) {
+  return updateAudioChoiceWordAsset(req, res, next, "audio");
 }
 
 async function playRound(req, res, next) {
@@ -474,4 +680,6 @@ module.exports = {
   selectAudioChoiceWord: selectAudioChoiceWord,
   getAudioChoiceState: getAudioChoiceState,
   stopAudioChoiceGame: stopAudioChoiceGame,
+  uploadAudioChoiceWordImage: uploadAudioChoiceWordImage,
+  uploadAudioChoiceWordAudio: uploadAudioChoiceWordAudio,
 };

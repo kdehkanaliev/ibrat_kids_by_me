@@ -45,6 +45,5 @@ const gameTypeSchema = new mongoose.Schema(
 );
 
 gameTypeSchema.index({ isActive: 1 });
-gameTypeSchema.index({ identifier: 1 });
 
 module.exports = mongoose.model('GameType', gameTypeSchema);

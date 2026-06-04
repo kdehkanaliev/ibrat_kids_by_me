@@ -11,7 +11,11 @@ const mongoSanitize = require("express-mongo-sanitize");
 const connectDB = require("./src/config/database");
 const { connectRedis, disconnectRedis } = require("./src/config/redis");
 const { errorHandler, notFound } = require("./src/middleware/errorHandler");
-const { protect } = require("./src/middleware/auth");
+const { protect, adminOnly } = require("./src/middleware/auth");
+const {
+  uploadAudio,
+  uploadAudioChoiceWordImage,
+} = require("./src/middleware/upload");
 
 const userRoutes = require("./src/routes/userRoutes");
 const gameRoutes = require("./src/routes/gameRoutes");
@@ -471,6 +475,20 @@ app.post(
   "/game/audio-choice/stop",
   protect,
   gameController.stopAudioChoiceGame,
+);
+app.put(
+  "/game/audio-choice/word-image",
+  protect,
+  adminOnly,
+  uploadAudioChoiceWordImage,
+  gameController.uploadAudioChoiceWordImage,
+);
+app.put(
+  "/game/audio-choice/word-audio",
+  protect,
+  adminOnly,
+  uploadAudio,
+  gameController.uploadAudioChoiceWordAudio,
 );
 
 app.get("/health", (req, res) => {

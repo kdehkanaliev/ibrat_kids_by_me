@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const GameType = require('../models/GameType');
 const Game = require('../models/Game');
 const Scene = require('../models/Scene');
@@ -12,55 +14,139 @@ const {
   chainWordGame,
   audioChoiceRocketGame,
 } = require('./gameController');
-const chainWordStore = require('../store/chainWord.store');
-const audioChoiceStore = require('../store/audioChoice.store');
 
-const getChainWordGameType = () => ({
+const chainWordGameType = {
   id: 'chain_word',
   name: 'Chain Word Game',
   identifier: 'chain_word',
-  coverImage: chainWordStore.getCoverImage(),
+  coverImage: '',
   description: 'AI-powered English word chain game',
   isActive: true,
   isDynamic: true,
-});
+};
 
-const getAudioChoiceGameType = () => ({
+const audioChoiceGameType = {
   id: 'audio_choice',
   name: 'Audio Choice Rocket',
   identifier: 'audio_choice',
-  coverImage: audioChoiceStore.getCoverImage(),
+  coverImage: '',
   description: 'Audio-based rocket lane selection game',
   isActive: true,
   isDynamic: true,
-});
+};
 
-const dynamicGameTypes = [getChainWordGameType, getAudioChoiceGameType];
+const dynamicGameTypes = [chainWordGameType, audioChoiceGameType];
+const dynamicGameTypeIdentifiers = dynamicGameTypes.map(
+  (gameType) => gameType.identifier,
+);
 
-const getDynamicGameType = (id) => {
-  const gameTypeFactory = dynamicGameTypes.find(
-    (factory) => factory().identifier === id || factory().id === id,
+const legacyDynamicGameTypeFiles = {
+  chain_word: 'chain-word.json',
+  audio_choice: 'audio-choice.json',
+};
+
+const getLegacyCoverImage = (identifier) => {
+  const fileName = legacyDynamicGameTypeFiles[identifier];
+
+  if (!fileName) {
+    return '';
+  }
+
+  try {
+    const filePath = path.join(__dirname, '..', '..', 'data', fileName);
+    const fileContent = fs.readFileSync(filePath, 'utf8');
+    const parsedContent = JSON.parse(fileContent);
+
+    return typeof parsedContent.coverImage === 'string'
+      ? parsedContent.coverImage
+      : '';
+  } catch (_error) {
+    return '';
+  }
+};
+
+const ensureStoredDynamicGameType = async (baseGameType) => {
+  const storedGameType = await GameType.findOne({
+    identifier: baseGameType.identifier,
+  }).lean();
+
+  if (storedGameType) {
+    return storedGameType;
+  }
+
+  const legacyCoverImage = getLegacyCoverImage(baseGameType.identifier);
+
+  if (!legacyCoverImage) {
+    return null;
+  }
+
+  return GameType.findOneAndUpdate(
+    { identifier: baseGameType.identifier },
+    {
+      $setOnInsert: {
+        name: baseGameType.name,
+        identifier: baseGameType.identifier,
+        coverImage: legacyCoverImage,
+        description: baseGameType.description,
+        isActive: baseGameType.isActive,
+      },
+    },
+    {
+      upsert: true,
+      new: true,
+      runValidators: true,
+      setDefaultsOnInsert: true,
+    },
+  ).lean();
+};
+
+const getDynamicGameType = async (id) => {
+  const baseGameType = dynamicGameTypes.find(
+    (gameType) => gameType.identifier === id || gameType.id === id,
   );
 
-  return gameTypeFactory ? gameTypeFactory() : null;
+  if (!baseGameType) {
+    return null;
+  }
+
+  const storedGameType = await ensureStoredDynamicGameType(baseGameType);
+
+  return {
+    ...baseGameType,
+    _id: storedGameType?._id || baseGameType.id,
+    id: storedGameType?._id
+      ? storedGameType._id.toString()
+      : baseGameType.id,
+    coverImage: storedGameType?.coverImage || baseGameType.coverImage,
+    description: storedGameType?.description || baseGameType.description,
+    isActive:
+      typeof storedGameType?.isActive === 'boolean'
+        ? storedGameType.isActive
+        : baseGameType.isActive,
+    createdAt: storedGameType?.createdAt,
+    updatedAt: storedGameType?.updatedAt,
+    isDynamic: true,
+  };
 };
 
 const replaceCoverImage = async ({
   req,
   res,
-  store,
-  getGameType,
+  baseGameType,
   folder,
   label,
 }) => {
   if (!req.file) {
+    const currentGameType = await getDynamicGameType(baseGameType.identifier);
+
     return res.status(200).json({
       success: true,
-      data: getGameType(),
+      data: currentGameType,
     });
   }
 
-  const previousCoverImage = store.getCoverImage();
+  const previousGameType = await getDynamicGameType(baseGameType.identifier);
+  const previousCoverImage = previousGameType?.coverImage || '';
   const nextCoverImage = await uploadBufferToS3(
     req.file.buffer,
     folder,
@@ -79,11 +165,30 @@ const replaceCoverImage = async ({
     }
   }
 
-  store.setCoverImage(nextCoverImage);
+  await GameType.findOneAndUpdate(
+    { identifier: baseGameType.identifier },
+    {
+      $set: {
+        name: baseGameType.name,
+        identifier: baseGameType.identifier,
+        coverImage: nextCoverImage,
+        description: baseGameType.description,
+        isActive: baseGameType.isActive,
+      },
+    },
+    {
+      upsert: true,
+      new: true,
+      runValidators: true,
+      setDefaultsOnInsert: true,
+    },
+  );
+
+  const updatedGameType = await getDynamicGameType(baseGameType.identifier);
 
   return res.status(200).json({
     success: true,
-    data: getGameType(),
+    data: updatedGameType,
   });
 };
 
@@ -92,24 +197,21 @@ const replaceCoverImage = async ({
 // @access  Private
 exports.getGameTypes = async (req, res) => {
   try {
-    // Empty object fetches all documents
     const gameTypes = await GameType.find({}).sort({ name: 1 }).lean();
-
-    dynamicGameTypes.forEach((getGameType) => {
-      const dynamicGameType = getGameType();
-      const alreadyExists = gameTypes.some(
-        (gameType) => gameType.identifier === dynamicGameType.identifier,
-      );
-
-      if (!alreadyExists) {
-        gameTypes.push(dynamicGameType);
-      }
-    });
+    const regularGameTypes = gameTypes.filter(
+      (gameType) => !dynamicGameTypeIdentifiers.includes(gameType.identifier),
+    );
+    const resolvedDynamicGameTypes = await Promise.all(
+      dynamicGameTypes.map((gameType) => getDynamicGameType(gameType.identifier)),
+    );
+    const allGameTypes = [...regularGameTypes, ...resolvedDynamicGameTypes].sort(
+      (a, b) => a.name.localeCompare(b.name),
+    );
 
     res.status(200).json({
       success: true,
-      count: gameTypes.length,
-      data: gameTypes,
+      count: allGameTypes.length,
+      data: allGameTypes,
     });
   } catch (error) {
     res.status(500).json({
@@ -128,7 +230,7 @@ exports.getGameTypes = async (req, res) => {
 // @access  Private
 exports.getGameType = async (req, res) => {
   try {
-    const dynamicGameType = getDynamicGameType(req.params.id);
+    const dynamicGameType = await getDynamicGameType(req.params.id);
 
     if (dynamicGameType) {
       return res.status(200).json({
@@ -180,7 +282,7 @@ exports.getGameType = async (req, res) => {
 // @access  Private
 exports.getGamesByType = async (req, res) => {
   try {
-    const dynamicGameType = getDynamicGameType(req.params.id);
+    const dynamicGameType = await getDynamicGameType(req.params.id);
 
     if (dynamicGameType) {
       const dynamicGame =
@@ -279,8 +381,7 @@ exports.updateChainWordCoverImage = async (req, res) => {
     return await replaceCoverImage({
       req,
       res,
-      store: chainWordStore,
-      getGameType: getChainWordGameType,
+      baseGameType: chainWordGameType,
       folder: 'game-types/chain-word',
       label: 'Chain Word',
     });
@@ -304,8 +405,7 @@ exports.updateAudioChoiceCoverImage = async (req, res) => {
     return await replaceCoverImage({
       req,
       res,
-      store: audioChoiceStore,
-      getGameType: getAudioChoiceGameType,
+      baseGameType: audioChoiceGameType,
       folder: 'game-types/audio-choice',
       label: 'Audio Choice',
     });

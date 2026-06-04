@@ -89,7 +89,6 @@ const uploadCoverImage = multer({
   },
 }).single('coverImage');
 
-
 /**
  * Upload a file buffer to S3
  * @param {Buffer} buffer - The file buffer
@@ -618,6 +617,14 @@ const imageOnlyFilter = (_req, file, cb) => {
   }
 };
 
+const uploadAudioChoiceWordImage = multer({
+  storage: multer.memoryStorage(),
+  fileFilter: imageOnlyFilter,
+  limits: {
+    fileSize: 10 * 1024 * 1024,
+  },
+}).single('image');
+
 const createSceneUploadMiddleware = () => {
   return multer({
     storage: multer.memoryStorage(),
@@ -667,6 +674,7 @@ const uploadAudio = multer({
 module.exports = {
   uploadCourse,
   uploadCoverImage,
+  uploadAudioChoiceWordImage,
   uploadScene,
   uploadAudio,
   uploadBase64ToS3,

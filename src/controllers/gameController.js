@@ -42,14 +42,14 @@ const audioChoiceRocketGame = {
     requiresAuth: true,
     totalRounds: 5,
     optionsPerRound: 3,
-    secondsPerRound: 7,
+    secondsPerRound: 5,
     inputMode: 'rocket_lane_collision',
   },
   correctAnswer: {
     type: 'dynamic',
   },
   points: 10,
-  timeLimit: 35,
+  timeLimit: 25,
   isActive: true,
   isDynamic: true,
 };

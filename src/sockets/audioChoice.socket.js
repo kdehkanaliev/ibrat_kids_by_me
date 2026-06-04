@@ -3,7 +3,7 @@ const { generateTTSAudio } = require("../utils/tts");
 
 const OPTION_COUNT = 3;
 const ROUND_COUNT = 5;
-const ROUND_TIMEOUT_MS = 7000;
+const ROUND_TIMEOUT_MS = 5000;
 const audioCache = new Map();
 
 function normalizeText(value) {

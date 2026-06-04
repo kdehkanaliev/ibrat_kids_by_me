@@ -44,19 +44,6 @@ h1 {
   align-items: center;
 }
 
-.session-info {
-  padding: 8px 10px;
-  background: #f3f4f6;
-  border-radius: 4px;
-  font-size: 12px;
-  color: #6b7280;
-  font-family: monospace;
-}
-
-.session-info small {
-  word-break: break-all;
-}
-
 .token-field {
   display: grid;
   gap: 6px;

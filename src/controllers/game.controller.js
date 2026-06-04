@@ -1,18 +1,19 @@
 // src/controllers/game.controller.js
 const Course = require("../models/Course");
 const gameService = require("../services/game.service");
+const { getRedisClient } = require("../config/redis");
 const { generateTTSAudio } = require("../utils/tts");
 const {
   uploadBufferToS3,
   deleteS3ObjectByUrl,
 } = require("../middleware/upload");
-const { getRedisClient } = require("../config/redis");
 
 const AUDIO_CHOICE_OPTION_COUNT = 3;
 const AUDIO_CHOICE_ROUND_COUNT = 5;
 const AUDIO_CHOICE_ROUND_TIMEOUT_MS = 5000;
 const AUDIO_CHOICE_TIMEOUT_GRACE_MS = 500;
-const AUDIO_CHOICE_SESSION_TTL = 30 * 60; // 30 minutes in seconds
+const AUDIO_CHOICE_SESSION_TTL = 30 * 60;
+const audioChoiceSessions = new Map();
 const audioChoiceAudioCache = new Map();
 
 function getSessionId(req) {
@@ -23,36 +24,68 @@ function getSessionId(req) {
   );
 }
 
+function getAudioChoiceSessionKey(sessionId) {
+  return `audio-choice-session:${sessionId}`;
+}
+
+function getAudioChoiceSessionFromCache(sessionId) {
+  return audioChoiceSessions.get(sessionId) || null;
+}
+
 async function getAudioChoiceSession(sessionId) {
+  if (!sessionId) {
+    return null;
+  }
+
   try {
     const redis = getRedisClient();
-    const key = `audio-choice-session:${sessionId}`;
-    const data = await redis.get(key);
-    return data ? JSON.parse(data) : null;
-  } catch (error) {
-    console.error(`[Redis] Failed to get session ${sessionId}:`, error);
-    return null;
+    const raw = await redis.get(getAudioChoiceSessionKey(sessionId));
+
+    if (!raw) {
+      return getAudioChoiceSessionFromCache(sessionId);
+    }
+
+    const session = JSON.parse(raw);
+    audioChoiceSessions.set(sessionId, session);
+
+    return session;
+  } catch (_error) {
+    return getAudioChoiceSessionFromCache(sessionId);
   }
 }
 
 async function setAudioChoiceSession(sessionId, session) {
+  if (!sessionId || !session) {
+    return;
+  }
+
+  audioChoiceSessions.set(sessionId, session);
+
   try {
     const redis = getRedisClient();
-    const key = `audio-choice-session:${sessionId}`;
-    await redis.setEx(key, AUDIO_CHOICE_SESSION_TTL, JSON.stringify(session));
+    await redis.setEx(
+      getAudioChoiceSessionKey(sessionId),
+      AUDIO_CHOICE_SESSION_TTL,
+      JSON.stringify(session),
+    );
   } catch (error) {
-    console.error(`[Redis] Failed to set session ${sessionId}:`, error);
+    console.warn(
+      `[Audio Choice] Failed to persist session ${sessionId}:`,
+      error.message,
+    );
   }
 }
 
-async function deleteAudioChoiceSession(sessionId) {
-  try {
-    const redis = getRedisClient();
-    const key = `audio-choice-session:${sessionId}`;
-    await redis.del(key);
-  } catch (error) {
-    console.error(`[Redis] Failed to delete session ${sessionId}:`, error);
-  }
+function sendAudioChoiceSessionNotFound(res, sessionId) {
+  return res.status(404).json({
+    success: false,
+    error: {
+      code: "NOT_FOUND",
+      message:
+        "Audio choice game session not found. Reuse the same x-session-id for start/select/state/stop. The session is stored in Redis with a memory fallback.",
+      sessionId: sessionId || null,
+    },
+  });
 }
 
 function normalizeText(value) {
@@ -535,9 +568,8 @@ async function startAudioChoiceGame(req, res, next) {
       expiresAt: null,
     };
 
-    await setAudioChoiceSession(sessionId, session);
-
     const result = await buildAudioChoiceRound(session);
+    await setAudioChoiceSession(sessionId, session);
 
     return res.status(200).json({
       success: true,
@@ -557,15 +589,7 @@ async function selectAudioChoiceWord(req, res, next) {
     const session = await getAudioChoiceSession(sessionId);
 
     if (!session) {
-      console.log(`[Audio Choice] Session not found - sessionId: ${sessionId}`);
-      return res.status(404).json({
-        success: false,
-        error: {
-          code: "NOT_FOUND",
-          message: "Audio choice game session not found",
-          sessionId,
-        },
-      });
+      return sendAudioChoiceSessionNotFound(res, sessionId);
     }
 
     if (session.status !== "playing" || !session.currentRound) {
@@ -611,12 +635,20 @@ async function selectAudioChoiceWord(req, res, next) {
     }
 
     if (selectedId !== correctId) {
+      const gameOver = buildAudioChoiceGameOver(
+        session,
+        "lost",
+        "wrong_answer",
+      );
+
+      await setAudioChoiceSession(sessionId, session);
+
       return res.status(200).json({
         success: true,
         data: {
           sessionId,
           isCorrect: false,
-          gameOver: buildAudioChoiceGameOver(session, "lost", "wrong_answer"),
+          gameOver,
         },
       });
     }
@@ -651,13 +683,7 @@ async function getAudioChoiceState(req, res, next) {
     const session = await getAudioChoiceSession(sessionId);
 
     if (!session) {
-      return res.status(404).json({
-        success: false,
-        error: {
-          code: "NOT_FOUND",
-          message: "Audio choice game session not found",
-        },
-      });
+      return sendAudioChoiceSessionNotFound(res, sessionId);
     }
 
     const timeoutGameOver = applyAudioChoiceTimeout(session);
@@ -695,30 +721,24 @@ async function getAudioChoiceState(req, res, next) {
   }
 }
 
-//hi
-
 async function stopAudioChoiceGame(req, res, next) {
   try {
     const sessionId = getSessionId(req);
     const session = await getAudioChoiceSession(sessionId);
 
     if (!session) {
-      return res.status(404).json({
-        success: false,
-        error: {
-          code: "NOT_FOUND",
-          message: "Audio choice game session not found",
-        },
-      });
+      return sendAudioChoiceSessionNotFound(res, sessionId);
     }
 
-    await deleteAudioChoiceSession(sessionId);
+    const gameOver = buildAudioChoiceGameOver(session, "stopped", "stopped");
+
+    await setAudioChoiceSession(sessionId, session);
 
     return res.status(200).json({
       success: true,
       data: {
         sessionId,
-        gameOver: buildAudioChoiceGameOver(session, "stopped", "stopped"),
+        gameOver,
       },
     });
   } catch (error) {

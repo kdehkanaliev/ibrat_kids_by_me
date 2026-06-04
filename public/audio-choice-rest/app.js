@@ -7,19 +7,32 @@ const tokenInput = document.getElementById("tokenInput");
 const roundText = document.getElementById("roundText");
 const timerText = document.getElementById("timerText");
 const statusText = document.getElementById("statusText");
-const sessionTextEl = document.getElementById("sessionText");
 const optionsLayer = document.getElementById("optionsLayer");
 const rocket = document.getElementById("rocket");
 const logEl = document.getElementById("log");
 
-const sessionId = `audio-choice-${Date.now()}-${Math.random()
-  .toString(16)
-  .slice(2)}`;
+const SESSION_STORAGE_KEY = "audio-choice-session-id";
 
-// Display session ID on load
-if (sessionTextEl) {
-  sessionTextEl.textContent = `Session: ${sessionId}`;
+function getOrCreateSessionId() {
+  try {
+    const existing = sessionStorage.getItem(SESSION_STORAGE_KEY);
+
+    if (existing) {
+      return existing;
+    }
+
+    const created = `audio-choice-${Date.now()}-${Math.random()
+      .toString(16)
+      .slice(2)}`;
+    sessionStorage.setItem(SESSION_STORAGE_KEY, created);
+
+    return created;
+  } catch (_error) {
+    return `audio-choice-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
 }
+
+const sessionId = getOrCreateSessionId();
 
 let currentAudio = null;
 let currentRound = null;
@@ -59,18 +72,7 @@ async function request(path, options = {}) {
   const payload = await response.json();
 
   if (!response.ok || !payload.success) {
-    const errorMsg = payload.error?.message || "Request failed";
-    
-    // Log session expiration for select/state/stop endpoints
-    if (response.status === 404 && /select|state|stop/.test(path)) {
-      log("session-expired", { 
-        endpoint: path,
-        sessionId: sessionId.slice(0, 20) + "...",
-        advice: "Click Start to begin new game"
-      });
-    }
-    
-    throw new Error(errorMsg);
+    throw new Error(payload.error?.message || "Request failed");
   }
 
   return payload.data;
@@ -207,15 +209,18 @@ async function startGame() {
     setStatus("starting");
     isSelecting = false;
     optionsLayer.replaceChildren();
-    log("game-starting", { sessionId: sessionId.slice(0, 20) + "..." });
-    
     const data = await request("/game/audio-choice/start", {
       method: "POST",
       body: JSON.stringify({}),
     });
 
+    if (data.sessionId) {
+      try {
+        sessionStorage.setItem(SESSION_STORAGE_KEY, data.sessionId);
+      } catch (_error) {}
+    }
+
     if (data.round) {
-      log("game-started", { roundNumber: data.round.roundNumber });
       showRound(data.round);
     }
 

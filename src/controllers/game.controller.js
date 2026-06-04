@@ -29,7 +29,31 @@ function getAudioChoiceSessionKey(sessionId) {
 }
 
 function getAudioChoiceSessionFromCache(sessionId) {
-  return audioChoiceSessions.get(sessionId) || null;
+  return normalizeAudioChoiceSession(audioChoiceSessions.get(sessionId) || null);
+}
+
+function normalizeAudioChoiceSession(session) {
+  if (!session || typeof session !== "object") {
+    return null;
+  }
+
+  const normalizedSession = { ...session };
+
+  if (!(normalizedSession.audioPromises instanceof Map)) {
+    delete normalizedSession.audioPromises;
+  }
+
+  return normalizedSession;
+}
+
+function serializeAudioChoiceSession(session) {
+  const normalizedSession = normalizeAudioChoiceSession(session);
+
+  if (!normalizedSession) {
+    return null;
+  }
+
+  return JSON.stringify(normalizedSession);
 }
 
 async function getAudioChoiceSession(sessionId) {
@@ -45,7 +69,7 @@ async function getAudioChoiceSession(sessionId) {
       return getAudioChoiceSessionFromCache(sessionId);
     }
 
-    const session = JSON.parse(raw);
+    const session = normalizeAudioChoiceSession(JSON.parse(raw));
     audioChoiceSessions.set(sessionId, session);
 
     return session;
@@ -63,10 +87,16 @@ async function setAudioChoiceSession(sessionId, session) {
 
   try {
     const redis = getRedisClient();
+    const serializedSession = serializeAudioChoiceSession(session);
+
+    if (!serializedSession) {
+      return;
+    }
+
     await redis.setEx(
       getAudioChoiceSessionKey(sessionId),
       AUDIO_CHOICE_SESSION_TTL,
-      JSON.stringify(session),
+      serializedSession,
     );
   } catch (error) {
     console.warn(

@@ -521,18 +521,45 @@ async function startAudioChoiceGame(req, res, next) {
 async function selectAudioChoiceWord(req, res, next) {
   try {
     const sessionId = getSessionId(req);
-    const session = audioChoiceSessions.get(sessionId);
+    let session = audioChoiceSessions.get(sessionId);
 
     if (!session) {
-      console.log(`[Audio Choice] Session not found - sessionId: ${sessionId}, available: ${Array.from(audioChoiceSessions.keys()).join(', ')}`);
-      return res.status(404).json({
-        success: false,
-        error: {
-          code: "NOT_FOUND",
-          message: "Audio choice game session not found",
-          sessionId,
-        },
-      });
+      console.log(`[Audio Choice] Session not found, auto-initializing - sessionId: ${sessionId}`);
+      const allWords = await getAllAudioChoiceWords();
+      if (allWords.length < AUDIO_CHOICE_OPTION_COUNT) {
+        return res.status(400).json({
+          success: false,
+          error: {
+            code: "NOT_ENOUGH_WORDS",
+            message: "At least three playable words are required",
+          },
+        });
+      }
+
+      let roundTargets = sampleItems(
+        allWords,
+        Math.min(AUDIO_CHOICE_ROUND_COUNT, allWords.length),
+      );
+      if (roundTargets.length < AUDIO_CHOICE_ROUND_COUNT) {
+        roundTargets = Array.from(
+          { length: AUDIO_CHOICE_ROUND_COUNT },
+          (_value, index) => allWords[index % allWords.length],
+        );
+      }
+
+      session = {
+        sessionId,
+        status: "playing",
+        allWords,
+        roundTargets,
+        audioPromises: warmAudioChoiceAudios(roundTargets),
+        roundIndex: 0,
+        currentRound: null,
+        expiresAt: null,
+      };
+      audioChoiceSessions.set(sessionId, session);
+      const result = await buildAudioChoiceRound(session);
+      session.currentRound = result.currentRound;
     }
 
     if (session.status !== "playing" || !session.currentRound) {

@@ -6,12 +6,13 @@ const {
   uploadBufferToS3,
   deleteS3ObjectByUrl,
 } = require("../middleware/upload");
+const { getRedisClient } = require("../config/redis");
 
 const AUDIO_CHOICE_OPTION_COUNT = 3;
 const AUDIO_CHOICE_ROUND_COUNT = 5;
 const AUDIO_CHOICE_ROUND_TIMEOUT_MS = 5000;
 const AUDIO_CHOICE_TIMEOUT_GRACE_MS = 500;
-const audioChoiceSessions = new Map();
+const AUDIO_CHOICE_SESSION_TTL = 30 * 60; // 30 minutes in seconds
 const audioChoiceAudioCache = new Map();
 
 function getSessionId(req) {
@@ -20,6 +21,38 @@ function getSessionId(req) {
     req.body.sessionId ||
     (req.user && req.user._id && req.user._id.toString())
   );
+}
+
+async function getAudioChoiceSession(sessionId) {
+  try {
+    const redis = getRedisClient();
+    const key = `audio-choice-session:${sessionId}`;
+    const data = await redis.get(key);
+    return data ? JSON.parse(data) : null;
+  } catch (error) {
+    console.error(`[Redis] Failed to get session ${sessionId}:`, error);
+    return null;
+  }
+}
+
+async function setAudioChoiceSession(sessionId, session) {
+  try {
+    const redis = getRedisClient();
+    const key = `audio-choice-session:${sessionId}`;
+    await redis.setEx(key, AUDIO_CHOICE_SESSION_TTL, JSON.stringify(session));
+  } catch (error) {
+    console.error(`[Redis] Failed to set session ${sessionId}:`, error);
+  }
+}
+
+async function deleteAudioChoiceSession(sessionId) {
+  try {
+    const redis = getRedisClient();
+    const key = `audio-choice-session:${sessionId}`;
+    await redis.del(key);
+  } catch (error) {
+    console.error(`[Redis] Failed to delete session ${sessionId}:`, error);
+  }
 }
 
 function normalizeText(value) {
@@ -502,7 +535,7 @@ async function startAudioChoiceGame(req, res, next) {
       expiresAt: null,
     };
 
-    audioChoiceSessions.set(sessionId, session);
+    await setAudioChoiceSession(sessionId, session);
 
     const result = await buildAudioChoiceRound(session);
 
@@ -521,45 +554,18 @@ async function startAudioChoiceGame(req, res, next) {
 async function selectAudioChoiceWord(req, res, next) {
   try {
     const sessionId = getSessionId(req);
-    let session = audioChoiceSessions.get(sessionId);
+    const session = await getAudioChoiceSession(sessionId);
 
     if (!session) {
-      console.log(`[Audio Choice] Session not found, auto-initializing - sessionId: ${sessionId}`);
-      const allWords = await getAllAudioChoiceWords();
-      if (allWords.length < AUDIO_CHOICE_OPTION_COUNT) {
-        return res.status(400).json({
-          success: false,
-          error: {
-            code: "NOT_ENOUGH_WORDS",
-            message: "At least three playable words are required",
-          },
-        });
-      }
-
-      let roundTargets = sampleItems(
-        allWords,
-        Math.min(AUDIO_CHOICE_ROUND_COUNT, allWords.length),
-      );
-      if (roundTargets.length < AUDIO_CHOICE_ROUND_COUNT) {
-        roundTargets = Array.from(
-          { length: AUDIO_CHOICE_ROUND_COUNT },
-          (_value, index) => allWords[index % allWords.length],
-        );
-      }
-
-      session = {
-        sessionId,
-        status: "playing",
-        allWords,
-        roundTargets,
-        audioPromises: warmAudioChoiceAudios(roundTargets),
-        roundIndex: 0,
-        currentRound: null,
-        expiresAt: null,
-      };
-      audioChoiceSessions.set(sessionId, session);
-      const result = await buildAudioChoiceRound(session);
-      session.currentRound = result.currentRound;
+      console.log(`[Audio Choice] Session not found - sessionId: ${sessionId}`);
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: "NOT_FOUND",
+          message: "Audio choice game session not found",
+          sessionId,
+        },
+      });
     }
 
     if (session.status !== "playing" || !session.currentRound) {
@@ -624,6 +630,7 @@ async function selectAudioChoiceWord(req, res, next) {
 
     session.roundIndex += 1;
     const nextRound = await buildAudioChoiceRound(session);
+    await setAudioChoiceSession(sessionId, session);
 
     return res.status(200).json({
       success: true,
@@ -641,7 +648,7 @@ async function selectAudioChoiceWord(req, res, next) {
 async function getAudioChoiceState(req, res, next) {
   try {
     const sessionId = getSessionId(req);
-    const session = audioChoiceSessions.get(sessionId);
+    const session = await getAudioChoiceSession(sessionId);
 
     if (!session) {
       return res.status(404).json({
@@ -656,6 +663,7 @@ async function getAudioChoiceState(req, res, next) {
     const timeoutGameOver = applyAudioChoiceTimeout(session);
 
     if (timeoutGameOver) {
+      await setAudioChoiceSession(sessionId, session);
       return res.status(200).json({
         success: true,
         data: {
@@ -692,7 +700,7 @@ async function getAudioChoiceState(req, res, next) {
 async function stopAudioChoiceGame(req, res, next) {
   try {
     const sessionId = getSessionId(req);
-    const session = audioChoiceSessions.get(sessionId);
+    const session = await getAudioChoiceSession(sessionId);
 
     if (!session) {
       return res.status(404).json({
@@ -703,6 +711,8 @@ async function stopAudioChoiceGame(req, res, next) {
         },
       });
     }
+
+    await deleteAudioChoiceSession(sessionId);
 
     return res.status(200).json({
       success: true,

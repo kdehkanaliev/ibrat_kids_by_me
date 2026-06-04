@@ -68,3 +68,4 @@ To'g'ri javob uchun ham image alohida keladi:
 - Oldingi `id`, `text`, `roundIndex`, `roundNumber`, `totalRounds`, `select`, `state`, `stop` logikasi o'zgarmadi.
 - Agar image upload qilinmagan bo'lsa `image: ""` keladi.
 - Agar audio upload qilinmagan bo'lsa backend hozircha eski audio fallbackni ishlatadi.
+.i

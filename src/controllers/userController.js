@@ -349,8 +349,6 @@ exports.getUser = async (req, res) => {
 // @access  Private
 exports.updateUser = async (req, res) => {
   try {
-    const { password, totalScore, level, isAdmin, ...updateData } = req.body;
-
     const user = await User.findById(req.params.id);
 
     if (!user) {
@@ -373,7 +371,11 @@ exports.updateUser = async (req, res) => {
       });
     }
 
-    Object.assign(user, updateData);
+    ['name', 'email', 'age'].forEach((field) => {
+      if (req.body[field] !== undefined) {
+        user[field] = req.body[field];
+      }
+    });
     await user.save();
 
     await user.populate('avatarId');

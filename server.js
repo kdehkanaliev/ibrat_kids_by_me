@@ -42,6 +42,12 @@ app.use(
   helmet({
     contentSecurityPolicy: {
       directives: {
+        "img-src": [
+          "'self'",
+          "data:",
+          "blob:",
+          "https://ibrat-kids-new.s3.eu-north-1.amazonaws.com",
+        ],
         "media-src": ["'self'", "data:", "blob:"],
       },
     },

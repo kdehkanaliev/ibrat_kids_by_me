@@ -44,11 +44,20 @@ let rocketLane = 1;
 
 const lanePositions = ["17.5%", "50%", "82.5%"];
 
+function getOptionTextById(round, optionId) {
+  if (!round || !Array.isArray(round.options)) {
+    return "";
+  }
+
+  const option = round.options.find((item) => item.id === optionId);
+  return option ? option.text || "" : "";
+}
+
 function log(event, payload) {
   const line = `[${new Date().toLocaleTimeString()}] ${event} ${
     payload ? JSON.stringify(payload) : ""
   }`;
-  logEl.textContent += `${line}\n`;
+  logEl.textContent = `${logEl.textContent}${line}\n`;
   logEl.scrollTop = logEl.scrollHeight;
 }
 
@@ -137,15 +146,42 @@ function renderOptions(round) {
     word.className = "word-option";
     word.style.setProperty("--fall-duration", `${round.secondsLimit}s`);
 
+    const media = document.createElement("div");
+    media.className = "word-media";
+
     if (option.image) {
       const image = document.createElement("img");
       image.className = "word-image";
       image.src = option.image;
       image.alt = option.text;
-      word.appendChild(image);
+      image.loading = "eager";
+      image.addEventListener("load", () => {
+        media.classList.add("is-loaded");
+      });
+      image.addEventListener("error", () => {
+        media.classList.add("has-error");
+        image.remove();
+
+        const errorText = document.createElement("span");
+        errorText.className = "image-status";
+        errorText.textContent = "Image failed";
+        errorText.title = option.image;
+        media.appendChild(errorText);
+      });
+      media.appendChild(image);
+    } else {
+      media.classList.add("is-empty");
+
+      const emptyText = document.createElement("span");
+      emptyText.className = "image-status";
+      emptyText.textContent = "No image";
+      media.appendChild(emptyText);
     }
 
+    word.appendChild(media);
+
     const label = document.createElement("span");
+    label.className = "word-label";
     label.textContent = option.text;
     word.appendChild(label);
 
@@ -186,6 +222,8 @@ function showRound(round) {
   updateControls(true);
   log("round", {
     roundNumber: round.roundNumber,
+    correctAnswerId: round.correctAnswerId,
+    correctAnswerText: round.correctAnswerText,
     options: round.options,
   });
 }
@@ -278,7 +316,14 @@ async function selectWord(wordId) {
     }
 
     if (data.result) {
-      log("result", data.result);
+      const correctAnswerText =
+        data.result.correctAnswerText ||
+        getOptionTextById(currentRound, data.result.correctAnswerId);
+
+      log("result", {
+        ...data.result,
+        correctAnswerText,
+      });
     }
 
     if (data.round) {
@@ -304,6 +349,13 @@ async function stopGame() {
     });
 
     if (data.gameOver) {
+      if (!data.gameOver.correctAnswerText) {
+        data.gameOver.correctAnswerText = getOptionTextById(
+          currentRound,
+          data.gameOver.correctAnswerId,
+        );
+      }
+
       finishGame(data.gameOver);
     }
   } catch (error) {

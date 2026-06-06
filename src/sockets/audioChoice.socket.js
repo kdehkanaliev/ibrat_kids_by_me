@@ -117,6 +117,10 @@ function sample(items, count) {
   return shuffle(items).slice(0, count);
 }
 
+function hasImage(word) {
+  return Boolean(word && typeof word.image === "string" && word.image.trim());
+}
+
 async function getAllPlayableWords() {
   const courses = await Course.find({ isActive: true })
     .select("course_videos.title course_videos.words")
@@ -275,12 +279,21 @@ module.exports = (io) => {
           return;
         }
 
+        const targetWords = allWords.filter(hasImage);
+
+        if (targetWords.length === 0) {
+          socket.emit("audio-choice-error", {
+            message: "At least one playable word with an image is required",
+          });
+          return;
+        }
+
         gameState = {
           status: "playing",
           allWords,
           roundTargets: sample(
-            allWords,
-            Math.min(ROUND_COUNT, allWords.length),
+            targetWords,
+            Math.min(ROUND_COUNT, targetWords.length),
           ),
           audioPromises: null,
           roundIndex: 0,
@@ -290,7 +303,7 @@ module.exports = (io) => {
         if (gameState.roundTargets.length < ROUND_COUNT) {
           gameState.roundTargets = Array.from(
             { length: ROUND_COUNT },
-            (_, index) => allWords[index % allWords.length],
+            (_, index) => targetWords[index % targetWords.length],
           );
         }
 

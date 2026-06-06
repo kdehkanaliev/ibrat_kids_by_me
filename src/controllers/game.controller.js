@@ -230,6 +230,10 @@ function sampleItems(items, count) {
   return shuffleArray(items).slice(0, count);
 }
 
+function hasAudioChoiceImage(word) {
+  return Boolean(word && typeof word.image === "string" && word.image.trim());
+}
+
 async function getAllAudioChoiceWords() {
   const courses = await Course.find({ isActive: true })
     .select("course_videos.title course_videos.words")
@@ -336,7 +340,19 @@ async function buildAudioChoiceRound(session) {
     };
   }
 
-  const target = session.roundTargets[session.roundIndex];
+  let target = session.roundTargets[session.roundIndex];
+
+  if (!hasAudioChoiceImage(target)) {
+    const targetWords = session.allWords.filter(hasAudioChoiceImage);
+    target = sampleItems(targetWords, 1)[0];
+
+    if (!target) {
+      throw new Error("No playable words with images are available");
+    }
+
+    session.roundTargets[session.roundIndex] = target;
+  }
+
   const options = buildAudioChoiceOptions(session.allWords, target);
   const audio = await getAudioChoiceRoundAudio(session, target);
   const now = Date.now();
@@ -493,11 +509,40 @@ async function updateAudioChoiceWordAsset(req, res, next, assetType) {
     );
     const nextWord = normalizeWordEntryForAssets(video.words[wordIndex]);
     const previousUrl = nextWord[assetType];
+    const videoIndex = course.course_videos.indexOf(video);
 
     nextWord[assetType] = fileUrl;
-    video.words[wordIndex] = nextWord;
-    course.markModified("course_videos");
-    await course.save();
+
+    if (videoIndex === -1) {
+      await deleteS3ObjectByUrl(fileUrl).catch(() => {});
+
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: "NOT_FOUND",
+          message: "Course video not found",
+        },
+      });
+    }
+
+    try {
+      const updateResult = await Course.updateOne(
+        { _id: course._id },
+        {
+          $set: {
+            [`course_videos.${videoIndex}.words.${wordIndex}`]: nextWord,
+          },
+        },
+        { runValidators: false },
+      );
+
+      if (updateResult.matchedCount !== 1) {
+        throw new Error("Course was not found while updating word asset");
+      }
+    } catch (updateError) {
+      await deleteS3ObjectByUrl(fileUrl).catch(() => {});
+      throw updateError;
+    }
 
     if (previousUrl) {
       await deleteS3ObjectByUrl(previousUrl).catch((deleteError) => {
@@ -575,15 +620,27 @@ async function startAudioChoiceGame(req, res, next) {
       });
     }
 
+    const targetWords = allWords.filter(hasAudioChoiceImage);
+
+    if (targetWords.length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: "NO_WORDS_WITH_IMAGES",
+          message: "At least one playable word with an image is required",
+        },
+      });
+    }
+
     let roundTargets = sampleItems(
-      allWords,
-      Math.min(AUDIO_CHOICE_ROUND_COUNT, allWords.length),
+      targetWords,
+      Math.min(AUDIO_CHOICE_ROUND_COUNT, targetWords.length),
     );
 
     if (roundTargets.length < AUDIO_CHOICE_ROUND_COUNT) {
       roundTargets = Array.from(
         { length: AUDIO_CHOICE_ROUND_COUNT },
-        (_value, index) => allWords[index % allWords.length],
+        (_value, index) => targetWords[index % targetWords.length],
       );
     }
 

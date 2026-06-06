@@ -1,17 +1,17 @@
-const { getRedisClient } = require('../config/redis');
+const { getRedisClient } = require("../config/redis");
 
 const STARS_PER_DAY = 5;
 const RESET_HOURS = 24;
 
 const isRedisUnavailableError = (error) => {
-  const message = String(error?.message || '').toLowerCase();
+  const message = String(error?.message || "").toLowerCase();
 
   return (
-    message.includes('redis client') ||
-    message.includes('client is closed') ||
-    message.includes('socket closed') ||
-    message.includes('connection is closed') ||
-    message.includes('the client is closed')
+    message.includes("redis client") ||
+    message.includes("client is closed") ||
+    message.includes("socket closed") ||
+    message.includes("connection is closed") ||
+    message.includes("the client is closed")
   );
 };
 
@@ -43,7 +43,7 @@ const getUserStars = async (userId) => {
       };
 
       // Calculate TTL in seconds (24 hours + 1 minute buffer)
-      const ttl = (RESET_HOURS * 60 * 60) + 60;
+      const ttl = RESET_HOURS * 60 * 60 + 60;
       await redisClient.setEx(key, ttl, JSON.stringify(starData));
 
       return {
@@ -64,7 +64,7 @@ const getUserStars = async (userId) => {
         resetAt: newResetAt.toISOString(),
       };
 
-      const ttl = (RESET_HOURS * 60 * 60) + 60;
+      const ttl = RESET_HOURS * 60 * 60 + 60;
       await redisClient.setEx(key, ttl, JSON.stringify(newStarData));
 
       return {
@@ -79,7 +79,7 @@ const getUserStars = async (userId) => {
     };
   } catch (error) {
     if (!isRedisUnavailableError(error)) {
-      console.error('Error getting user stars:', error);
+      console.error("Error getting user stars:", error);
     }
 
     throw error;
@@ -127,7 +127,7 @@ const deductStar = async (userId) => {
     };
   } catch (error) {
     if (!isRedisUnavailableError(error)) {
-      console.error('Error deducting star:', error);
+      console.error("Error deducting star:", error);
     }
 
     throw error;
@@ -150,7 +150,7 @@ const resetUserStars = async (userId) => {
       resetAt: resetAt.toISOString(),
     };
 
-    const ttl = (RESET_HOURS * 60 * 60) + 60;
+    const ttl = RESET_HOURS * 60 * 60 + 60;
     await redisClient.setEx(key, ttl, JSON.stringify(starData));
 
     return {
@@ -159,7 +159,7 @@ const resetUserStars = async (userId) => {
     };
   } catch (error) {
     if (!isRedisUnavailableError(error)) {
-      console.error('Error resetting user stars:', error);
+      console.error("Error resetting user stars:", error);
     }
 
     throw error;

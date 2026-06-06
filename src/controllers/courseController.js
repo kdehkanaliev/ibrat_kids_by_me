@@ -123,52 +123,30 @@ const serializeCourseForUser = (course) => {
   return courseObj;
 };
 
-/**
- * Groups all active courses by their path number, sorted by order.
- * Returns an object: { [pathNumber]: [course, ...] }
- */
-const buildCoursesByPath = async () => {
-  const allCourses = await Course.find({ isActive: true }).sort({ order: 1 }).select('_id path');
-  const byPath = {};
-  allCourses.forEach(c => {
-    if (!byPath[c.path]) byPath[c.path] = [];
-    byPath[c.path].push(c);
-  });
-  return byPath;
-};
+const getActiveCoursesInOrder = () =>
+  Course.find({ isActive: true }).sort({ order: 1 }).select('_id order');
 
 /**
- * Determines if a course is locked for a user.
- *
- * Rules:
- * 1. Path-level gate: all courses in path N are locked until every course in
- *    path N-1 is completed (for N > 1).
- * 2. Within-path pair locking: courses within a path unlock in pairs [0,1],
- *    [2,3], ... — each pair unlocks when the previous pair is fully completed.
- *    The first pair of each path is always unlocked (subject to rule 1).
+ * Courses unlock globally in pairs ordered by the course order field.
+ * The first pair is always open. Every later pair requires both courses from
+ * the previous pair to be completed.
  */
-const isCourseLockedForUser = (course, allCoursesByPath, completedCourseIds) => {
-  const coursePath = course.path;
+const isCourseLockedForUser = (course, allCourses, completedCourseIds) => {
+  const courseIndex = allCourses.findIndex(
+    (item) => item._id.toString() === course._id.toString(),
+  );
 
-  // Rule 1: previous path must be fully completed
-  if (coursePath > 1) {
-    const prevPathCourses = allCoursesByPath[coursePath - 1] || [];
-    const allPrevCompleted = prevPathCourses.every(c =>
-      completedCourseIds.includes(c._id.toString())
-    );
-    if (!allPrevCompleted) return true;
+  if (courseIndex === -1) {
+    return true;
   }
 
-  // Rule 2: pair-based locking within this path
-  const pathCourses = allCoursesByPath[coursePath] || [];
-  const courseIndex = pathCourses.findIndex(c => c._id.toString() === course._id.toString());
   const groupIndex = Math.floor(courseIndex / 2);
 
   if (groupIndex === 0) return false;
 
   const prevGroupStart = (groupIndex - 1) * 2;
-  for (let i = prevGroupStart; i < prevGroupStart + 2 && i < pathCourses.length; i++) {
-    if (!completedCourseIds.includes(pathCourses[i]._id.toString())) {
+  for (let i = prevGroupStart; i < prevGroupStart + 2; i++) {
+    if (!completedCourseIds.includes(allCourses[i]._id.toString())) {
       return true;
     }
   }
@@ -203,13 +181,15 @@ exports.getCourses = async (req, res) => {
     const completedCourseIds = (user.completedCourses || []).map(id => id.toString());
     const isAdmin = req.user.isAdmin;
 
-    const allCoursesByPath = isAdmin ? {} : await buildCoursesByPath();
+    const allCourses = isAdmin ? [] : await getActiveCoursesInOrder();
 
     const coursesWithLockStatus = courses.map(course => {
       const courseObj = isAdmin
         ? course.toJSON()
         : serializeCourseForUser(course);
-      courseObj.isLocked = isAdmin ? false : isCourseLockedForUser(course, allCoursesByPath, completedCourseIds);
+      courseObj.isLocked = isAdmin
+        ? false
+        : isCourseLockedForUser(course, allCourses, completedCourseIds);
       return courseObj;
     });
 
@@ -249,11 +229,11 @@ exports.getCourse = async (req, res) => {
 
     // Check if course is locked for this user
     if (!req.user.isAdmin) {
-      const allCoursesByPath = await buildCoursesByPath();
+      const allCourses = await getActiveCoursesInOrder();
       const user = await User.findById(req.user._id);
       const completedCourseIds = (user.completedCourses || []).map(id => id.toString());
 
-      if (isCourseLockedForUser(course, allCoursesByPath, completedCourseIds)) {
+      if (isCourseLockedForUser(course, allCourses, completedCourseIds)) {
         return res.status(403).json({
           success: false,
           error: {
@@ -635,10 +615,10 @@ exports.completeCourse = async (req, res) => {
     const user = await User.findById(req.user._id);
 
     if (!req.user.isAdmin) {
-      const allCoursesByPath = await buildCoursesByPath();
+      const allCourses = await getActiveCoursesInOrder();
       const completedCourseIds = (user.completedCourses || []).map(id => id.toString());
 
-      if (isCourseLockedForUser(course, allCoursesByPath, completedCourseIds)) {
+      if (isCourseLockedForUser(course, allCourses, completedCourseIds)) {
         return res.status(403).json({
           success: false,
           error: {

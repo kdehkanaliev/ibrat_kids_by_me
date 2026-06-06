@@ -103,6 +103,26 @@ const hydrateCourseGames = async (course) => {
   return courseObj;
 };
 
+const serializeCourseForUser = (course) => {
+  const courseObj =
+    typeof course.toJSON === 'function' ? course.toJSON() : { ...course };
+
+  courseObj.course_videos = (courseObj.course_videos || []).map((video) => ({
+    ...video,
+    words: (video.words || [])
+      .map((word) => {
+        if (typeof word === 'string') {
+          return word;
+        }
+
+        return word?.text || word?.word || word?.name || '';
+      })
+      .filter(Boolean),
+  }));
+
+  return courseObj;
+};
+
 /**
  * Groups all active courses by their path number, sorted by order.
  * Returns an object: { [pathNumber]: [course, ...] }
@@ -186,7 +206,9 @@ exports.getCourses = async (req, res) => {
     const allCoursesByPath = isAdmin ? {} : await buildCoursesByPath();
 
     const coursesWithLockStatus = courses.map(course => {
-      const courseObj = course.toJSON();
+      const courseObj = isAdmin
+        ? course.toJSON()
+        : serializeCourseForUser(course);
       courseObj.isLocked = isAdmin ? false : isCourseLockedForUser(course, allCoursesByPath, completedCourseIds);
       return courseObj;
     });
@@ -242,7 +264,10 @@ exports.getCourse = async (req, res) => {
       }
     }
 
-    const courseData = await hydrateCourseGames(course);
+    const hydratedCourse = await hydrateCourseGames(course);
+    const courseData = req.user.isAdmin
+      ? hydratedCourse
+      : serializeCourseForUser(hydratedCourse);
 
     res.status(200).json({
       success: true,

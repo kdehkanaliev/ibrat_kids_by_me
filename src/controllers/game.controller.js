@@ -29,7 +29,9 @@ function getAudioChoiceSessionKey(sessionId) {
 }
 
 function getAudioChoiceSessionFromCache(sessionId) {
-  return normalizeAudioChoiceSession(audioChoiceSessions.get(sessionId) || null);
+  return normalizeAudioChoiceSession(
+    audioChoiceSessions.get(sessionId) || null,
+  );
 }
 
 function normalizeAudioChoiceSession(session) {

@@ -342,16 +342,16 @@ async function buildAudioChoiceRound(session) {
     };
   }
 
+  session.allWords = session.allWords.filter(hasAudioChoiceImage);
+
+  if (session.allWords.length < AUDIO_CHOICE_OPTION_COUNT) {
+    throw new Error("At least three playable words with images are required");
+  }
+
   let target = session.roundTargets[session.roundIndex];
 
   if (!hasAudioChoiceImage(target)) {
-    const targetWords = session.allWords.filter(hasAudioChoiceImage);
-    target = sampleItems(targetWords, 1)[0];
-
-    if (!target) {
-      throw new Error("No playable words with images are available");
-    }
-
+    target = session.allWords[session.roundIndex % session.allWords.length];
     session.roundTargets[session.roundIndex] = target;
   }
 
@@ -610,41 +610,24 @@ async function resetGame(req, res, next) {
 async function startAudioChoiceGame(req, res, next) {
   try {
     const sessionId = getSessionId(req);
-    const allWords = await getAllAudioChoiceWords();
+    const allWords = (await getAllAudioChoiceWords()).filter(
+      hasAudioChoiceImage,
+    );
 
     if (allWords.length < AUDIO_CHOICE_OPTION_COUNT) {
       return res.status(400).json({
         success: false,
         error: {
-          code: "NOT_ENOUGH_WORDS",
-          message: "At least three playable words are required",
-        },
-      });
-    }
-
-    const targetWords = allWords.filter(hasAudioChoiceImage);
-
-    if (targetWords.length === 0) {
-      return res.status(400).json({
-        success: false,
-        error: {
           code: "NO_WORDS_WITH_IMAGES",
-          message: "At least one playable word with an image is required",
+          message: "At least three playable words with images are required",
         },
       });
     }
 
-    let roundTargets = sampleItems(
-      targetWords,
-      Math.min(AUDIO_CHOICE_ROUND_COUNT, targetWords.length),
+    const roundTargets = Array.from(
+      { length: AUDIO_CHOICE_ROUND_COUNT },
+      (_value, index) => allWords[index % allWords.length],
     );
-
-    if (roundTargets.length < AUDIO_CHOICE_ROUND_COUNT) {
-      roundTargets = Array.from(
-        { length: AUDIO_CHOICE_ROUND_COUNT },
-        (_value, index) => targetWords[index % targetWords.length],
-      );
-    }
 
     const session = {
       sessionId,

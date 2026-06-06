@@ -270,20 +270,11 @@ module.exports = (io) => {
       try {
         clearRoundTimeout();
 
-        const allWords = await getAllPlayableWords();
+        const allWords = (await getAllPlayableWords()).filter(hasImage);
 
         if (allWords.length < OPTION_COUNT) {
           socket.emit("audio-choice-error", {
-            message: "At least three playable words are required",
-          });
-          return;
-        }
-
-        const targetWords = allWords.filter(hasImage);
-
-        if (targetWords.length === 0) {
-          socket.emit("audio-choice-error", {
-            message: "At least one playable word with an image is required",
+            message: "At least three playable words with images are required",
           });
           return;
         }
@@ -291,21 +282,14 @@ module.exports = (io) => {
         gameState = {
           status: "playing",
           allWords,
-          roundTargets: sample(
-            targetWords,
-            Math.min(ROUND_COUNT, targetWords.length),
+          roundTargets: Array.from(
+            { length: ROUND_COUNT },
+            (_, index) => allWords[index % allWords.length],
           ),
           audioPromises: null,
           roundIndex: 0,
           currentRound: null,
         };
-
-        if (gameState.roundTargets.length < ROUND_COUNT) {
-          gameState.roundTargets = Array.from(
-            { length: ROUND_COUNT },
-            (_, index) => targetWords[index % targetWords.length],
-          );
-        }
 
         gameState.audioPromises = warmAudios(gameState.roundTargets);
 

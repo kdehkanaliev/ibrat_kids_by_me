@@ -161,7 +161,7 @@ exports.getCourses = async (req, res) => {
   try {
     const { level, difficulty, path } = req.query;
 
-    const query = { isActive: true };
+    const query = req.user.isAdmin ? {} : { isActive: true };
 
     if (level) {
       query.level = parseInt(level);

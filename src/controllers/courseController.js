@@ -536,7 +536,12 @@ exports.updateCourse = async (req, res) => {
 
         updateData.course_videos = await Promise.all(videoPromises);
       }
-    } else if (req.body.course_videos_data) {
+    }
+
+    if (
+      (!req.files?.course_videos || req.files.course_videos.length === 0) &&
+      req.body.course_videos_data
+    ) {
       updateData.course_videos = JSON.parse(req.body.course_videos_data);
     }
 

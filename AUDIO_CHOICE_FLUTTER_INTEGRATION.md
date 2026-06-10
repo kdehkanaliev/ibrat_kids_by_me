@@ -69,3 +69,4 @@ To'g'ri javob uchun ham image alohida keladi:
 - Agar image upload qilinmagan bo'lsa `image: ""` keladi.
 - Agar audio upload qilinmagan bo'lsa backend hozircha eski audio fallbackni ishlatadi.
 .i
+.

@@ -175,6 +175,12 @@ exports.createGuest = async (req, res) => {
           },
         });
       }
+    } else {
+      avatar = await Avatar.findOne({
+        name: /^Koko$/i,
+        isActive: true,
+        pre_defined: true,
+      });
     }
 
     // Generate unique guest name

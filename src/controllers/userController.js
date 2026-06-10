@@ -155,6 +155,28 @@ exports.loginUser = async (req, res) => {
 // @access  Public
 exports.createGuest = async (req, res) => {
   try {
+    const { avatarId } = req.body;
+
+    let avatar = null;
+
+    if (avatarId) {
+      avatar = await Avatar.findOne({
+        _id: avatarId,
+        isActive: true,
+        pre_defined: true,
+      });
+
+      if (!avatar) {
+        return res.status(404).json({
+          success: false,
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Avatar not found',
+          },
+        });
+      }
+    }
+
     // Generate unique guest name
     const randomId = crypto.randomBytes(6).toString('hex');
     const guestName = `Guest_${randomId}`;
@@ -162,6 +184,7 @@ exports.createGuest = async (req, res) => {
     const user = await User.create({
       name: guestName,
       guest: true,
+      avatarId: avatar ? avatar._id : undefined,
     });
 
     const token = user.generateToken();
@@ -175,6 +198,11 @@ exports.createGuest = async (req, res) => {
           guest: user.guest,
           totalScore: user.totalScore,
           level: user.level,
+          avatar: avatar ? {
+            id: avatar._id,
+            name: avatar.name,
+            imageUrl: avatar.imageUrl,
+          } : null,
           completedCourses: user.completedCourses,
           createdAt: user.createdAt,
         },
@@ -182,6 +210,16 @@ exports.createGuest = async (req, res) => {
       },
     });
   } catch (error) {
+    if (error.kind === 'ObjectId') {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Invalid avatar ID format',
+        },
+      });
+    }
+
     res.status(500).json({
       success: false,
       error: {

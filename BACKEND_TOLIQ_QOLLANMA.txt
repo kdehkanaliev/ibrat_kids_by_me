@@ -1,0 +1,1526 @@
+IBRAT KIDS BACKEND - TO'LIQ O'QISH QO'LLANMASI
+================================================
+
+Ushbu hujjat loyihadagi backend kodini o'rganish uchun yozildi.
+public/ ichidagi HTML, CSS, JavaScript test sahifalari bu hujjatga kiritilmadi.
+node_modules/ ham izohlanmadi, chunki u tashqi kutubxonalar kodi.
+
+
+1. LOYIHA NIMA QILADI?
+======================
+
+Bu backend bolalar uchun ingliz tili o'rganish platformasiga xizmat qiladi.
+Asosiy imkoniyatlar:
+
+- foydalanuvchini ro'yxatdan o'tkazish, login va guest rejimi;
+- avatar tanlash;
+- kurslar, dars videolari va testlarni boshqarish;
+- harflar va ularga tegishli so'z/media ma'lumotlarini boshqarish;
+- turli turdagi o'yinlarni MongoDB da saqlash;
+- Chain Word o'yinini OpenAI bilan real vaqtda ishlatish;
+- Audio Choice o'yinini REST va Socket.IO orqali ishlatish;
+- talaffuzni OpenAI audio modeli bilan baholash;
+- foydalanuvchi progressi va ballarini saqlash;
+- Redis orqali kunlik 5 ta "star" cheklovini boshqarish;
+- rasm, audio va videolarni AWS S3 ga yuklash;
+- videoni ffmpeg yordamida kesish va tekshirish;
+- Swagger orqali API dokumentatsiyasini chiqarish.
+
+
+2. ISHLATILGAN TEXNOLOGIYALAR
+=============================
+
+- Node.js: backend ishlaydigan muhit.
+- Express: HTTP va REST API serveri.
+- MongoDB + Mongoose: asosiy ma'lumotlar bazasi va modellar.
+- Redis: star tizimi va Audio Choice sessiyalarini vaqtincha saqlash.
+- Socket.IO: real vaqtdagi o'yin eventlari.
+- JWT: foydalanuvchini token orqali autentifikatsiya qilish.
+- bcryptjs: parolni hash qilish va tekshirish.
+- OpenAI: Chain Word, TTS va pronunciation evaluation.
+- AWS S3 SDK: media fayllarni cloud storage ga yuklash/o'chirish.
+- Multer: multipart/form-data fayllarini qabul qilish.
+- ffmpeg/ffprobe: audio-video format, davomiylik va crop ishlari.
+- express-validator: request body/query/param validatsiyasi.
+- Helmet, CORS, mongo-sanitize: xavfsizlik middlewarelari.
+- Swagger: /docs sahifasida API tavsifi.
+
+
+3. BACKEND SO'ROVI QANDAY OQADI?
+================================
+
+Oddiy REST so'rovi quyidagicha yuradi:
+
+Client
+  -> server.js
+  -> route fayli
+  -> auth/validator/star/upload middleware
+  -> controller
+  -> model yoki service
+  -> MongoDB/Redis/S3/OpenAI
+  -> JSON response
+
+Misol:
+
+GET /api/colors/:id
+  -> server.js "/api/colors" ni colorRoutes ga beradi
+  -> colorRoutes.js protect orqali JWT ni tekshiradi
+  -> requireStar bitta star ayiradi
+  -> paramValidation.mongoId ID formatini tekshiradi
+  -> getColor controller MongoDB dan rangni oladi
+  -> withStarInfo response ichiga qolgan star sonini qo'shadi.
+
+
+4. ROOT DARAJADAGI BACKEND FAYLLARI
+===================================
+
+4.1 server.js
+-------------
+
+Butun backendning kirish nuqtasi.
+
+Asosiy vazifalari:
+
+- dotenv orqali .env qiymatlarini yuklaydi;
+- Express app va HTTP server yaratadi;
+- MongoDB va Redis ulanishlarini boshlaydi;
+- Helmet, CORS, JSON parser va mongo-sanitize ni ulaydi;
+- Swagger schema va /docs endpointini yaratadi;
+- Socket.IO serverini yaratib global.io ga joylaydi;
+- chat, audio test va audio choice socket modullarini ro'yxatdan o'tkazadi;
+- barcha /api/... routerlarini kerakli prefiks bilan ulaydi;
+- Chain Word va Audio Choice REST endpointlarini to'g'ridan-to'g'ri ulaydi;
+- /health va / endpointlarini beradi;
+- 404 va global error middlewarelarini eng oxirida ulaydi;
+- PORT da serverni ishga tushiradi;
+- unhandledRejection, SIGTERM va SIGINT paytida server/Redisni yopadi.
+
+REST router prefikslari:
+
+- /api/users -> userRoutes.js
+- /api/games -> gameRoutes.js
+- /api/progress -> progressRoutes.js
+- /api/letters -> letterRoutes.js
+- /api/courses -> courseRoutes.js
+- /api/avatars -> avatarRoutes.js
+- /api/tasks -> taskRoutes.js
+- /api/colors -> colorRoutes.js
+- /api/coloring-books -> coloringBookRoutes.js
+- /api/game-types -> gameTypeRoutes.js
+- /api/scenes -> sceneRoutes.js
+
+To'g'ridan-to'g'ri ulangan o'yin endpointlari:
+
+- POST /game/play
+- POST /game/reset
+- POST /game/audio-choice/start
+- POST /game/audio-choice/select
+- GET /game/audio-choice/state
+- POST /game/audio-choice/stop
+- PUT /game/audio-choice/word-image
+- PUT /game/audio-choice/word-audio
+
+Eslatma: server.js ichida "play" va "reset" Socket.IO handlerlari bor.
+Shunga o'xshash handler socket.service.js da ham mavjud, lekin server.js hozir
+Socket() funksiyasini chaqirmaydi.
+
+
+4.2 package.json
+----------------
+
+Loyiha metadata, npm script va dependencylarini saqlaydi.
+
+Scriptlar:
+
+- npm start -> node server.js
+- npm run dev -> nodemon server.js
+- npm test -> hozir real test yo'q va xato bilan tugaydi.
+
+
+4.3 package-lock.json
+---------------------
+
+Har bir npm dependency va uning aniq versiyasini lock qiladi.
+Qo'lda tahrirlash kerak emas; npm install yangilaydi.
+
+
+4.4 evaluation_prompt.txt
+-------------------------
+
+Pronunciation endpoint OpenAI ga yuboradigan asosiy system prompt.
+Modelga:
+
+- bitta inglizcha so'z talaffuzini tekshirish;
+- 0-100 score berish;
+- recognized_as, issues, tips va confidence qaytarish;
+- faqat qat'iy JSON formatda javob berish;
+- accent yoki shaxsiy xususiyatlarni baholamaslik
+
+qoidalarini tushuntiradi.
+
+
+5. CONFIG FAYLLARI
+==================
+
+5.1 src/config/database.js
+--------------------------
+
+connectDB():
+
+- process.env.MONGODB_URI orqali Mongoose ulanishini ochadi;
+- muvaffaqiyatli bo'lsa hostni log qiladi;
+- ulanish xato bo'lsa process.exit(1) bilan serverni to'xtatadi.
+
+
+5.2 src/config/redis.js
+-----------------------
+
+Redis clientning yagona boshqaruv joyi.
+
+Funksiyalar:
+
+- connectRedis(): REDIS_URL bo'lsa URL bilan, aks holda host/port/password
+  bilan client yaratadi va connect qiladi.
+- getRedisClient(): client yaratilgan, ochiq va ready ekanini tekshiradi.
+- disconnectRedis(): ochiq clientga quit yuborib, o'zgaruvchini null qiladi.
+
+Redis ulanmasa serverning qolgan qismi ishlashi mumkin, ammo star tizimi va
+Redisga bog'liq sessiyalar fallback rejimiga o'tadi.
+
+
+6. MODELLAR - MONGODB HUJJATLARI
+================================
+
+6.1 src/models/User.js
+----------------------
+
+User kolleksiyasi.
+
+Maydonlar:
+
+- name, email, password, age;
+- totalScore va level;
+- isAdmin;
+- guest;
+- avatarId -> Avatar reference;
+- completedCourses -> Course ID lar ro'yxati.
+
+Hook va metodlar:
+
+- pre("save"): yangi/o'zgargan parolni bcrypt bilan hash qiladi.
+- comparePassword(): login parolini hash bilan solishtiradi.
+- generateToken(): id, isAdmin va guest qiymatlari bilan JWT yaratadi.
+
+Password odatiy querylarda select:false sabab qaytmaydi.
+
+
+6.2 src/models/Avatar.js
+------------------------
+
+Avatar ma'lumotlari:
+
+- name;
+- imageUrl;
+- isActive;
+- pre_defined;
+- createdBy -> User.
+
+pre_defined avatarlar admin yaratadigan umumiy avatarlar, qolganlari userga
+tegishli bo'lishi mumkin. isActive, pre_defined va createdBy indekslangan.
+
+
+6.3 src/models/Course.js
+------------------------
+
+Kursning eng katta strukturaviy modeli.
+
+Ichki testSchema:
+
+- question;
+- kamida 2 ta options;
+- correct_answer;
+- points.
+
+Ichki courseVideoSchema:
+
+- title, description, video_url;
+- tests[];
+- words[]: string yoki text maydoni bor object.
+
+Asosiy Course maydonlari:
+
+- title, description, level, difficulty;
+- title_text_image, thumbnail, background_image;
+- duration, introduction_video, introduction_text;
+- course_videos[];
+- games[]: Mongo Game ID yoki chain_word/audio_choice kabi dynamic ID;
+- tasks[] -> Task reference;
+- order: global tartib, unique;
+- path;
+- isActive.
+
+Hooklar Course va Task o'rtasidagi ikki tomonlama bog'lanishni saqlaydi:
+
+- course saqlansa tasks dagi Task.relatedCourse yangilanadi;
+- findOneAndUpdate oldingi va yangi tasklarni solishtiradi;
+- olib tashlangan taskdan relatedCourse tozalanadi;
+- qo'shilgan taskga course ID yoziladi;
+- course hard-delete qilinsa tasklar bilan aloqa tozalanadi.
+
+
+6.4 src/models/Game.js
+----------------------
+
+MongoDB da saqlanadigan o'yin modeli.
+
+Maydonlar:
+
+- name, type, level, difficulty;
+- content: Mixed, o'yin turiga qarab erkin object;
+- correctAnswer: Mixed;
+- points, timeLimit;
+- random;
+- isActive.
+
+pre("save") hook validateGameContent() ni chaqiradi.
+
+validateGameContent() har bir o'yin turi uchun kerakli strukturani tekshiradi:
+
+- match_card: pairs va matches;
+- odd_one_out: items va oddOneId;
+- write_letter: letter va tolerance;
+- word_builder: words, harflar va answer order;
+- shadow_match: objects, shadows, matches;
+- color_match: colors, objects, matches;
+- sort_it: categories va items;
+- look_and_find: categories, options va answers;
+- matching_pairs;
+- squares: grid o'lchami, grid, words va wordLocations;
+- true_false: statementlar va totalRequired;
+- coloring_book: coloringBookId va availableColors;
+- image_select: steps va har stepdagi yagona correct image;
+- rolling_select: items, steps va target_item_id;
+- chain_word: play/reset endpointlar;
+- audio_choice: start/select/state/stop endpointlar.
+
+Noma'lum type kelsa error tashlaydi.
+
+
+6.5 src/models/GameType.js
+--------------------------
+
+O'yin turining katalog elementi:
+
+- name;
+- identifier: lowercase va underscore, unique;
+- coverImage;
+- description;
+- isActive.
+
+Masalan: word_builder, chain_word, audio_choice.
+
+
+6.6 src/models/Letter.js
+------------------------
+
+Alifbo harfi uchun model:
+
+- letter;
+- letter_sound;
+- letter_video;
+- words[]: word, image, audio;
+- games[] -> Game reference;
+- isActive.
+
+letter avtomatik uppercase qilinadi.
+
+
+6.7 src/models/Task.js
+----------------------
+
+Ikki turdagi topshiriqni saqlaydi:
+
+1) assemble_sentence:
+   resultSentence, finalSentenceAudio, words[], correctSequence.
+
+2) fill_in_gaps:
+   sentence, sentenceAudio, gaps[].
+
+wordSchema:
+
+- word;
+- audio;
+- order.
+
+gapSchema:
+
+- order: gap joylashuvi, 1-indexed;
+- audio;
+- kamida 2 ta options;
+- correctAnswerIndex.
+
+Umumiy maydonlar:
+
+- title, description, level, difficulty;
+- video, audio, points, timeLimit;
+- relatedLetters[];
+- relatedCourse;
+- isActive;
+- createdBy.
+
+pre("save") tekshiruvlari:
+
+- correctSequence ichidagi orderlar words ichida bo'lishi;
+- correctAnswerIndex options chegarasidan chiqmasligi;
+- gap order gaplar sonidan emas, sentence so'z sonidan oshmasligi;
+- bir xil gap order takrorlanmasligi.
+
+Post/pre hooklar Course.tasks va Task.relatedCourse aloqasini sinxronlaydi.
+
+
+6.8 src/models/UserProgress.js
+------------------------------
+
+Userning o'yindagi urinishini saqlaydi:
+
+- userId -> User;
+- gameId -> Game;
+- completed;
+- score: 0-100;
+- attempts;
+- timeSpent;
+- userAnswer: Mixed;
+- isCorrect;
+- completedAt.
+
+Hooklar:
+
+- pre("save"): completed true bo'lsa completedAt qo'yadi.
+- post("save"): javob to'g'ri bo'lsa user.totalScore ga score qo'shadi va
+  level = floor(totalScore / 100) + 1 qiladi.
+
+
+6.9 src/models/Color.js
+-----------------------
+
+Rang modeli:
+
+- name;
+- hexCode: #RRGGBB formatida;
+- audio;
+- isActive.
+
+
+6.10 src/models/ColoringBook.js
+-------------------------------
+
+Bo'yash o'yini materiali:
+
+- name;
+- svgImage;
+- finalResultAudio;
+- theme;
+- thumbnail;
+- isActive.
+
+Theme qiymatlari animals, nature, objects, vehicles, food, people, buildings,
+toys yoki other.
+
+
+6.11 src/models/Scene.js
+------------------------
+
+Drag-and-drop sahna modeli.
+
+objectSchema:
+
+- name;
+- statement;
+- image_url.
+
+dropZoneSchema:
+
+- object_id;
+- x_min, y_min, x_max, y_max.
+
+Koordinatalar ekran o'lchamidan mustaqil bo'lishi uchun 0.0-1.0 oralig'ida
+normalizatsiya qilingan.
+
+Scene:
+
+- image_url;
+- objects[];
+- drop_zones[];
+- isActive.
+
+
+7. ROUTE FAYLLARI
+=================
+
+Route fayllari URL va HTTP methodni controllerga bog'laydi. Ularning katta
+qismi Swagger kommentlarini ham saqlaydi.
+
+7.1 src/routes/userRoutes.js
+----------------------------
+
+- POST /api/users -> createUser
+- POST /api/users/login -> loginUser
+- POST /api/users/guest -> createGuest
+- POST /api/users/convert -> convertGuest
+- GET /api/users -> getAllUsers
+- GET /api/users/me -> getMe
+- GET /api/users/:id -> getUser
+- PUT /api/users/:id -> updateUser
+- PATCH /api/users/:id -> patchUserAvatar
+
+Register, login va guest public; qolganlari protect bilan yopilgan.
+
+
+7.2 src/routes/avatarRoutes.js
+------------------------------
+
+- GET /api/avatars
+- GET /api/avatars/:id
+- POST /api/avatars
+- PUT /api/avatars/:id, admin
+- DELETE /api/avatars/:id, admin
+
+
+7.3 src/routes/courseRoutes.js
+------------------------------
+
+- GET /api/courses
+- POST /api/courses/:id/complete
+- GET /api/courses/:id, star sarflaydi
+- POST /api/courses, admin + uploadCourse
+- PUT /api/courses/:id, admin + uploadCourse
+- DELETE /api/courses/:id, admin
+
+
+7.4 src/routes/gameRoutes.js
+----------------------------
+
+- GET /api/games/random, star sarflaydi
+- GET /api/games/chain_word, star sarflaydi
+- GET /api/games/audio_choice, star sarflaydi
+- GET /api/games
+- GET /api/games/:id, star sarflaydi
+- POST /api/games, admin
+- PUT /api/games/:id, admin
+- DELETE /api/games/:id, admin
+
+Maxsus chain_word/audio_choice routelari /:id dan oldin turishi muhim.
+
+
+7.5 src/routes/gameTypeRoutes.js
+--------------------------------
+
+- GET /api/game-types
+- GET /api/game-types/chain_word
+- GET /api/game-types/chain_word/games
+- PUT /api/game-types/chain_word/cover-image
+- GET /api/game-types/audio_choice
+- GET /api/game-types/audio_choice/games
+- PUT /api/game-types/audio_choice/cover-image
+- GET /api/game-types/:id, star sarflaydi
+- GET /api/game-types/:id/games
+- POST /api/game-types, admin
+- PUT /api/game-types/:id, admin
+- DELETE /api/game-types/:id, admin
+
+
+7.6 src/routes/letterRoutes.js
+------------------------------
+
+- GET /api/letters
+- GET /api/letters/:id, star sarflaydi
+- POST /api/letters, admin
+- PUT /api/letters/:id, admin
+- DELETE /api/letters/:id, admin
+
+
+7.7 src/routes/taskRoutes.js
+----------------------------
+
+- GET /api/tasks/random, star sarflaydi
+- GET /api/tasks
+- GET /api/tasks/:id, star sarflaydi
+- POST /api/tasks/evaluate-pronunciation, audio upload
+- POST /api/tasks, admin
+- PUT /api/tasks/:id, admin
+- DELETE /api/tasks/:id, admin
+
+
+7.8 src/routes/progressRoutes.js
+--------------------------------
+
+- POST /api/progress
+- GET /api/progress/user/:userId
+- GET /api/progress/user/:userId/stats
+
+Hammasi JWT talab qiladi.
+
+
+7.9 src/routes/colorRoutes.js
+-----------------------------
+
+- GET /api/colors
+- GET /api/colors/:id, star sarflaydi
+- POST /api/colors, admin
+- PUT /api/colors/:id, admin
+- DELETE /api/colors/:id, admin
+
+
+7.10 src/routes/coloringBookRoutes.js
+--------------------------------------
+
+- GET /api/coloring-books
+- GET /api/coloring-books/:id, star sarflaydi
+- POST /api/coloring-books, admin
+- PUT /api/coloring-books/:id, admin
+- DELETE /api/coloring-books/:id, admin
+
+
+7.11 src/routes/sceneRoutes.js
+------------------------------
+
+- GET /api/scenes
+- GET /api/scenes/:id, star sarflaydi
+- POST /api/scenes, admin + uploadScene
+- DELETE /api/scenes/:id, admin
+
+Hozir Scene uchun PUT route yo'q.
+
+
+8. CONTROLLER FAYLLARI
+======================
+
+8.1 src/controllers/userController.js
+--------------------------------------
+
+createUser():
+
+- email takrorlanmaganini tekshiradi;
+- User yaratadi;
+- model hook parolni hash qiladi;
+- JWT va user ma'lumotini qaytaradi.
+
+loginUser():
+
+- email bilan userni password maydoni bilan oladi;
+- comparePassword() orqali tekshiradi;
+- avatarni populate qiladi;
+- JWT qaytaradi.
+
+createGuest():
+
+- berilgan pre_defined avatarni yoki "Koko" avatarini topadi;
+- crypto bilan Guest_xxx nom yaratadi;
+- passwordsiz guest User va JWT qaytaradi.
+
+convertGuest():
+
+- faqat guest userga ruxsat beradi;
+- username va email takrorlanishini tekshiradi;
+- userga email/password yozib guest=false qiladi;
+- yangi JWT qaytaradi.
+
+getUser(): bitta user va avatarini qaytaradi.
+
+updateUser():
+
+- userning o'zi yoki admin ekanini tekshiradi;
+- name, email va age ni yangilaydi.
+
+getAllUsers(): barcha userlarni password siz va avatar bilan qaytaradi.
+
+getMe():
+
+- token egasini oladi;
+- Redisdan star ma'lumotini olishga urinadi;
+- Redis ishlamasa stars maydonisiz davom etadi.
+
+patchUserAvatar():
+
+- avatar va user mavjudligini tekshiradi;
+- faqat userning o'zi yoki admin avatarni almashtira oladi.
+
+
+8.2 src/controllers/avatarController.js
+----------------------------------------
+
+getAvatars():
+
+- faqat active avatarlarni oladi;
+- pre_defined yoki aynan request user yaratgan avatarlarni qaytaradi.
+
+getAvatar(): ID bo'yicha avatar.
+
+createAvatar():
+
+- oddiy user pre_defined=true yuborishini bloklaydi;
+- base64 image ni S3 ga yuboradi;
+- createdBy ni req.user.id qiladi.
+
+updateAvatar(): admin avatarning media va maydonlarini yangilaydi.
+
+deleteAvatar(): hard delete emas, isActive=false qiladi.
+
+
+8.3 src/controllers/courseController.js
+----------------------------------------
+
+Yordamchi funksiyalar:
+
+- parseArrayField(): JSON string, ID yoki object arrayni bir xil arrayga aylantiradi.
+- getItemId(): string/objectdan ID oladi.
+- removeEmptyMediaFields(): bo'sh media qiymati eski URLni o'chirmasligi uchun
+  update objectdan chiqaradi.
+- hydrateCourseGames(): oddiy Game ID larini MongoDB dan, dynamic o'yinlarni
+  koddan olib to'liq game objectlarga aylantiradi.
+- serializeCourseForUser(): course_videos.words objectlarini oddiy textga aylantiradi.
+- getActiveCoursesInOrder(): active kurslarni order bo'yicha oladi.
+- isCourseLockedForUser(): kurslarni juftlik bo'yicha ochilish qoidasini tekshiradi.
+
+getCourses():
+
+- level/difficulty/path filterlarini qo'llaydi;
+- admin inactive kurslarni ham ko'radi;
+- har kursga isLocked va isCompleted holatini qo'shadi.
+
+getCourse():
+
+- course va tasksni oladi;
+- oddiy user uchun kurs lock ekanini tekshiradi;
+- game ID larini to'liq obyektlarga hydrate qiladi.
+
+createCourse():
+
+- bodydagi base64 rasmlarni S3 ga yuklaydi;
+- multipart rasm/videolarni qayta ishlaydi;
+- videolarni crop qilish imkonini beradi;
+- games/tasks kabi array fieldlarni parse qiladi;
+- Course yaratadi.
+
+updateCourse():
+
+- mavjud kursni topadi;
+- yangi media kelsa yuklaydi, kelmasa eskisini saqlaydi;
+- video va array fieldlarni qayta tuzadi;
+- validator bilan update qiladi.
+
+completeCourse():
+
+- kurs active va unlocked ekanini tekshiradi;
+- completedCourses ga $addToSet mazmunida kursni qo'shadi;
+- keyingi kurslar lock holatini qaytaradi.
+
+deleteCourse(): isActive=false qiladigan soft delete.
+
+
+8.4 src/controllers/gameController.js
+--------------------------------------
+
+Bu fayl MongoDB dagi o'yinlar katalogi va dynamic o'yin metadata sini
+boshqaradi. Nuqtasiz nom: gameController.js.
+
+Kod ichida DBsiz ishlaydigan ikki dynamic game bor:
+
+- chainWordGame;
+- audioChoiceRocketGame.
+
+Yordamchilar:
+
+- getDynamicGame(): id/type bo'yicha dynamic game topadi.
+- getDynamicGamesForFilters(): type/difficulty filterlaydi.
+- shuffleArray(): Fisher-Yates aralashtirish.
+- shuffleGameContent(): game.random true bo'lsa typega mos arraylarni aralashtiradi.
+- addDisplayItems(): rolling_select uchun uchta aralashtirilgan display_items yaratadi.
+- processGameForResponse(): shuffle va display transformni ishlatadi.
+
+Controllerlar:
+
+- getGames(): DB o'yinlari va dynamic o'yinlarni bitta ro'yxatda qaytaradi.
+- getGame(): dynamic ID yoki Mongo ID bo'yicha o'yin qaytaradi.
+- getRandomGame(): aggregate $sample bilan tasodifiy o'yin oladi.
+- createGame(): GameType borligini tekshiradi, base64 media yuklaydi,
+  word_builder bo'lsa helper bilan harf/audio yaratadi.
+- updateGame(): create bilan o'xshash qayta ishlash va update.
+- deleteGame(): isActive=false.
+
+
+8.5 src/controllers/game.controller.js
+---------------------------------------
+
+Bu boshqa fayl. Nuqtali nom: game.controller.js.
+U dynamic Chain Word REST handlerlari va Audio Choice o'yin sessiyasini
+boshqaradi.
+
+Audio Choice konstantalari:
+
+- 3 ta option;
+- 5 ta round;
+- 5 soniya round va 0.5 soniya grace;
+- Redis session TTL 30 daqiqa.
+
+Sessiya funksiyalari:
+
+- getSessionId(): x-session-id, body.sessionId yoki user ID dan sessiya oladi.
+- get/setAudioChoiceSession(): Redisga yozadi/o'qiydi, xatoda memory Map fallback.
+- normalize/serializeAudioChoiceSession(): Redis uchun sessionni tayyorlaydi.
+- sendAudioChoiceSessionNotFound(): bir xil session ID ishlatish haqida 404 beradi.
+
+So'z funksiyalari:
+
+- normalizeText(), getWordCount();
+- getAudioChoiceWordText/Image/Audio();
+- getAudioChoiceVideoWords(): Course video words dan bir so'zli variantlar oladi.
+- getUniqueAudioChoiceWords(): duplicate so'zlarni birlashtiradi.
+- getAllAudioChoiceWords(): barcha active kurslardan so'z yig'adi.
+- getAudioChoiceAudio(): saqlangan audio yoki OpenAI TTS ishlatadi.
+- warmAudioChoiceAudios(): round audiolarini oldindan tayyorlaydi.
+- buildAudioChoiceOptions(): target + 2 distractor yaratadi.
+
+O'yin funksiyalari:
+
+- buildAudioChoiceGameOver(): won/lost/stopped objecti.
+- applyAudioChoiceTimeout(): expiresAt o'tganini tekshiradi.
+- buildAudioChoiceRound(): target, option, audio va expiry yaratadi.
+- startAudioChoiceGame(): sessiya va birinchi roundni yaratadi.
+- selectAudioChoiceWord(): stale round, xato/to'g'ri tanlov va keyingi roundni boshqaradi.
+- getAudioChoiceState(): client polling uchun joriy holatni beradi.
+- stopAudioChoiceGame(): sessionni stopped qiladi.
+
+Admin media funksiyalari:
+
+- updateAudioChoiceWordAsset(): course video ichidagi word image/audio faylini
+  S3 ga yuklaydi, MongoDB pathni yangilaydi va eski S3 faylni o'chiradi.
+- uploadAudioChoiceWordImage();
+- uploadAudioChoiceWordAudio().
+
+Chain Word wrapperlari:
+
+- playRound(): game.service.playRound() ni HTTP responsega o'raydi.
+- resetGame(): game.service.resetGame() ni HTTP responsega o'raydi.
+
+
+8.6 src/controllers/gameTypeController.js
+------------------------------------------
+
+GameType katalogini boshqaradi.
+
+Dynamic turlar:
+
+- chain_word;
+- audio_choice.
+
+Yordamchilar:
+
+- getLegacyCoverImage(): data/*.json dan eski cover URLni o'qiydi.
+- ensureStoredDynamicGameType(): dynamic tur DBda yo'q bo'lsa legacy cover bilan yaratadi.
+- getDynamicGameType(): koddagi metadata va DBdagi cover/descriptionni birlashtiradi.
+- replaceCoverImage(): yangi coverni S3ga yuklaydi, eskisini o'chiradi va DBni update qiladi.
+
+Controllerlar:
+
+- getGameTypes(): oddiy va dynamic turlarni birlashtiradi.
+- getGameType(): identifier yoki Mongo ID bo'yicha oladi.
+- getGamesByType(): shu turdagi Game larni qaytaradi; dynamic turlar uchun
+  maxsus o'yin/Scene ma'lumotini qo'shadi.
+- updateChainWordCoverImage();
+- updateAudioChoiceCoverImage();
+- createGameType();
+- updateGameType();
+- deleteGameType(): soft delete.
+
+
+8.7 src/controllers/letterController.js
+----------------------------------------
+
+- getLetters(): active harflar, optional letter filter, games populate.
+- getLetter(): bitta harf va games.
+- createLetter(): letter audio, video crop, word image/audio base64larini S3ga
+  yuklaydi va Letter yaratadi.
+- updateLetter(): create dagi media logikasini update uchun bajaradi.
+- deleteLetter(): isActive=false.
+
+
+8.8 src/controllers/taskController.js
+--------------------------------------
+
+CRUD qismi:
+
+- getTasks(): type, level, difficulty bo'yicha active tasklar.
+- getTask(): relatedLetters/relatedCourse bilan task; words optional shuffle.
+- getRandomTask(): aggregate $sample va words shuffle.
+- createTask(): base64 media, createdBy va Task.create.
+- updateTask(): media processing va findByIdAndUpdate.
+- deleteTask(): isActive=false.
+
+Pronunciation yordamchilari:
+
+- getAudioExtension(): MIME yoki filename dan audio extension topadi.
+- cleanupTempFiles(): vaqtinchalik fayllarni o'chiradi.
+- prepareAudioForOpenAI(): mp3/wavni to'g'ridan-to'g'ri, boshqa formatni
+  ffmpeg bilan mono MP3 ga aylantiradi.
+- extractMessageText(): OpenAI content string/parts dan text oladi.
+- parsePronunciationEvaluation(): JSONni parse qiladi; buzilgan bo'lsa
+  gpt-4o-mini bilan schema asosida JSONga repair qiladi.
+
+evaluatePronunciation():
+
+- Multer orqali kelgan req.file va wordni tekshiradi;
+- evaluation_prompt.txt ni o'qiydi;
+- audioni kerak bo'lsa ffmpeg bilan aylantiradi;
+- OpenAI audio modeliga target word + audio yuboradi;
+- strict JSON evaluation qaytaradi;
+- finally qismida temp fayllarni tozalaydi;
+- API key, quota, model va prompt fayli xatolarini alohida qaytaradi.
+
+
+8.9 src/controllers/progressController.js
+------------------------------------------
+
+createProgress():
+
+- User va Game borligini tekshiradi;
+- shu user/game progressi bo'lsa attempts va natijani yangilaydi;
+- bo'lmasa yangi UserProgress yaratadi.
+
+getUserProgress():
+
+- user mavjudligini tekshiradi;
+- game populate bilan tarixni oladi;
+- limit va gameType filterini qo'llaydi.
+
+getUserStats():
+
+- jami o'yin, tugatilgan o'yin, average score/time va type kesimidagi sonni hisoblaydi;
+- User modelidagi totalScore va current levelni qaytaradi.
+
+
+8.10 src/controllers/colorController.js
+----------------------------------------
+
+- getColors(): active ranglar, name bo'yicha sort.
+- getColor(): ID bo'yicha.
+- createColor(): base64 audio bo'lsa S3ga yuklaydi.
+- updateColor(): audio va maydonlarni yangilaydi.
+- deleteColor(): isActive=false.
+
+
+8.11 src/controllers/coloringBookController.js
+-----------------------------------------------
+
+- getColoringBooks(): active kitoblar, optional theme filter.
+- getColoringBook(): ID bo'yicha.
+- createColoringBook(): svgImage, thumbnail va finalResultAudio base64larini S3ga yuklaydi.
+- updateColoringBook(): yangi media bo'lsa qayta yuklaydi.
+- deleteColoringBook(): isActive=false.
+
+
+8.12 src/controllers/sceneController.js
+----------------------------------------
+
+createScene():
+
+- objects va drop_zones JSON stringlarini parse qiladi;
+- scene_image va har object uchun object_images kelganini tekshiradi;
+- koordinatalar 0-1 oralig'ida va min < max ekanini tekshiradi;
+- rasmlarni S3ga yuklaydi;
+- avval Scene va objectsni saqlab ObjectId lar yaratadi;
+- object_index ni haqiqiy object_id ga aylantirib drop_zonesni saqlaydi.
+
+getScenes(): limit/offset pagination bilan active sahnalar.
+
+getScene(): active sahnani ID bo'yicha oladi.
+
+deleteScene(): isActive=false.
+
+
+9. MIDDLEWARE FAYLLARI
+======================
+
+9.1 src/middleware/auth.js
+--------------------------
+
+protect():
+
+- Authorization: Bearer TOKEN headeridan token oladi;
+- JWT_SECRET bilan verify qiladi;
+- decoded.id orqali userni topib req.user ga yozadi;
+- token yoki user bo'lmasa 401.
+
+adminOnly():
+
+- req.user.isAdmin true bo'lmasa 403;
+- protect dan keyin ishlatilishi kerak.
+
+
+9.2 src/middleware/validators.js
+--------------------------------
+
+express-validator qoidalarini bir joyda saqlaydi.
+
+validate():
+
+- validationResult(req) xatolarini yig'adi;
+- xato bo'lsa 400 VALIDATION_ERROR;
+- bo'lmasa next().
+
+Validation guruhlari:
+
+- userValidation: create, login, update, patchAvatar, convert;
+- gameValidation: create, update, query;
+- progressValidation: create, query;
+- courseValidation: create, update, query;
+- avatarValidation: create, update;
+- letterValidation: create, update, query;
+- colorValidation: create, update;
+- coloringBookValidation: create, update;
+- gameTypeValidation: create, update;
+- sceneValidation: query;
+- paramValidation: mongoId va userId.
+
+
+9.3 src/middleware/starMiddleware.js
+-------------------------------------
+
+isStarSystemEnabled():
+
+- STARS_ENABLED aynan "false" bo'lmasa tizim yoqilgan.
+
+requireStar():
+
+- req.user mavjudligini tekshiradi;
+- stars disabled bo'lsa deduction qilmaydi;
+- adminni deductiondan ozod qiladi;
+- ?skipStarDeduction=true bo'lsa star ayirmaydi;
+- oddiy userning starini tekshirib bitta ayiradi;
+- 0 bo'lsa 429 RATE_LIMITED;
+- natijani req.starInfo ga yozadi;
+- Redis unavailable bo'lsa requestni to'xtatmay, reason=redis_unavailable bilan davom ettiradi.
+
+attachStarInfo(data): tayyor data bilan success response yaratadigan helper.
+
+withStarInfo(controllerFn):
+
+- res.json ni vaqtincha override qiladi;
+- muvaffaqiyatli controller javobiga stars.remaining/resetAt qo'shadi.
+
+
+9.4 src/middleware/errorHandler.js
+-----------------------------------
+
+errorHandler():
+
+- Mongoose CastError -> 404;
+- duplicate key 11000 -> 400;
+- Mongoose ValidationError -> 400;
+- JsonWebTokenError/TokenExpiredError -> 401;
+- boshqa xatolar -> statusCode yoki 500.
+
+Development rejimida stack ham qaytishi mumkin.
+
+notFound():
+
+- hech bir route ushlamagan URL uchun 404 qaytaradi.
+
+
+9.5 src/middleware/upload.js
+----------------------------
+
+Backenddagi barcha media infratuzilmasi shu faylda.
+
+S3:
+
+- s3Client: env credentials/region bilan AWS client.
+- uploadBufferToS3(): Bufferni key yaratib S3ga qo'yadi.
+- getS3KeyFromUrl(): faqat shu bucket/region URLidan key ajratadi.
+- deleteS3ObjectByUrl(): S3 obyektini URL orqali o'chiradi.
+
+Multer:
+
+- combinedFilter(): course image/video MIMElarini tekshiradi.
+- createUploadMiddleware()/uploadCourse(): course multipart fayllari.
+- uploadCoverImage: 10 MB gacha game type cover.
+- uploadScene: scene va object rasmlari.
+- uploadAudio: 25 MB gacha pronunciation/audio.
+- uploadAudioChoiceWordImage: Audio Choice word image.
+
+Base64:
+
+- isBase64Image/Audio/Video();
+- uploadBase64ToS3();
+- uploadBase64AudioToS3();
+- uploadBase64VideoToS3();
+- processBase64Images(): object/array ichini recursive yurib media data URLlarni S3 URLga aylantiradi.
+
+Video:
+
+- createTempFile()/deleteTempFile();
+- getVideoDuration(): ffprobe bilan uzunlikni topadi.
+- cropVideo(): ffmpeg bilan start/end oralig'ini kesadi.
+- processAndUploadVideo(): crop qilishi mumkin, keyin S3ga yuklaydi.
+- uploadBase64VideoToS3WithCrop(): base64 video uchun crop wrapper.
+
+
+9.6 src/middleware/aiCheker.middleware.js
+------------------------------------------
+
+Fayl hozir bo'sh. Hech qanday export yoki ishlayotgan middleware yo'q.
+
+
+10. SERVICE FAYLLARI
+====================
+
+10.1 src/services/starService.js
+--------------------------------
+
+Redisdagi key: stars:<userId>.
+
+Konstantalar:
+
+- STARS_PER_DAY = 5;
+- RESET_HOURS = 24.
+
+Funksiyalar:
+
+- getStarKey(): Redis key yaratadi.
+- getUserStars(): data yo'q yoki reset o'tgan bo'lsa 5 star/24 soat yaratadi.
+- deductStar(): bitta star ayiradi va qolgan TTL bilan saqlaydi.
+- resetUserStars(): qo'lda 5 taga reset.
+- hasStarsAvailable(): star > 0 ekanini qaytaradi.
+
+
+10.2 src/services/ai.service.js
+-------------------------------
+
+Chain Word uchun OpenAI service.
+
+- buildPrompt(): AI keyingi harfdan boshlanadigan bolalarga mos bitta so'z qaytarishi uchun prompt.
+- buildEnglishValidationPrompt(): user so'zi haqiqiy inglizcha so'zmi, yes/no.
+- getFallbackWord(): OpenAI yo'q/xato bo'lsa lokal FALLBACK_WORDS dan so'z oladi.
+- askOpenAi(): chat.completions request va xatoda null.
+- isEnglishWordByAi(): user so'zini AI bilan tekshiradi; AI yo'q bo'lsa 503.
+- generateWord(): 3 martagacha valid AI word olishga urinadi, keyin fallback.
+
+
+10.3 src/services/avatar.service.js
+-----------------------------------
+
+Chain Word AI avatari uchun service.
+
+- serializeAvatar(): DB obyektini id/name/imageUrl formatiga keltiradi.
+- getChainWordAvatars(): pre_defined active avatarlarni 60 soniya memory cache qiladi.
+- getNextChainWordAvatar(): round-robin avatar tanlaydi va oldingi avatarni
+  ketma-ket takrorlamaslikka harakat qiladi.
+
+
+10.4 src/services/game.service.js
+---------------------------------
+
+Chain Wordning asosiy business logikasi.
+
+- enqueueAiTurn(): bir xil oxirgi harf uchun AI requestlarni Promise queuega qo'yadi.
+- assignChainWordAvatar(): sessionga AI avatar beradi.
+- getChainWordAvatar(): mavjud avatar yoki yangisini oladi.
+
+playRound(payload):
+
+- sessionId va user wordni oladi;
+- faqat ingliz harflari, uzunlik va safe-word qoidalarini tekshiradi;
+- oldingi required letterga mosligini tekshiradi;
+- OpenAI orqali haqiqiy inglizcha so'zligini tekshiradi;
+- takror ishlatilmaganini tekshiradi;
+- user wordni storega qo'shadi;
+- AIga keyingi so'zni generatsiya qildiradi;
+- AI word va yangi required letter bilan holatni qaytaradi.
+
+resetGame(payload):
+
+- session usedWords/lastLetter/avatarni tozalaydi;
+- boshqa avatar tanlaydi;
+- yangi bo'sh holatni qaytaradi.
+
+
+10.5 src/services/socket.service.js
+-----------------------------------
+
+Socket() funksiyasi:
+
+- global io ga connection handler qo'shadi;
+- "play" eventini gameService.playRound ga beradi;
+- "reset" eventini gameService.resetGame ga beradi;
+- result/error/reset eventlarini clientga yuboradi.
+
+Muhim: server.js bu moduldan Socket ni import qilgan, ammo Socket() ni
+chaqirmagan. server.js da shu eventlar yana bevosita yozilgan.
+
+
+11. SOCKET FAYLLARI
+===================
+
+11.1 src/sockets/chat.socket.js
+--------------------------------
+
+Har socket connection uchun memory messages[] yaratadi.
+
+Eventlar:
+
+- connection paytida "history";
+- clientdan "message";
+- user va AI javobi uchun "message";
+- muammo bo'lsa "error".
+
+Kelgan word gameService.playRound() orqali Chain Word sifatida ishlanadi.
+History server restart yoki disconnectdan keyin saqlanmaydi.
+
+
+11.2 src/sockets/audioChoice.socket.js
+---------------------------------------
+
+Audio Choice o'yinining Socket.IO varianti.
+
+Qoidalar:
+
+- 3 option;
+- 5 round;
+- har round 5 soniya.
+
+Course.course_videos.words dan bir so'zli, rasmi bor unique so'zlar olinadi.
+Audio word objectda bo'lmasa OpenAI TTS bilan yaratiladi va memory cache qilinadi.
+
+Client eventlari:
+
+- audio-choice-start-game;
+- audio-choice-select-word;
+- audio-choice-stop-game.
+
+Server eventlari:
+
+- audio-choice-round;
+- audio-choice-result;
+- audio-choice-game-over;
+- audio-choice-stale-selection;
+- audio-choice-error.
+
+Har socketning gameState va timeouti alohida memoryda turadi.
+
+
+11.3 src/sockets/audioTest.socket.js
+-------------------------------------
+
+Browser/mobile speech-to-text transcriptini target word bilan taqqoslaydigan
+real-time o'yin.
+
+Yordamchilar:
+
+- normalizeText/normalizeWords;
+- getLessonWords;
+- getLevenshteinDistance;
+- getSimilarityScore;
+- scoreTranscript.
+
+Similarity threshold 0.45, word timeout 7 soniya.
+
+Asosiy eventlar:
+
+- audio-test-get-lessons;
+- audio-test-start-game;
+- audio-test-transcript;
+- audio-test-error;
+- audio-test-stop-game;
+- start-course-audio-game.
+
+Server audio-test-lessons, audio-test-game-state, audio-test-result va
+audio-test-game-over eventlarini chiqaradi.
+
+userId handshake query/headerda bo'lsa socket user-<id> roomiga kiradi.
+
+
+12. STORE FAYLLARI
+==================
+
+12.1 src/store/game.store.js
+----------------------------
+
+Chain Word sessionlarini memory Map da saqlaydi.
+
+Har session:
+
+- usedWords: Set;
+- lastLetter;
+- aiAvatar.
+
+Funksiyalar:
+
+- getSession();
+- addUsedWord()/hasUsedWord()/getUsedWords();
+- setLastLetter()/getLastLetter();
+- reset();
+- getAiAvatar()/setAiAvatar();
+- getRecentAiWords()/addRecentAiWord().
+
+recentAiWordsByLetter har harf uchun oxirgi 20 AI so'zini saqlaydi.
+Server restart bo'lsa barcha memory holati yo'qoladi.
+
+
+12.2 src/store/chainWord.store.js
+---------------------------------
+
+data/chain-word.json faylidan coverImage o'qish/yozish uchun eski file store.
+
+- readState();
+- writeState();
+- getCoverImage();
+- setCoverImage().
+
+Hozir GameType controller legacy JSONni to'g'ridan-to'g'ri o'qiydi; bu store
+asosiy oqimda import qilinmagan.
+
+
+12.3 src/store/audioChoice.store.js
+------------------------------------
+
+chainWord.store.js bilan bir xil, ammo data/audio-choice.json uchun.
+Audio Choice eski cover URLni file orqali saqlashga mo'ljallangan.
+
+
+13. UTILITY FAYLLARI
+====================
+
+13.1 src/utils/validator.js
+---------------------------
+
+Chain Word uchun sodda validator.
+
+- normalizeWord(): lowercase qiladi, a-z dan boshqasini olib tashlaydi,
+  "noword" ni "NO_WORD" qiladi.
+- isEnglishWord(): faqat a-z.
+- isSafeWord(): blacklistda emasligini tekshiradi.
+- isReasonableLength(): 2-30 belgi.
+- isValidPlayerWord(): yuqoridagi uch tekshiruv.
+- isPlayableAiWord(): required letter, duplicate va validlik.
+- getLastLetter(): oxirgi harf.
+
+
+13.2 src/utils/tts.js
+----------------------
+
+generateTTSAudio(word):
+
+- OpenAI audio.speech.create chaqiradi;
+- model: tts-1;
+- voice: alloy;
+- MP3 bufferini base64 data URL qilib qaytaradi;
+- invalid key/quota uchun tushunarli error beradi.
+
+
+13.3 src/utils/letters_mapping.js
+---------------------------------
+
+A dan Z gacha har bir katta harf uchun oldindan yuklangan S3 MP3 URL map.
+wordBuilderHelper harflarni shu audiodan oladi.
+
+
+13.4 src/utils/wordBuilderHelper.js
+-----------------------------------
+
+processWordBuilderWord(word):
+
+- wordni uppercase qiladi;
+- harflarga bo'ladi;
+- letters_mapping dan letter_audio qo'shadi;
+- to'liq word uchun OpenAI TTS yaratib S3ga yuklaydi;
+- TTS xato bo'lsa word_audio=null bilan davom etadi.
+
+processWordBuilderContent(content):
+
+- content.words dagi har bir wordni qayta ishlaydi;
+- oldindan ishlangan letters objectlari bo'lsa takror ishlamaydi;
+- correctAnswer.words va letter orderni avtomatik yaratadi.
+
+
+13.5 src/utils/seedData.js
+--------------------------
+
+Development uchun namunaviy Game obyektlari mavjud:
+
+- match card;
+- odd one out;
+- write letter;
+- word builder;
+- shadow/color/sort/look-and-find;
+- matching pairs;
+- squares;
+- true/false va boshqalar.
+
+seedDatabase():
+
+- MONGODB_URI ga ulanadi;
+- sampleGames ni insertMany qiladi;
+- tugagach process.exit qiladi.
+
+Fayl to'g'ridan-to'g'ri ishga tushirilsa seed bajariladi; require qilinsa
+funksiya export bo'ladi.
+
+
+14. SCRIPT
+==========
+
+14.1 scripts/bulkUploadCourses.js
+----------------------------------
+
+JSON fayldan ko'p kursni bir marta import qilish CLI scripti.
+
+Ishlatish:
+
+node scripts/bulkUploadCourses.js <json-fayl>
+
+Funksiyalar:
+
+- isLocalPath(): qiymat lokal path ekanini tekshiradi.
+- getMimeType(): extensiondan MIME topadi.
+- isVideoMime()/isImageMime();
+- uploadLocalFile(): video bo'lsa processAndUploadVideo, rasm bo'lsa
+  uploadBufferToS3 ishlatadi.
+- processCourse(): thumbnail, title image, intro video, background va
+  course videolarni yuklab, Course.create qiladi.
+- main(): JSONni o'qiydi, MongoDBga ulanadi, kurslarni ketma-ket import qiladi,
+  success/failed summary chiqaradi va disconnect qiladi.
+
+
+15. DATA FAYLLARI
+=================
+
+15.1 data/chain-word.json
+-------------------------
+
+Chain Word uchun eski coverImage URLni saqlaydi.
+gameTypeController DBda chain_word topilmasa shu qiymatdan migratsiya qiladi.
+
+
+15.2 data/audio-choice.json
+---------------------------
+
+Audio Choice uchun eski coverImage URLni saqlaydi.
+gameTypeController DBda audio_choice topilmasa shu qiymatdan foydalanadi.
+
+
+16. DOKUMENTATSIYA FAYLLARI
+===========================
+
+Quyidagilar executable backend kodi emas, lekin backenddan foydalanishni
+tushuntiradi:
+
+- README.md: env, auth, star tizimi, barcha API va game formatlari.
+- AUDIO_CHOICE_ROCKET_GAME.md: Audio Choice REST/Socket qoidalari.
+- AUDIO_CHOICE_ADMIN_UPLOAD.md: word image/audio admin upload.
+- AUDIO_CHOICE_FLUTTER_INTEGRATION.md: Flutter integratsiyasi.
+
+Ular public sahifa emas, ammo kod ishlashiga bevosita ta'sir qilmaydi.
+
+
+17. MUHIM ENVIRONMENT VARIABLELAR
+=================================
+
+Koddan ko'rinadigan asosiy .env qiymatlari:
+
+- PORT
+- NODE_ENV
+- MONGODB_URI
+- JWT_SECRET
+- REDIS_URL yoki REDIS_HOST, REDIS_PORT, REDIS_PASSWORD
+- STARS_ENABLED
+- AWS_REGION
+- AWS_ACCESS_KEY_ID
+- AWS_SECRET_ACCESS_KEY
+- AWS_S3_BUCKET
+- OPENAI_API_KEY
+- OPENAI_MODEL
+- OPENAI_PRONUNCIATION_MODEL
+
+
+18. BACKENDNI QAYSI TARTIBDA O'QISH KERAK?
+==========================================
+
+Tavsiya etilgan o'qish tartibi:
+
+1) package.json
+2) server.js
+3) src/config/database.js va redis.js
+4) src/models/*.js
+5) src/routes/*.js
+6) src/middleware/auth.js va validators.js
+7) oddiy CRUD controllerlar
+8) courseController.js
+9) gameController.js
+10) game.controller.js
+11) services va stores
+12) sockets
+13) upload.js
+14) taskController pronunciation qismi
+15) utility va scriptlar
+
+
+19. KODNI O'QISHDA E'TIBOR BERILADIGAN JOYLAR
+==============================================
+
+- "Delete" controllerlarning ko'pi hard delete qilmaydi; isActive=false qiladi.
+- GET listlar odatda faqat isActive=true hujjatlarni beradi.
+- protect req.user ni tayyorlaydi; adminOnly va requireStar undan keyin kelishi kerak.
+- withStarInfo controllerning res.json javobini o'zgartiradi.
+- Course va Task model hooklari bir-birining reference maydonini avtomatik yangilaydi.
+- Dynamic chain_word/audio_choice MongoDB Game bo'lmasa ham koddan qaytadi.
+- GameType esa dynamic o'yinning cover/description kabi katalog ma'lumotini saqlaydi.
+- Chain Word store memoryda; server restart sessionni yo'qotadi.
+- Audio Choice REST Redis ishlatsa restartdan keyin ham TTL davomida saqlanishi mumkin,
+  Redis ishlamasa memory fallback ishlaydi.
+- Socket Audio Choice holati faqat socket connection memorysida.
+- Media bodyda base64 yoki multipart file ko'rinishida kelishi mumkin.
+- OpenAI bir nechta vazifada ishlatiladi: word validation/generation, TTS,
+  pronunciation evaluation va invalid JSON repair.
+- Swagger /docs route commentlardan generatsiya qilinadi.
+
+
+20. HOZIRGI KODDA KO'RINGAN TEXNIK ESLATMALAR
+=============================================
+
+Bu bo'lim kodni tushunishda chalkashmaslik uchun yozildi:
+
+- src/middleware/aiCheker.middleware.js bo'sh.
+- src/services/socket.service.js import qilingan, ammo Socket() chaqirilmagan.
+- Chain Word "play/reset" Socket eventlari server.js va socket.service.js da takrorlangan.
+- src/store/chainWord.store.js va audioChoice.store.js legacy ko'rinadi.
+- npm test real testlarni ishga tushirmaydi.
+- package.json da axios, multer-s3 kabi dependencylar bor, ammo asosiy oqimda
+  hammasi ishlatilmasligi mumkin.
+- src/controllers/gameController.js va src/controllers/game.controller.js
+  mutlaqo boshqa vazifali ikki alohida fayl.
+- Kodning ayrim katta switch/handler qismlarida brace va takror deklaratsiyalarni
+  lint/syntax check bilan alohida tekshirish foydali; ushbu hujjat kodning
+  maqsadi va mavjud tuzilmasini tushuntiradi, kodni o'zgartirmaydi.
+
+
+YAKUNIY XULOSA
+==============
+
+Loyiha klassik Express MVC ga yaqin:
+
+- routes URLni tanlaydi;
+- middleware requestni himoya qiladi va tayyorlaydi;
+- controllers HTTP oqimini boshqaradi;
+- models MongoDB strukturasi va hooklarni saqlaydi;
+- services murakkab business logikani bajaradi;
+- stores vaqtinchalik game state saqlaydi;
+- sockets real-time aloqani boshqaradi;
+- utils umumiy yordamchi funksiyalarni beradi.
+
+Eng murakkab qismlar:
+
+1) upload.js dagi S3 + ffmpeg media pipeline;
+2) Course/Task ikki tomonlama relation hooklari;
+3) Chain Word AI va session logikasi;
+4) Audio Choice REST/Socket sessionlari;
+5) pronunciation evaluation pipeline.

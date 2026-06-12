@@ -5,6 +5,29 @@ const gameStore = require("../store/game.store");
 const validator = require("../utils/validator");
 
 const aiQueuesByLetter = new Map();
+const roundQueuesBySession = new Map();
+
+function getSessionQueueKey(sessionId) {
+  return sessionId || "default";
+}
+
+async function enqueueSessionRound(sessionId, task) {
+  const sessionKey = getSessionQueueKey(sessionId);
+  const previousTask = roundQueuesBySession.get(sessionKey) || Promise.resolve();
+
+  const currentTask = previousTask
+    .catch(() => {})
+    .then(task)
+    .finally(() => {
+      if (roundQueuesBySession.get(sessionKey) === currentTask) {
+        roundQueuesBySession.delete(sessionKey);
+      }
+    });
+
+  roundQueuesBySession.set(sessionKey, currentTask);
+
+  return currentTask;
+}
 
 async function enqueueAiTurn(letter, task) {
   const previousTask = aiQueuesByLetter.get(letter) || Promise.resolve();
@@ -45,9 +68,7 @@ async function getChainWordAvatar(sessionId) {
   return assignChainWordAvatar(sessionId);
 }
 
-async function playRound(payload) {
-  const sessionId =
-    payload && typeof payload.sessionId === "string" ? payload.sessionId : null;
+async function executeRound(payload, sessionId) {
   const aiAvatar = await getChainWordAvatar(sessionId);
   const userWordInput =
     payload && typeof payload.word === "string" ? payload.word : "";
@@ -133,24 +154,34 @@ async function playRound(payload) {
   };
 }
 
+async function playRound(payload) {
+  const sessionId =
+    payload && typeof payload.sessionId === "string" ? payload.sessionId : null;
+
+  return enqueueSessionRound(sessionId, () => executeRound(payload, sessionId));
+}
+
 async function resetGame(payload) {
   const sessionId =
     payload && typeof payload.sessionId === "string" ? payload.sessionId : null;
-  const previousAvatar = gameStore.getAiAvatar(sessionId);
 
-  gameStore.reset(sessionId);
-  const aiAvatar = await assignChainWordAvatar(
-    sessionId,
-    previousAvatar && previousAvatar.id,
-  );
+  return enqueueSessionRound(sessionId, async () => {
+    const previousAvatar = gameStore.getAiAvatar(sessionId);
 
-  return {
-    message: "Game reset successfully",
-    sessionId: sessionId || "default",
-    usedWords: gameStore.getUsedWords(sessionId),
-    lastLetter: gameStore.getLastLetter(sessionId),
-    aiAvatar: aiAvatar,
-  };
+    gameStore.reset(sessionId);
+    const aiAvatar = await assignChainWordAvatar(
+      sessionId,
+      previousAvatar && previousAvatar.id,
+    );
+
+    return {
+      message: "Game reset successfully",
+      sessionId: sessionId || "default",
+      usedWords: gameStore.getUsedWords(sessionId),
+      lastLetter: gameStore.getLastLetter(sessionId),
+      aiAvatar: aiAvatar,
+    };
+  });
 }
 
 module.exports = {

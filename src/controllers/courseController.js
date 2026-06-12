@@ -60,6 +60,8 @@ const removeEmptyMediaFields = (data) => {
   );
 };
 
+const isFalseValue = (value) => value === false || value === 'false';
+
 const hydrateCourseGames = async (course) => {
   const courseObj = typeof course.toJSON === 'function' ? course.toJSON() : { ...course };
   const gameIds = (courseObj.games || []).map(getItemId).filter(Boolean);
@@ -161,7 +163,7 @@ exports.getCourses = async (req, res) => {
   try {
     const { level, difficulty, path } = req.query;
 
-    const query = req.user.isAdmin ? {} : { isActive: true };
+    const query = { isActive: true };
 
     if (level) {
       query.level = parseInt(level);
@@ -298,6 +300,18 @@ exports.createCourse = async (req, res) => {
       games: parseArrayField(processedBody.games),
       tasks: parseArrayField(processedBody.tasks),
     };
+
+    if (isFalseValue(processedBody.isActive)) {
+      delete courseData.order;
+    } else if (courseData.order === undefined || courseData.order === '') {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Course order is required for active courses',
+        },
+      });
+    }
 
     if (req.files) {
       // Handle image uploads (no cropping needed)
@@ -460,6 +474,25 @@ exports.updateCourse = async (req, res) => {
     );
     removeEmptyMediaFields(updateData);
 
+    const willBeActive =
+      updateData.isActive === undefined
+        ? course.isActive
+        : !isFalseValue(updateData.isActive);
+
+    if (
+      willBeActive &&
+      (updateData.order === '' ||
+        (updateData.order === undefined && course.order === undefined))
+    ) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Course order is required for active courses',
+        },
+      });
+    }
+
     if (req.files) {
       // Handle image uploads (no cropping needed)
       if (req.files.thumbnail && req.files.thumbnail[0]) {
@@ -545,7 +578,18 @@ exports.updateCourse = async (req, res) => {
       updateData.course_videos = JSON.parse(req.body.course_videos_data);
     }
 
-    course = await Course.findByIdAndUpdate(req.params.id, updateData, {
+    if (!willBeActive) {
+      delete updateData.order;
+    }
+
+    const updateOperation = willBeActive
+      ? { $set: updateData }
+      : {
+          $set: updateData,
+          $unset: { order: 1 },
+        };
+
+    course = await Course.findByIdAndUpdate(req.params.id, updateOperation, {
       new: true,
       runValidators: true,
     });
@@ -701,6 +745,7 @@ exports.deleteCourse = async (req, res) => {
     }
 
     course.isActive = false;
+    course.order = undefined;
     await course.save();
 
     res.status(200).json({

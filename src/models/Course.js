@@ -142,8 +142,6 @@ const courseSchema = new mongoose.Schema(
     },
     order: {
       type: Number,
-      required: [true, "Course order is required"],
-      unique: true,
       min: [1, "Order must be at least 1"],
     },
     path: {
@@ -177,6 +175,25 @@ courseSchema.index({ level: 1 });
 courseSchema.index({ difficulty: 1 });
 courseSchema.index({ isActive: 1 });
 courseSchema.index({ path: 1 });
+courseSchema.index(
+  { order: 1 },
+  {
+    name: 'active_course_order_unique',
+    unique: true,
+    partialFilterExpression: {
+      isActive: true,
+      order: { $type: 'number' },
+    },
+  },
+);
+
+courseSchema.pre('validate', function (next) {
+  if (this.isActive && (this.order === undefined || this.order === null)) {
+    this.invalidate('order', 'Course order is required for active courses');
+  }
+
+  next();
+});
 
 // Middleware to maintain bidirectional relationship with Task
 courseSchema.post('save', async function (doc) {

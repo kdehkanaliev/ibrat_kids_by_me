@@ -138,11 +138,11 @@ async function executePlayRound(payload, sessionKey) {
 
   const lastLetter = validator.getLastLetter(userWord);
 
-  gameStore.addUsedWord(sessionKey, userWord);
-  gameStore.setLastLetter(sessionKey, lastLetter);
-
   const aiWord = await enqueueAiTurn(lastLetter, async () => {
-    const usedWordsBeforeAiTurn = gameStore.getUsedWords(sessionKey);
+    const usedWordsBeforeAiTurn = [
+      ...gameStore.getUsedWords(sessionKey),
+      userWord,
+    ];
     const recentAiWords = gameStore.getRecentAiWords(lastLetter);
 
     const generatedWord = await aiService.generateWord(
@@ -157,9 +157,13 @@ async function executePlayRound(payload, sessionKey) {
     return generatedWord;
   });
 
+  gameStore.addUsedWord(sessionKey, userWord);
+
   if (aiWord !== "NO_WORD") {
     gameStore.addUsedWord(sessionKey, aiWord);
     gameStore.setLastLetter(sessionKey, validator.getLastLetter(aiWord));
+  } else {
+    gameStore.setLastLetter(sessionKey, lastLetter);
   }
 
   return {
@@ -188,6 +192,12 @@ async function playRound(payload) {
 
   if (pendingRequests.has(requestKey)) {
     return pendingRequests.get(requestKey);
+  }
+
+  if (pendingRequests.size > 0) {
+    const error = new Error("Please wait for the current turn to finish");
+    error.statusCode = 409;
+    throw error;
   }
 
   let currentTask;

@@ -16,6 +16,7 @@ O'yin logikasi: backend audio orqali bitta target word beradi, frontend esa 3 ta
 - 5 ta round to'g'ri yechilsa = `won`.
 - So'zlar barcha active courselardan olinadi.
 - Har yangi o'yinda 5 ta target so'z random va takrorsiz tanlanadi.
+- To'g'ri javob ketma-ket ikki roundda bir xil lane'da kelmaydi.
 - 3+ so'zli phrase'lar skip qilinadi.
 
 ## Word Source

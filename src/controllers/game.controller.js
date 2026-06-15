@@ -3,6 +3,7 @@ const Course = require("../models/Course");
 const gameService = require("../services/game.service");
 const { getAudioDataUrl } = require("../services/audio-data-url.service");
 const {
+  buildRoundOptions,
   selectRoundTargets,
 } = require("../services/audio-choice-target.service");
 const { getRedisClient } = require("../config/redis");
@@ -219,21 +220,6 @@ function getUniqueAudioChoiceWords(words) {
   return result;
 }
 
-function shuffleArray(items) {
-  const copy = [...items];
-
-  for (let index = copy.length - 1; index > 0; index -= 1) {
-    const randomIndex = Math.floor(Math.random() * (index + 1));
-    [copy[index], copy[randomIndex]] = [copy[randomIndex], copy[index]];
-  }
-
-  return copy;
-}
-
-function sampleItems(items, count) {
-  return shuffleArray(items).slice(0, count);
-}
-
 function hasAudioChoiceImage(word) {
   return Boolean(word && typeof word.image === "string" && word.image.trim());
 }
@@ -258,13 +244,8 @@ async function getAllAudioChoiceWords() {
   return getUniqueAudioChoiceWords(words);
 }
 
-function buildAudioChoiceOptions(allWords, target) {
-  const distractors = sampleItems(
-    allWords.filter((word) => word.normalized !== target.normalized),
-    AUDIO_CHOICE_OPTION_COUNT - 1,
-  );
-
-  return shuffleArray([target, ...distractors]).map((word) => ({
+function serializeAudioChoiceOptions(options) {
+  return options.map((word) => ({
     id: word.id,
     text: word.text,
     image: word.image || "",
@@ -324,10 +305,17 @@ async function buildAudioChoiceRound(session) {
     session.roundTargets[session.roundIndex] = target;
   }
 
-  const options = buildAudioChoiceOptions(session.allWords, target);
+  const roundOptions = buildRoundOptions(
+    session.allWords,
+    target,
+    AUDIO_CHOICE_OPTION_COUNT,
+    session.previousCorrectOptionIndex,
+  );
+  const options = serializeAudioChoiceOptions(roundOptions.options);
   const audio = await getAudioDataUrl(target.audio);
   const now = Date.now();
 
+  session.previousCorrectOptionIndex = roundOptions.correctIndex;
   session.expiresAt = now + AUDIO_CHOICE_ROUND_TIMEOUT_MS;
   session.currentRound = {
     target,
@@ -617,6 +605,7 @@ async function startAudioChoiceGame(req, res, next) {
       allWords,
       roundTargets,
       roundIndex: 0,
+      previousCorrectOptionIndex: null,
       currentRound: null,
       expiresAt: null,
     };

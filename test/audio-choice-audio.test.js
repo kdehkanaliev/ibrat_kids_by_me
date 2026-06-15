@@ -11,6 +11,7 @@ const {
   toAudioDataUrl,
 } = require("../src/services/audio-data-url.service");
 const {
+  buildRoundOptions,
   selectRoundTargets,
 } = require("../src/services/audio-choice-target.service");
 
@@ -105,4 +106,25 @@ test("randomizes unique Rocket targets instead of always using list order", () =
     "grapes",
     "banana",
   ]);
+});
+
+test("does not place the correct answer in the same lane twice in a row", () => {
+  const words = [
+    { id: "apple" },
+    { id: "banana" },
+    { id: "chair" },
+    { id: "desk" },
+  ];
+  const firstRound = buildRoundOptions(words, words[0], 3, null, () => 0);
+  const secondRound = buildRoundOptions(
+    words,
+    words[1],
+    3,
+    firstRound.correctIndex,
+    () => 0,
+  );
+
+  assert.equal(firstRound.correctIndex, 0);
+  assert.equal(secondRound.correctIndex, 1);
+  assert.notEqual(firstRound.correctIndex, secondRound.correctIndex);
 });

@@ -1,6 +1,7 @@
 const Course = require("../models/Course");
 const { getAudioDataUrl } = require("../services/audio-data-url.service");
 const {
+  buildRoundOptions,
   selectRoundTargets,
 } = require("../services/audio-choice-target.service");
 
@@ -104,21 +105,6 @@ function getUniqueWords(words) {
   return result;
 }
 
-function shuffle(items) {
-  const copy = [...items];
-
-  for (let index = copy.length - 1; index > 0; index -= 1) {
-    const randomIndex = Math.floor(Math.random() * (index + 1));
-    [copy[index], copy[randomIndex]] = [copy[randomIndex], copy[index]];
-  }
-
-  return copy;
-}
-
-function sample(items, count) {
-  return shuffle(items).slice(0, count);
-}
-
 function hasImage(word) {
   return Boolean(word && typeof word.image === "string" && word.image.trim());
 }
@@ -143,13 +129,8 @@ async function getAllPlayableWords() {
   return getUniqueWords(words);
 }
 
-function buildRoundOptions(allWords, target) {
-  const distractors = sample(
-    allWords.filter((word) => word.normalized !== target.normalized),
-    OPTION_COUNT - 1,
-  );
-
-  return shuffle([target, ...distractors]).map((word) => ({
+function serializeRoundOptions(options) {
+  return options.map((word) => ({
     id: word.id,
     text: word.text,
     image: word.image || "",
@@ -206,9 +187,16 @@ module.exports = (io) => {
       }
 
       const target = gameState.roundTargets[gameState.roundIndex];
-      const options = buildRoundOptions(gameState.allWords, target);
+      const roundOptions = buildRoundOptions(
+        gameState.allWords,
+        target,
+        OPTION_COUNT,
+        gameState.previousCorrectOptionIndex,
+      );
+      const options = serializeRoundOptions(roundOptions.options);
       const audio = await getAudioDataUrl(target.audio);
 
+      gameState.previousCorrectOptionIndex = roundOptions.correctIndex;
       gameState.currentRound = {
         target,
         options,
@@ -251,6 +239,7 @@ module.exports = (io) => {
           allWords,
           roundTargets: selectRoundTargets(allWords, ROUND_COUNT),
           roundIndex: 0,
+          previousCorrectOptionIndex: null,
           currentRound: null,
         };
         await emitRound();

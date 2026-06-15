@@ -25,7 +25,40 @@ function selectRoundTargets(words, roundCount, random = Math.random) {
   return targets;
 }
 
+function getWordId(word) {
+  return word && (word.normalized || word.id || word.text);
+}
+
+function buildRoundOptions(
+  words,
+  target,
+  optionCount,
+  previousCorrectIndex = null,
+  random = Math.random,
+) {
+  const targetId = getWordId(target);
+  const distractors = shuffle(
+    words.filter((word) => getWordId(word) !== targetId),
+    random,
+  ).slice(0, optionCount - 1);
+  const availableIndexes = Array.from(
+    { length: optionCount },
+    (_value, index) => index,
+  ).filter((index) => index !== previousCorrectIndex);
+  const correctIndex =
+    availableIndexes[Math.floor(random() * availableIndexes.length)];
+  const options = [...distractors];
+
+  options.splice(correctIndex, 0, target);
+
+  return {
+    correctIndex,
+    options,
+  };
+}
+
 module.exports = {
+  buildRoundOptions,
   selectRoundTargets,
   shuffle,
 };

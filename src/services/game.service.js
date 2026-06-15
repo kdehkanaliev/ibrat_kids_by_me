@@ -1,5 +1,5 @@
 // src/services/game.service.js
-const aiService = require("./ai.service");
+const wordGeneratorService = require("./word-generator.service");
 const avatarService = require("./avatar.service");
 const gameStore = require("../store/game.store");
 const validator = require("../utils/validator");
@@ -141,9 +141,7 @@ async function executePlayRound(payload, sessionKey) {
     throw error;
   }
 
-  const isEnglishWord = await aiService.isEnglishWordByAi(userWord);
-
-  if (!isEnglishWord) {
+  if (!validator.isValidEnglishWord(userWord)) {
     const error = new Error("Use only English words");
     error.statusCode = 400;
     throw error;
@@ -164,7 +162,7 @@ async function executePlayRound(payload, sessionKey) {
     ];
     const recentAiWords = gameStore.getRecentAiWords(lastLetter);
 
-    const generatedWord = await aiService.generateWord(
+    const generatedWord = await wordGeneratorService.generateWord(
       userWord,
       lastLetter,
       usedWordsBeforeAiTurn,

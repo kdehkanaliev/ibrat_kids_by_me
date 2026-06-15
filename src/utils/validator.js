@@ -1,4 +1,6 @@
 // src/utils/validator.js
+const wordExists = require("word-exists");
+
 const DISALLOWED_WORDS = new Set([
   "sex",
   "porn",
@@ -30,6 +32,19 @@ function normalizeWord(value) {
 
 function isEnglishWord(word) {
   return /^[a-z]+$/.test(word);
+}
+
+function isValidEnglishWord(word) {
+  if (!word || typeof word !== "string") {
+    return false;
+  }
+
+  // Only allow English alphabet characters
+  if (!/^[a-zA-Z]+$/.test(word)) {
+    return false;
+  }
+
+  return wordExists(word.toLowerCase());
 }
 
 function isSafeWord(word) {
@@ -67,6 +82,7 @@ function getLastLetter(word) {
 module.exports = {
   normalizeWord: normalizeWord,
   isEnglishWord: isEnglishWord,
+  isValidEnglishWord: isValidEnglishWord,
   isSafeWord: isSafeWord,
   isReasonableLength: isReasonableLength,
   isValidPlayerWord: isValidPlayerWord,

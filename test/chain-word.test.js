@@ -2,10 +2,15 @@ const assert = require("node:assert/strict");
 const test = require("node:test");
 
 const redisConfigPath = require.resolve("../src/config/redis");
-const aiServicePath = require.resolve("../src/services/ai.service");
+const wordGeneratorServicePath = require.resolve(
+  "../src/services/word-generator.service",
+);
+const wordGeneratorService = require(wordGeneratorServicePath);
+const chainWordWords = require("../src/data/chain-word-words.json");
 const avatarServicePath = require.resolve("../src/services/avatar.service");
 const gameServicePath = require.resolve("../src/services/game.service");
 const gameStorePath = require.resolve("../src/store/game.store");
+const validator = require("../src/utils/validator");
 
 class FakeRedis {
   constructor() {
@@ -52,7 +57,7 @@ function installMock(modulePath, exports) {
   };
 }
 
-function createGameService(redis, aiOverrides = {}) {
+function createGameService(redis, generatorOverrides = {}) {
   delete require.cache[gameServicePath];
   delete require.cache[gameStorePath];
 
@@ -62,8 +67,7 @@ function createGameService(redis, aiOverrides = {}) {
   installMock(avatarServicePath, {
     getNextChainWordAvatar: async () => null,
   });
-  installMock(aiServicePath, {
-    isEnglishWordByAi: async () => true,
+  installMock(wordGeneratorServicePath, {
     generateWord: async (_word, letter, usedWords) => {
       const candidates = {
         e: ["earth", "eagle", "engine"],
@@ -75,11 +79,84 @@ function createGameService(redis, aiOverrides = {}) {
         ) || "NO_WORD"
       );
     },
-    ...aiOverrides,
+    ...generatorOverrides,
   });
 
   return require(gameServicePath);
 }
+
+test("validates English words with the local dictionary", () => {
+  assert.equal(validator.isValidEnglishWord("Apple"), true);
+  assert.equal(validator.isValidEnglishWord("asdfghjkl"), false);
+  assert.equal(validator.isValidEnglishWord("hello-world"), false);
+  assert.equal(validator.isValidEnglishWord("salom"), false);
+  assert.equal(validator.isValidEnglishWord(""), false);
+  assert.equal(validator.isValidEnglishWord(null), false);
+});
+
+test("generates valid unused words locally for every letter", () => {
+  for (const letter of "abcdefghijklmnopqrstuvwxyz") {
+    const generatedWord = wordGeneratorService.generateWord(
+      "example",
+      letter,
+      [],
+      [],
+    );
+
+    assert.notEqual(generatedWord, "NO_WORD");
+    assert.equal(generatedWord.startsWith(letter), true);
+    assert.equal(validator.isValidEnglishWord(generatedWord), true);
+  }
+});
+
+test("returns NO_WORD after all local candidates are unavailable", () => {
+  const letter = "a";
+  const words = chainWordWords[letter];
+
+  assert.equal(
+    wordGeneratorService.generateWord("example", letter, words, []),
+    "NO_WORD",
+  );
+  assert.equal(
+    wordGeneratorService.generateWord(
+      "example",
+      letter,
+      words.slice(0, -1),
+      [words.at(-1)],
+    ),
+    "NO_WORD",
+  );
+});
+
+test("rejects unknown words without requesting an AI response", async () => {
+  const redis = new FakeRedis();
+  let generatedWord = false;
+  const gameService = createGameService(redis, {
+    generateWord: async () => {
+      generatedWord = true;
+      return "earth";
+    },
+  });
+  const sessionId = "invalid-word-session";
+  const sessionKey = gameService.createSessionKey(
+    "user",
+    "user-invalid",
+    sessionId,
+  );
+
+  await gameService.resetGame({ sessionId, sessionKey });
+
+  await assert.rejects(
+    gameService.playRound({
+      sessionId,
+      sessionKey,
+      word: "asdfghjkl",
+    }),
+    (error) =>
+      error.statusCode === 400 && error.message === "Use only English words",
+  );
+  assert.equal(generatedWord, false);
+});
 
 test("shares the required letter and used words across backend instances", async () => {
   const redis = new FakeRedis();

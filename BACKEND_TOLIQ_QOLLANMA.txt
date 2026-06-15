@@ -17,7 +17,7 @@ Asosiy imkoniyatlar:
 - kurslar, dars videolari va testlarni boshqarish;
 - harflar va ularga tegishli so'z/media ma'lumotlarini boshqarish;
 - turli turdagi o'yinlarni MongoDB da saqlash;
-- Chain Word o'yinini OpenAI bilan real vaqtda ishlatish;
+- Chain Word o'yinini lokal inglizcha so'zlar bilan real vaqtda ishlatish;
 - Audio Choice o'yinini REST va Socket.IO orqali ishlatish;
 - talaffuzni OpenAI audio modeli bilan baholash;
 - foydalanuvchi progressi va ballarini saqlash;
@@ -37,7 +37,7 @@ Asosiy imkoniyatlar:
 - Socket.IO: real vaqtdagi o'yin eventlari.
 - JWT: foydalanuvchini token orqali autentifikatsiya qilish.
 - bcryptjs: parolni hash qilish va tekshirish.
-- OpenAI: Chain Word, TTS va pronunciation evaluation.
+- OpenAI: TTS va pronunciation evaluation.
 - AWS S3 SDK: media fayllarni cloud storage ga yuklash/o'chirish.
 - Multer: multipart/form-data fayllarini qabul qilish.
 - ffmpeg/ffprobe: audio-video format, davomiylik va crop ishlari.
@@ -1093,17 +1093,15 @@ Funksiyalar:
 - hasStarsAvailable(): star > 0 ekanini qaytaradi.
 
 
-10.2 src/services/ai.service.js
--------------------------------
+10.2 src/services/word-generator.service.js
+-------------------------------------------
 
-Chain Word uchun OpenAI service.
+Chain Word uchun lokal so'z generatori.
 
-- buildPrompt(): AI keyingi harfdan boshlanadigan bolalarga mos bitta so'z qaytarishi uchun prompt.
-- buildEnglishValidationPrompt(): user so'zi haqiqiy inglizcha so'zmi, yes/no.
-- getFallbackWord(): OpenAI yo'q/xato bo'lsa lokal FALLBACK_WORDS dan so'z oladi.
-- askOpenAi(): chat.completions request va xatoda null.
-- isEnglishWordByAi(): user so'zini AI bilan tekshiradi; AI yo'q bo'lsa 503.
-- generateWord(): 3 martagacha valid AI word olishga urinadi, keyin fallback.
+- src/data/chain-word-words.json dan kerakli harf bo'yicha so'zlarni oladi.
+- ishlatilgan va yaqinda qaytarilgan so'zlarni chiqarib tashlaydi.
+- qolgan bolalarga mos so'zlardan tasodifiy birini qaytaradi.
+- variant qolmasa NO_WORD qaytaradi.
 
 
 10.3 src/services/avatar.service.js
@@ -1131,7 +1129,7 @@ playRound(payload):
 - sessionId va user wordni oladi;
 - faqat ingliz harflari, uzunlik va safe-word qoidalarini tekshiradi;
 - oldingi required letterga mosligini tekshiradi;
-- OpenAI orqali haqiqiy inglizcha so'zligini tekshiradi;
+- word-exists lokal lug'ati orqali haqiqiy inglizcha so'zligini tekshiradi;
 - takror ishlatilmaganini tekshiradi;
 - user wordni storega qo'shadi;
 - AIga keyingi so'zni generatsiya qildiradi;
@@ -1438,7 +1436,6 @@ Koddan ko'rinadigan asosiy .env qiymatlari:
 - AWS_SECRET_ACCESS_KEY
 - AWS_S3_BUCKET
 - OPENAI_API_KEY
-- OPENAI_MODEL
 - OPENAI_PRONUNCIATION_MODEL
 
 
@@ -1479,8 +1476,7 @@ Tavsiya etilgan o'qish tartibi:
   Redis ishlamasa memory fallback ishlaydi.
 - Socket Audio Choice holati faqat socket connection memorysida.
 - Media bodyda base64 yoki multipart file ko'rinishida kelishi mumkin.
-- OpenAI bir nechta vazifada ishlatiladi: word validation/generation, TTS,
-  pronunciation evaluation va invalid JSON repair.
+- OpenAI TTS, pronunciation evaluation va invalid JSON repair uchun ishlatiladi.
 - Swagger /docs route commentlardan generatsiya qilinadi.
 
 

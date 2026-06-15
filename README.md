@@ -23,7 +23,6 @@ AWS_S3_BUCKET=your_s3_bucket_name
 
 # OpenAI API for Text-to-Speech (Word Builder game)
 OPENAI_API_KEY=your_openai_api_key
-OPENAI_MODEL=gpt-4o-mini
 ```
 
 **Required for Star System (Rate Limiting):**
@@ -39,13 +38,12 @@ OPENAI_MODEL=gpt-4o-mini
 - `AWS_REGION`: AWS region where your S3 bucket is located
 - `AWS_S3_BUCKET`: Name of your S3 bucket for storing course media
 
-**Required for Word Builder TTS and Chain Word Game:**
+**Required for OpenAI-powered audio features:**
 
-- `OPENAI_API_KEY`: Your OpenAI API key for generating word pronunciation audio, Chain Word validation, and AI word generation
+- `OPENAI_API_KEY`: Your OpenAI API key for pronunciation evaluation and generated word audio
 
-**Required for Chain Word Game:**
-
-- `OPENAI_MODEL`: OpenAI model used for Chain Word validation and AI word generation (default: `gpt-4o-mini`)
+Chain Word validates and generates words locally using `word-exists` and
+`src/data/chain-word-words.json`; it does not require OpenAI.
 
 ## API Documentation
 

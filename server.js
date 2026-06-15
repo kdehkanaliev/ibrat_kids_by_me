@@ -536,7 +536,7 @@ io.on("connection", (socket) => {
         sessionId: sessionId,
         sessionKey: gameService.createSessionKey(
           "socket",
-          socket.id,
+          sessionId,
           sessionId,
         ),
       });
@@ -559,7 +559,7 @@ io.on("connection", (socket) => {
       sessionId: sessionId,
       sessionKey: gameService.createSessionKey(
         "socket",
-        socket.id,
+        sessionId,
         sessionId,
       ),
     });

@@ -17,7 +17,7 @@ module.exports = (io) => {
           sessionId: sessionId,
           sessionKey: gameService.createSessionKey(
             "socket",
-            socket.id,
+            sessionId,
             sessionId,
           ),
         });

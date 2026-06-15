@@ -64,6 +64,22 @@ async function enqueueAiTurn(letter, task) {
   return currentTask;
 }
 
+async function withSessionLock(sessionKey, task) {
+  const lock = await gameStore.acquireSessionLock(sessionKey);
+
+  if (!lock.acquired) {
+    const error = new Error("Please wait for the current turn to finish");
+    error.statusCode = 409;
+    throw error;
+  }
+
+  try {
+    return await task();
+  } finally {
+    await gameStore.releaseSessionLock(lock);
+  }
+}
+
 async function assignChainWordAvatar(sessionId, previousAvatarId) {
   try {
     const avatar = await avatarService.getNextChainWordAvatar(previousAvatarId);
@@ -87,6 +103,8 @@ async function getChainWordAvatar(sessionId) {
 }
 
 async function executePlayRound(payload, sessionKey) {
+  await gameStore.loadSession(sessionKey);
+
   const sessionId =
     payload && typeof payload.sessionId === "string" ? payload.sessionId : null;
   const aiAvatar = await getChainWordAvatar(sessionKey);
@@ -166,6 +184,8 @@ async function executePlayRound(payload, sessionKey) {
     gameStore.setLastLetter(sessionKey, lastLetter);
   }
 
+  await gameStore.saveSession(sessionKey);
+
   return {
     userWord: userWord,
     aiWord: aiWord,
@@ -203,7 +223,7 @@ async function playRound(payload) {
   let currentTask;
 
   currentTask = enqueueSessionTask(sessionKey, () =>
-    executePlayRound(payload, sessionKey),
+    withSessionLock(sessionKey, () => executePlayRound(payload, sessionKey)),
   ).finally(() => {
     if (pendingRequests.get(requestKey) === currentTask) {
       pendingRequests.delete(requestKey);
@@ -220,6 +240,8 @@ async function playRound(payload) {
 }
 
 async function executeResetGame(payload, sessionKey) {
+  await gameStore.loadSession(sessionKey);
+
   const sessionId =
     payload && typeof payload.sessionId === "string" ? payload.sessionId : null;
   const previousAvatar = gameStore.getAiAvatar(sessionKey);
@@ -229,6 +251,7 @@ async function executeResetGame(payload, sessionKey) {
     sessionKey,
     previousAvatar && previousAvatar.id,
   );
+  await gameStore.saveSession(sessionKey);
 
   return {
     message: "Game reset successfully",
@@ -243,7 +266,7 @@ async function resetGame(payload) {
   const sessionKey = getSessionKey(payload);
 
   return enqueueSessionTask(sessionKey, () =>
-    executeResetGame(payload, sessionKey),
+    withSessionLock(sessionKey, () => executeResetGame(payload, sessionKey)),
   );
 }
 

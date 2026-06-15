@@ -15,7 +15,7 @@ function Socket() {
           sessionId: sessionId,
           sessionKey: gameService.createSessionKey(
             "socket",
-            socket.id,
+            sessionId,
             sessionId,
           ),
         });
@@ -37,7 +37,7 @@ function Socket() {
         sessionId: sessionId,
         sessionKey: gameService.createSessionKey(
           "socket",
-          socket.id,
+          sessionId,
           sessionId,
         ),
       });

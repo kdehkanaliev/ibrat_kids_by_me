@@ -1,20 +1,147 @@
 // src/store/game.store.js
+const crypto = require("crypto");
+const { getRedisClient } = require("../config/redis");
+
 const sessions = new Map();
 const recentAiWordsByLetter = new Map();
 const RECENT_AI_WORD_LIMIT = 20;
+const SESSION_TTL_SECONDS = 24 * 60 * 60;
+const SESSION_LOCK_TTL_MS = 2 * 60 * 1000;
+
+function createSessionState(value = {}) {
+  return {
+    usedWords: new Set(
+      Array.isArray(value.usedWords)
+        ? value.usedWords.filter((word) => typeof word === "string")
+        : [],
+    ),
+    lastLetter:
+      typeof value.lastLetter === "string" ? value.lastLetter : null,
+    aiAvatar:
+      value.aiAvatar && typeof value.aiAvatar === "object"
+        ? value.aiAvatar
+        : null,
+  };
+}
 
 function getSession(sessionId) {
   const key = sessionId || "default";
 
   if (!sessions.has(key)) {
-    sessions.set(key, {
-      usedWords: new Set(),
-      lastLetter: null,
-      aiAvatar: null,
-    });
+    sessions.set(key, createSessionState());
   }
 
   return sessions.get(key);
+}
+
+function getRedisKey(type, sessionId) {
+  const hash = crypto
+    .createHash("sha256")
+    .update(sessionId || "default")
+    .digest("hex");
+
+  return `chain-word:${type}:${hash}`;
+}
+
+function serializeSession(session) {
+  return JSON.stringify({
+    usedWords: Array.from(session.usedWords),
+    lastLetter: session.lastLetter,
+    aiAvatar: session.aiAvatar,
+  });
+}
+
+async function loadSession(sessionId) {
+  const key = sessionId || "default";
+
+  try {
+    const redis = getRedisClient();
+    const rawSession = await redis.get(getRedisKey("session", key));
+
+    if (rawSession) {
+      const session = createSessionState(JSON.parse(rawSession));
+      sessions.set(key, session);
+      return session;
+    }
+  } catch (error) {
+    if (process.env.NODE_ENV === "development") {
+      console.warn("[Chain Word] Redis session read failed:", error.message);
+    }
+  }
+
+  return getSession(key);
+}
+
+async function saveSession(sessionId) {
+  const key = sessionId || "default";
+  const session = getSession(key);
+
+  try {
+    const redis = getRedisClient();
+    await redis.setEx(
+      getRedisKey("session", key),
+      SESSION_TTL_SECONDS,
+      serializeSession(session),
+    );
+    return true;
+  } catch (error) {
+    if (process.env.NODE_ENV === "development") {
+      console.warn("[Chain Word] Redis session write failed:", error.message);
+    }
+    return false;
+  }
+}
+
+async function acquireSessionLock(sessionId) {
+  const key = getRedisKey("lock", sessionId || "default");
+  const token = crypto.randomUUID();
+
+  try {
+    const redis = getRedisClient();
+    const result = await redis.set(key, token, {
+      NX: true,
+      PX: SESSION_LOCK_TTL_MS,
+    });
+
+    return {
+      acquired: result === "OK",
+      redis,
+      key,
+      token,
+    };
+  } catch (_error) {
+    return {
+      acquired: true,
+      redis: null,
+      key,
+      token,
+    };
+  }
+}
+
+async function releaseSessionLock(lock) {
+  if (!lock || !lock.redis || !lock.acquired) {
+    return;
+  }
+
+  try {
+    await lock.redis.eval(
+      `
+        if redis.call("get", KEYS[1]) == ARGV[1] then
+          return redis.call("del", KEYS[1])
+        end
+        return 0
+      `,
+      {
+        keys: [lock.key],
+        arguments: [lock.token],
+      },
+    );
+  } catch (error) {
+    if (process.env.NODE_ENV === "development") {
+      console.warn("[Chain Word] Redis lock release failed:", error.message);
+    }
+  }
 }
 
 function addUsedWord(sessionId, word) {
@@ -83,6 +210,10 @@ function addRecentAiWord(letter, word) {
 
 module.exports = {
   getSession: getSession,
+  loadSession: loadSession,
+  saveSession: saveSession,
+  acquireSessionLock: acquireSessionLock,
+  releaseSessionLock: releaseSessionLock,
   addUsedWord: addUsedWord,
   hasUsedWord: hasUsedWord,
   getUsedWords: getUsedWords,

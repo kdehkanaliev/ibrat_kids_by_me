@@ -11,9 +11,15 @@ module.exports = (io) => {
     socket.on("message", async (data) => {
       try {
         const word = data.word.toLowerCase();
+        const sessionId = data?.sessionId || socket.id;
         const result = await gameService.playRound({
           word: word,
-          sessionId: data?.sessionId || socket.id,
+          sessionId: sessionId,
+          sessionKey: gameService.createSessionKey(
+            "socket",
+            socket.id,
+            sessionId,
+          ),
         });
 
         const userMsg = {

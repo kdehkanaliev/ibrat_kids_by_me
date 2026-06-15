@@ -578,9 +578,15 @@ async function uploadAudioChoiceWordAudio(req, res, next) {
 
 async function playRound(req, res, next) {
   try {
+    const sessionId = getSessionId(req);
     const result = await gameService.playRound({
       ...req.body,
-      sessionId: getSessionId(req),
+      sessionId: sessionId,
+      sessionKey: gameService.createSessionKey(
+        "user",
+        req.user._id.toString(),
+        sessionId,
+      ),
     });
 
     return res.status(200).json({
@@ -594,8 +600,14 @@ async function playRound(req, res, next) {
 
 async function resetGame(req, res, next) {
   try {
+    const sessionId = getSessionId(req);
     const result = await gameService.resetGame({
-      sessionId: getSessionId(req),
+      sessionId: sessionId,
+      sessionKey: gameService.createSessionKey(
+        "user",
+        req.user._id.toString(),
+        sessionId,
+      ),
     });
 
     return res.status(200).json({

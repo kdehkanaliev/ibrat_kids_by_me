@@ -6,6 +6,17 @@ const validator = require("../utils/validator");
 
 const aiQueuesByLetter = new Map();
 
+function createSessionKey(ownerType, ownerId, sessionId) {
+  const normalizedSessionId =
+    typeof sessionId === "string" && sessionId ? sessionId : "default";
+
+  return JSON.stringify([
+    String(ownerType || "client"),
+    String(ownerId || "anonymous"),
+    normalizedSessionId,
+  ]);
+}
+
 async function enqueueAiTurn(letter, task) {
   const previousTask = aiQueuesByLetter.get(letter) || Promise.resolve();
 
@@ -48,7 +59,11 @@ async function getChainWordAvatar(sessionId) {
 async function playRound(payload) {
   const sessionId =
     payload && typeof payload.sessionId === "string" ? payload.sessionId : null;
-  const aiAvatar = await getChainWordAvatar(sessionId);
+  const sessionKey =
+    payload && typeof payload.sessionKey === "string"
+      ? payload.sessionKey
+      : sessionId;
+  const aiAvatar = await getChainWordAvatar(sessionKey);
   const userWordInput =
     payload && typeof payload.word === "string" ? payload.word : "";
   const trimmedUserWordInput = userWordInput.trim();
@@ -73,7 +88,7 @@ async function playRound(payload) {
     throw error;
   }
 
-  const requiredLetter = gameStore.getLastLetter(sessionId);
+  const requiredLetter = gameStore.getLastLetter(sessionKey);
 
   if (requiredLetter && userWord.charAt(0) !== requiredLetter) {
     const error = new Error(`Word must start with "${requiredLetter}"`);
@@ -89,7 +104,7 @@ async function playRound(payload) {
     throw error;
   }
 
-  if (gameStore.hasUsedWord(sessionId, userWord)) {
+  if (gameStore.hasUsedWord(sessionKey, userWord)) {
     const error = new Error("Word has already been used");
     error.statusCode = 400;
     throw error;
@@ -97,11 +112,11 @@ async function playRound(payload) {
 
   const lastLetter = validator.getLastLetter(userWord);
 
-  gameStore.addUsedWord(sessionId, userWord);
-  gameStore.setLastLetter(sessionId, lastLetter);
+  gameStore.addUsedWord(sessionKey, userWord);
+  gameStore.setLastLetter(sessionKey, lastLetter);
 
   const aiWord = await enqueueAiTurn(lastLetter, async () => {
-    const usedWordsBeforeAiTurn = gameStore.getUsedWords(sessionId);
+    const usedWordsBeforeAiTurn = gameStore.getUsedWords(sessionKey);
     const recentAiWords = gameStore.getRecentAiWords(lastLetter);
 
     const generatedWord = await aiService.generateWord(
@@ -117,8 +132,8 @@ async function playRound(payload) {
   });
 
   if (aiWord !== "NO_WORD") {
-    gameStore.addUsedWord(sessionId, aiWord);
-    gameStore.setLastLetter(sessionId, validator.getLastLetter(aiWord));
+    gameStore.addUsedWord(sessionKey, aiWord);
+    gameStore.setLastLetter(sessionKey, validator.getLastLetter(aiWord));
   }
 
   return {
@@ -128,7 +143,7 @@ async function playRound(payload) {
     nextRequiredLetter:
       aiWord === "NO_WORD" ? null : validator.getLastLetter(aiWord),
     sessionId: sessionId || "default",
-    usedWords: gameStore.getUsedWords(sessionId),
+    usedWords: gameStore.getUsedWords(sessionKey),
     aiAvatar: aiAvatar,
   };
 }
@@ -136,19 +151,23 @@ async function playRound(payload) {
 async function resetGame(payload) {
   const sessionId =
     payload && typeof payload.sessionId === "string" ? payload.sessionId : null;
-  const previousAvatar = gameStore.getAiAvatar(sessionId);
+  const sessionKey =
+    payload && typeof payload.sessionKey === "string"
+      ? payload.sessionKey
+      : sessionId;
+  const previousAvatar = gameStore.getAiAvatar(sessionKey);
 
-  gameStore.reset(sessionId);
+  gameStore.reset(sessionKey);
   const aiAvatar = await assignChainWordAvatar(
-    sessionId,
+    sessionKey,
     previousAvatar && previousAvatar.id,
   );
 
   return {
     message: "Game reset successfully",
     sessionId: sessionId || "default",
-    usedWords: gameStore.getUsedWords(sessionId),
-    lastLetter: gameStore.getLastLetter(sessionId),
+    usedWords: gameStore.getUsedWords(sessionKey),
+    lastLetter: gameStore.getLastLetter(sessionKey),
     aiAvatar: aiAvatar,
   };
 }
@@ -156,4 +175,5 @@ async function resetGame(payload) {
 module.exports = {
   playRound: playRound,
   resetGame: resetGame,
+  createSessionKey: createSessionKey,
 };

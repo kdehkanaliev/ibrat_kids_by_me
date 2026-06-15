@@ -530,9 +530,15 @@ io.on("connection", (socket) => {
   // 🎮 PLAY
   socket.on("play", async (data) => {
     try {
+      const sessionId = data?.sessionId || socket.id;
       const result = await gameService.playRound({
         ...data,
-        sessionId: data?.sessionId || socket.id,
+        sessionId: sessionId,
+        sessionKey: gameService.createSessionKey(
+          "socket",
+          socket.id,
+          sessionId,
+        ),
       });
 
       socket.emit("result", {
@@ -548,8 +554,14 @@ io.on("connection", (socket) => {
 
   // 🔄 RESET
   socket.on("reset", async (data) => {
+    const sessionId = data?.sessionId || socket.id;
     const result = await gameService.resetGame({
-      sessionId: data?.sessionId || socket.id,
+      sessionId: sessionId,
+      sessionKey: gameService.createSessionKey(
+        "socket",
+        socket.id,
+        sessionId,
+      ),
     });
 
     socket.emit("reset", {

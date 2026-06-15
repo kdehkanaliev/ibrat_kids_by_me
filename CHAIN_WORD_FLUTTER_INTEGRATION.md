@@ -5,11 +5,11 @@ user word, and the next user word starts with the last letter of the AI word.
 
 ## API
 
-| Action | Method | Endpoint |
-| --- | --- | --- |
-| Get game metadata | `GET` | `/api/games?type=chain_word` |
-| Play a round | `POST` | `/game/play` |
-| Start/restart | `POST` | `/game/reset` |
+| Action            | Method | Endpoint                     |
+| ----------------- | ------ | ---------------------------- |
+| Get game metadata | `GET`  | `/api/games?type=chain_word` |
+| Play a round      | `POST` | `/game/play`                 |
+| Start/restart     | `POST` | `/game/reset`                |
 
 All requests require:
 

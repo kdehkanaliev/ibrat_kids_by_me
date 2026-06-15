@@ -31,7 +31,8 @@ function getSessionKey(payload) {
 }
 
 async function enqueueSessionTask(sessionKey, task) {
-  const previousTask = roundQueuesBySession.get(sessionKey) || Promise.resolve();
+  const previousTask =
+    roundQueuesBySession.get(sessionKey) || Promise.resolve();
 
   const currentTask = previousTask
     .catch(() => {})

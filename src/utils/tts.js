@@ -1,10 +1,14 @@
 const OpenAI = require('openai');
 
-let openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+const openai = process.env.OPENAI_API_KEY
+  ? new OpenAI({
+      apiKey: process.env.OPENAI_API_KEY,
+      maxRetries: 2,
+      timeout: 30_000,
+    })
+  : null;
 
-async function generateTTSAudio(word) {
+async function generateTTSAudioBuffer(word) {
   if (!openai) {
     throw new Error('OpenAI API key not configured');
   }
@@ -17,9 +21,7 @@ async function generateTTSAudio(word) {
     });
 
     const buffer = Buffer.from(await mp3.arrayBuffer());
-    const base64 = buffer.toString('base64');
-
-    return `data:audio/mpeg;base64,${base64}`;
+    return buffer;
   } catch (error) {
     console.error('TTS API Error:', error);
 
@@ -35,4 +37,9 @@ async function generateTTSAudio(word) {
   }
 }
 
-module.exports = { generateTTSAudio };
+async function generateTTSAudio(word) {
+  const buffer = await generateTTSAudioBuffer(word);
+  return `data:audio/mpeg;base64,${buffer.toString('base64')}`;
+}
+
+module.exports = { generateTTSAudio, generateTTSAudioBuffer };

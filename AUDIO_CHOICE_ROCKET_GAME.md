@@ -15,6 +15,7 @@ O'yin logikasi: backend audio orqali bitta target word beradi, frontend esa 3 ta
 - Agar selection yuborilmasa va state check qilinsa, timeout = `lost`.
 - 5 ta round to'g'ri yechilsa = `won`.
 - So'zlar barcha active courselardan olinadi.
+- Har yangi o'yinda 5 ta target so'z random va takrorsiz tanlanadi.
 - 3+ so'zli phrase'lar skip qilinadi.
 
 ## Word Source
@@ -53,21 +54,32 @@ How are you
 
 ## Audio
 
-Hozircha target word audio OpenAI TTS orqali generate qilinadi:
+Har bir Rocket word database'da persistent `audio` fieldga ega:
 
-```txt
-src/utils/tts.js
+```json
+{
+  "text": "Apple",
+  "image": "https://bucket.s3.../apple.webp",
+  "audio": "https://bucket.s3.../apple.mp3"
+}
 ```
 
-Backend audio'ni base64 data URL qilib qaytaradi:
+Audio fayllar oldindan generatsiya qilinib S3'ga yuklanadi:
+
+```bash
+npm run audio-choice:generate-audios
+```
+
+O'yin ishlayotgan paytda OpenAI chaqirilmaydi. Audio fieldi yoki rasmi yo'q
+word Rocket roundlariga kiritilmaydi.
+
+Flutter response formati o'zgarmagan. Frontend `round.audio` qiymatini audio
+playerga source sifatida beradi. Backend DB'dagi S3 URL orqali audioni olib,
+memory cache'da saqlaydi va Flutterga avvalgidek base64 data URL qaytaradi:
 
 ```txt
 data:audio/mpeg;base64,...
 ```
-
-Frontend shu value'ni audio playerga source qilib beradi.
-
-O'yin start bo'lganda 5 ta round uchun target audio'lar oldindan parallel tayyorlanadi. Shu sababli birinchi round OpenAI TTS javobini kutishi mumkin, keyingi roundlar esa tezroq ochiladi.
 
 ## Public Test Page
 

@@ -1,10 +1,12 @@
 const Course = require("../models/Course");
-const { generateTTSAudio } = require("../utils/tts");
+const { getAudioDataUrl } = require("../services/audio-data-url.service");
+const {
+  selectRoundTargets,
+} = require("../services/audio-choice-target.service");
 
 const OPTION_COUNT = 3;
 const ROUND_COUNT = 5;
 const ROUND_TIMEOUT_MS = 5000;
-const audioCache = new Map();
 
 function normalizeText(value) {
   return String(value || "")
@@ -121,6 +123,14 @@ function hasImage(word) {
   return Boolean(word && typeof word.image === "string" && word.image.trim());
 }
 
+function hasAudio(word) {
+  return Boolean(word && typeof word.audio === "string" && word.audio.trim());
+}
+
+function isReadyWord(word) {
+  return hasImage(word) && hasAudio(word);
+}
+
 async function getAllPlayableWords() {
   const courses = await Course.find({ isActive: true })
     .select("course_videos.title course_videos.words")
@@ -131,50 +141,6 @@ async function getAllPlayableWords() {
   );
 
   return getUniqueWords(words);
-}
-
-async function getAudioForWord(word) {
-  if (word && typeof word === "object" && word.audio) {
-    return word.audio;
-  }
-
-  const text = getWordText(word);
-  const cacheKey = normalizeText(text);
-
-  if (audioCache.has(cacheKey)) {
-    return audioCache.get(cacheKey);
-  }
-
-  const audio = await generateTTSAudio(text);
-  audioCache.set(cacheKey, audio);
-
-  return audio;
-}
-
-function warmAudios(words) {
-  const promises = new Map();
-
-  words.forEach((word) => {
-    const cacheKey = normalizeText(word.text);
-
-    if (promises.has(cacheKey)) {
-      return;
-    }
-
-    const promise = getAudioForWord(word);
-    promise.catch(() => {});
-    promises.set(cacheKey, promise);
-  });
-
-  return promises;
-}
-
-async function getRoundAudio(gameState, target) {
-  const cacheKey = normalizeText(target.text);
-  const promise =
-    gameState.audioPromises && gameState.audioPromises.get(cacheKey);
-
-  return promise || getAudioForWord(target);
 }
 
 function buildRoundOptions(allWords, target) {
@@ -241,7 +207,7 @@ module.exports = (io) => {
 
       const target = gameState.roundTargets[gameState.roundIndex];
       const options = buildRoundOptions(gameState.allWords, target);
-      const audio = await getRoundAudio(gameState, target);
+      const audio = await getAudioDataUrl(target.audio);
 
       gameState.currentRound = {
         target,
@@ -270,11 +236,12 @@ module.exports = (io) => {
       try {
         clearRoundTimeout();
 
-        const allWords = (await getAllPlayableWords()).filter(hasImage);
+        const allWords = (await getAllPlayableWords()).filter(isReadyWord);
 
         if (allWords.length < OPTION_COUNT) {
           socket.emit("audio-choice-error", {
-            message: "At least three playable words with images are required",
+            message:
+              "At least three playable words with images and audio are required",
           });
           return;
         }
@@ -282,17 +249,10 @@ module.exports = (io) => {
         gameState = {
           status: "playing",
           allWords,
-          roundTargets: Array.from(
-            { length: ROUND_COUNT },
-            (_, index) => allWords[index % allWords.length],
-          ),
-          audioPromises: null,
+          roundTargets: selectRoundTargets(allWords, ROUND_COUNT),
           roundIndex: 0,
           currentRound: null,
         };
-
-        gameState.audioPromises = warmAudios(gameState.roundTargets);
-
         await emitRound();
       } catch (error) {
         socket.emit("audio-choice-error", {

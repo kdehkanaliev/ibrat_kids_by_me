@@ -777,8 +777,8 @@ So'z funksiyalari:
 - getAudioChoiceVideoWords(): Course video words dan bir so'zli variantlar oladi.
 - getUniqueAudioChoiceWords(): duplicate so'zlarni birlashtiradi.
 - getAllAudioChoiceWords(): barcha active kurslardan so'z yig'adi.
-- getAudioChoiceAudio(): saqlangan audio yoki OpenAI TTS ishlatadi.
-- warmAudioChoiceAudios(): round audiolarini oldindan tayyorlaydi.
+- isReadyAudioChoiceWord(): wordda rasm va persistent S3 audio borligini tekshiradi.
+- audio-data-url.service: S3 audioni cache bilan base64 data URLga aylantiradi.
 - buildAudioChoiceOptions(): target + 2 distractor yaratadi.
 
 O'yin funksiyalari:
@@ -1313,6 +1313,13 @@ generateTTSAudio(word):
 - voice: alloy;
 - MP3 bufferini base64 data URL qilib qaytaradi;
 - invalid key/quota uchun tushunarli error beradi.
+
+generateTTSAudioBuffer(word):
+
+- batch audio migratsiya skripti uchun MP3 Buffer qaytaradi;
+- Rocket runtime bu funksiyani chaqirmaydi;
+- scripts/generate-audio-choice-audios.js audioni oldindan S3ga yuklab,
+  Course.course_videos[].words[].audio fieldiga URL yozadi.
 
 
 13.3 src/utils/letters_mapping.js

@@ -1,8 +1,11 @@
 // src/controllers/game.controller.js
 const Course = require("../models/Course");
 const gameService = require("../services/game.service");
+const { getAudioDataUrl } = require("../services/audio-data-url.service");
+const {
+  selectRoundTargets,
+} = require("../services/audio-choice-target.service");
 const { getRedisClient } = require("../config/redis");
-const { generateTTSAudio } = require("../utils/tts");
 const {
   uploadBufferToS3,
   deleteS3ObjectByUrl,
@@ -14,7 +17,6 @@ const AUDIO_CHOICE_ROUND_TIMEOUT_MS = 5000;
 const AUDIO_CHOICE_TIMEOUT_GRACE_MS = 500;
 const AUDIO_CHOICE_SESSION_TTL = 30 * 60;
 const audioChoiceSessions = new Map();
-const audioChoiceAudioCache = new Map();
 
 function getSessionId(req) {
   return (
@@ -236,6 +238,14 @@ function hasAudioChoiceImage(word) {
   return Boolean(word && typeof word.image === "string" && word.image.trim());
 }
 
+function hasAudioChoiceAudio(word) {
+  return Boolean(word && typeof word.audio === "string" && word.audio.trim());
+}
+
+function isReadyAudioChoiceWord(word) {
+  return hasAudioChoiceImage(word) && hasAudioChoiceAudio(word);
+}
+
 async function getAllAudioChoiceWords() {
   const courses = await Course.find({ isActive: true })
     .select("course_videos.title course_videos.words")
@@ -246,49 +256,6 @@ async function getAllAudioChoiceWords() {
   );
 
   return getUniqueAudioChoiceWords(words);
-}
-
-async function getAudioChoiceAudio(word) {
-  if (word && typeof word === "object" && word.audio) {
-    return word.audio;
-  }
-
-  const text = getAudioChoiceWordText(word);
-  const cacheKey = normalizeText(text);
-
-  if (audioChoiceAudioCache.has(cacheKey)) {
-    return audioChoiceAudioCache.get(cacheKey);
-  }
-
-  const audio = await generateTTSAudio(text);
-  audioChoiceAudioCache.set(cacheKey, audio);
-
-  return audio;
-}
-
-function warmAudioChoiceAudios(words) {
-  const promises = new Map();
-
-  words.forEach((word) => {
-    const cacheKey = normalizeText(word.text);
-
-    if (promises.has(cacheKey)) {
-      return;
-    }
-
-    const promise = getAudioChoiceAudio(word);
-    promise.catch(() => {});
-    promises.set(cacheKey, promise);
-  });
-
-  return promises;
-}
-
-async function getAudioChoiceRoundAudio(session, target) {
-  const cacheKey = normalizeText(target.text);
-  const promise = session.audioPromises && session.audioPromises.get(cacheKey);
-
-  return promise || getAudioChoiceAudio(target);
 }
 
 function buildAudioChoiceOptions(allWords, target) {
@@ -342,21 +309,23 @@ async function buildAudioChoiceRound(session) {
     };
   }
 
-  session.allWords = session.allWords.filter(hasAudioChoiceImage);
+  session.allWords = session.allWords.filter(isReadyAudioChoiceWord);
 
   if (session.allWords.length < AUDIO_CHOICE_OPTION_COUNT) {
-    throw new Error("At least three playable words with images are required");
+    throw new Error(
+      "At least three playable words with images and audio are required",
+    );
   }
 
   let target = session.roundTargets[session.roundIndex];
 
-  if (!hasAudioChoiceImage(target)) {
+  if (!isReadyAudioChoiceWord(target)) {
     target = session.allWords[session.roundIndex % session.allWords.length];
     session.roundTargets[session.roundIndex] = target;
   }
 
   const options = buildAudioChoiceOptions(session.allWords, target);
-  const audio = await getAudioChoiceRoundAudio(session, target);
+  const audio = await getAudioDataUrl(target.audio);
   const now = Date.now();
 
   session.expiresAt = now + AUDIO_CHOICE_ROUND_TIMEOUT_MS;
@@ -623,7 +592,7 @@ async function startAudioChoiceGame(req, res, next) {
   try {
     const sessionId = getSessionId(req);
     const allWords = (await getAllAudioChoiceWords()).filter(
-      hasAudioChoiceImage,
+      isReadyAudioChoiceWord,
     );
 
     if (allWords.length < AUDIO_CHOICE_OPTION_COUNT) {
@@ -631,14 +600,15 @@ async function startAudioChoiceGame(req, res, next) {
         success: false,
         error: {
           code: "NO_WORDS_WITH_IMAGES",
-          message: "At least three playable words with images are required",
+          message:
+            "At least three playable words with images and audio are required",
         },
       });
     }
 
-    const roundTargets = Array.from(
-      { length: AUDIO_CHOICE_ROUND_COUNT },
-      (_value, index) => allWords[index % allWords.length],
+    const roundTargets = selectRoundTargets(
+      allWords,
+      AUDIO_CHOICE_ROUND_COUNT,
     );
 
     const session = {
@@ -646,7 +616,6 @@ async function startAudioChoiceGame(req, res, next) {
       status: "playing",
       allWords,
       roundTargets,
-      audioPromises: warmAudioChoiceAudios(roundTargets),
       roundIndex: 0,
       currentRound: null,
       expiresAt: null,

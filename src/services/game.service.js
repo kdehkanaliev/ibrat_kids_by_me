@@ -8,14 +8,10 @@ const aiQueuesByLetter = new Map();
 const roundQueuesBySession = new Map();
 const pendingPlayRequestsBySession = new Map();
 
-function createSessionKey(ownerType, ownerId, sessionId) {
-  const normalizedSessionId =
-    typeof sessionId === "string" && sessionId ? sessionId : "default";
-
+function createSessionKey(ownerType, ownerId) {
   return JSON.stringify([
     String(ownerType || "client"),
     String(ownerId || "anonymous"),
-    normalizedSessionId,
   ]);
 }
 

@@ -5,6 +5,8 @@ const gameStore = require("../store/game.store");
 const validator = require("../utils/validator");
 
 const aiQueuesByLetter = new Map();
+const roundQueuesBySession = new Map();
+const pendingPlayRequestsBySession = new Map();
 
 function createSessionKey(ownerType, ownerId, sessionId) {
   const normalizedSessionId =
@@ -15,6 +17,34 @@ function createSessionKey(ownerType, ownerId, sessionId) {
     String(ownerId || "anonymous"),
     normalizedSessionId,
   ]);
+}
+
+function getSessionKey(payload) {
+  const sessionKey =
+    payload && typeof payload.sessionKey === "string"
+      ? payload.sessionKey
+      : payload && typeof payload.sessionId === "string"
+        ? payload.sessionId
+        : null;
+
+  return sessionKey || "default";
+}
+
+async function enqueueSessionTask(sessionKey, task) {
+  const previousTask = roundQueuesBySession.get(sessionKey) || Promise.resolve();
+
+  const currentTask = previousTask
+    .catch(() => {})
+    .then(task)
+    .finally(() => {
+      if (roundQueuesBySession.get(sessionKey) === currentTask) {
+        roundQueuesBySession.delete(sessionKey);
+      }
+    });
+
+  roundQueuesBySession.set(sessionKey, currentTask);
+
+  return currentTask;
 }
 
 async function enqueueAiTurn(letter, task) {
@@ -56,13 +86,9 @@ async function getChainWordAvatar(sessionId) {
   return assignChainWordAvatar(sessionId);
 }
 
-async function playRound(payload) {
+async function executePlayRound(payload, sessionKey) {
   const sessionId =
     payload && typeof payload.sessionId === "string" ? payload.sessionId : null;
-  const sessionKey =
-    payload && typeof payload.sessionKey === "string"
-      ? payload.sessionKey
-      : sessionId;
   const aiAvatar = await getChainWordAvatar(sessionKey);
   const userWordInput =
     payload && typeof payload.word === "string" ? payload.word : "";
@@ -148,13 +174,44 @@ async function playRound(payload) {
   };
 }
 
-async function resetGame(payload) {
+async function playRound(payload) {
+  const sessionKey = getSessionKey(payload);
+  const wordInput =
+    payload && typeof payload.word === "string" ? payload.word : "";
+  const requestKey = validator.normalizeWord(wordInput) || wordInput.trim();
+  let pendingRequests = pendingPlayRequestsBySession.get(sessionKey);
+
+  if (!pendingRequests) {
+    pendingRequests = new Map();
+    pendingPlayRequestsBySession.set(sessionKey, pendingRequests);
+  }
+
+  if (pendingRequests.has(requestKey)) {
+    return pendingRequests.get(requestKey);
+  }
+
+  let currentTask;
+
+  currentTask = enqueueSessionTask(sessionKey, () =>
+    executePlayRound(payload, sessionKey),
+  ).finally(() => {
+    if (pendingRequests.get(requestKey) === currentTask) {
+      pendingRequests.delete(requestKey);
+    }
+
+    if (pendingRequests.size === 0) {
+      pendingPlayRequestsBySession.delete(sessionKey);
+    }
+  });
+
+  pendingRequests.set(requestKey, currentTask);
+
+  return currentTask;
+}
+
+async function executeResetGame(payload, sessionKey) {
   const sessionId =
     payload && typeof payload.sessionId === "string" ? payload.sessionId : null;
-  const sessionKey =
-    payload && typeof payload.sessionKey === "string"
-      ? payload.sessionKey
-      : sessionId;
   const previousAvatar = gameStore.getAiAvatar(sessionKey);
 
   gameStore.reset(sessionKey);
@@ -170,6 +227,14 @@ async function resetGame(payload) {
     lastLetter: gameStore.getLastLetter(sessionKey),
     aiAvatar: aiAvatar,
   };
+}
+
+async function resetGame(payload) {
+  const sessionKey = getSessionKey(payload);
+
+  return enqueueSessionTask(sessionKey, () =>
+    executeResetGame(payload, sessionKey),
+  );
 }
 
 module.exports = {

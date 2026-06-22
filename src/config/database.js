@@ -12,16 +12,15 @@ const migrateCourseOrderIndex = async () => {
     }
   }
 
-  const legacyOrderIndex = indexes.find(
-    (index) =>
-      index.unique &&
-      index.key?.order === 1 &&
-      !index.partialFilterExpression,
-  );
+  const staleOrderIndexes = indexes.filter((index) => {
+    const keyNames = Object.keys(index.key || {});
+    const isOrderOnlyIndex = keyNames.length === 1 && index.key.order === 1;
+    return index.name === 'active_course_order_unique' || isOrderOnlyIndex;
+  });
 
-  if (legacyOrderIndex) {
-    await Course.collection.dropIndex(legacyOrderIndex.name);
-    console.log(`Dropped legacy course order index: ${legacyOrderIndex.name}`);
+  for (const index of staleOrderIndexes) {
+    await Course.collection.dropIndex(index.name);
+    console.log(`Dropped stale course order index: ${index.name}`);
   }
 
   await Course.createIndexes();

@@ -61,6 +61,41 @@ const removeEmptyMediaFields = (data) => {
 };
 
 const isFalseValue = (value) => value === false || value === 'false';
+const COURSE_SORT = { path: 1, order: 1 };
+
+const getDuplicateCourseOrderMessage = (error) => {
+  if (error.code !== 11000) return null;
+
+  const path = error.keyValue?.path;
+  const order = error.keyValue?.order;
+
+  if (path !== undefined && order !== undefined) {
+    return `Course order ${order} already exists in path ${path}`;
+  }
+
+  if (order !== undefined) {
+    return `Course order ${order} already exists`;
+  }
+
+  return 'Course order must be unique within each path';
+};
+
+const sendDuplicateCourseOrderError = (res, error) => {
+  const message = getDuplicateCourseOrderMessage(error);
+
+  if (!message) return false;
+
+  res.status(400).json({
+    success: false,
+    error: {
+      code: 'DUPLICATE_COURSE_ORDER',
+      message,
+      details: error.keyValue,
+    },
+  });
+
+  return true;
+};
 
 const hydrateCourseGames = async (course) => {
   const courseObj = typeof course.toJSON === 'function' ? course.toJSON() : { ...course };
@@ -126,14 +161,83 @@ const serializeCourseForUser = (course) => {
 };
 
 const getActiveCoursesInOrder = () =>
-  Course.find({ isActive: true }).sort({ order: 1 }).select('_id order');
+  Course.find({ isActive: true }).sort(COURSE_SORT).select('_id path order');
+
+const createCompletedCourseIdSet = (completedCourseIds = []) =>
+  new Set(completedCourseIds.map((id) => getItemId(id)));
+
+const getCoursesByPath = (courses = []) => {
+  const coursesByPath = new Map();
+
+  courses.forEach((course) => {
+    const coursePath = Number(course.path);
+
+    if (!Number.isFinite(coursePath)) return;
+
+    if (!coursesByPath.has(coursePath)) {
+      coursesByPath.set(coursePath, []);
+    }
+
+    coursesByPath.get(coursePath).push(course);
+  });
+
+  return coursesByPath;
+};
+
+const getVisiblePathLimitForUser = (allCourses, completedCourseIds) => {
+  const coursesByPath = getCoursesByPath(allCourses);
+  const orderedPaths = Array.from(coursesByPath.keys()).sort((a, b) => a - b);
+
+  if (orderedPaths.length === 0) return null;
+
+  const completedCourseIdSet = createCompletedCourseIdSet(completedCourseIds);
+  let visiblePathLimit = orderedPaths[0];
+
+  for (let i = 0; i < orderedPaths.length - 1; i++) {
+    const currentPath = orderedPaths[i];
+    const currentPathCourses = coursesByPath.get(currentPath) || [];
+    visiblePathLimit = currentPath;
+
+    const isCurrentPathCompleted = currentPathCourses.every((course) =>
+      completedCourseIdSet.has(getItemId(course)),
+    );
+
+    if (!isCurrentPathCompleted) {
+      return visiblePathLimit;
+    }
+
+    visiblePathLimit = orderedPaths[i + 1];
+  }
+
+  return visiblePathLimit;
+};
+
+const isCoursePathVisibleForUser = (course, visiblePathLimit) => {
+  const coursePath = Number(course.path);
+
+  return (
+    visiblePathLimit !== null &&
+    Number.isFinite(coursePath) &&
+    coursePath <= visiblePathLimit
+  );
+};
 
 /**
- * Courses unlock globally in pairs ordered by the course order field.
- * The first pair is always open. Every later pair requires both courses from
- * the previous pair to be completed.
+ * Paths unlock in order: path 2 is hidden until every active course in path 1
+ * is completed. Within visible paths, courses keep the existing pair-based
+ * lock rule ordered by the path/order display sequence.
  */
-const isCourseLockedForUser = (course, allCourses, completedCourseIds) => {
+const isCourseLockedForUser = (
+  course,
+  allCourses,
+  completedCourseIds,
+  visiblePathLimit = getVisiblePathLimitForUser(allCourses, completedCourseIds),
+) => {
+  if (!isCoursePathVisibleForUser(course, visiblePathLimit)) {
+    return true;
+  }
+
+  const completedCourseIdSet = createCompletedCourseIdSet(completedCourseIds);
   const courseIndex = allCourses.findIndex(
     (item) => item._id.toString() === course._id.toString(),
   );
@@ -148,7 +252,7 @@ const isCourseLockedForUser = (course, allCourses, completedCourseIds) => {
 
   const prevGroupStart = (groupIndex - 1) * 2;
   for (let i = prevGroupStart; i < prevGroupStart + 2; i++) {
-    if (!completedCourseIds.includes(allCourses[i]._id.toString())) {
+    if (!completedCourseIdSet.has(getItemId(allCourses[i]))) {
       return true;
     }
   }
@@ -177,21 +281,34 @@ exports.getCourses = async (req, res) => {
       query.path = parseInt(path);
     }
 
-    const courses = await Course.find(query).sort({ order: 1 });
+    const courses = await Course.find(query).sort(COURSE_SORT);
 
     const user = await User.findById(req.user._id);
     const completedCourseIds = (user.completedCourses || []).map(id => id.toString());
     const isAdmin = req.user.isAdmin;
 
     const allCourses = isAdmin ? [] : await getActiveCoursesInOrder();
+    const visiblePathLimit = isAdmin
+      ? null
+      : getVisiblePathLimitForUser(allCourses, completedCourseIds);
+    const visibleCourses = isAdmin
+      ? courses
+      : courses.filter((course) =>
+          isCoursePathVisibleForUser(course, visiblePathLimit),
+        );
 
-    const coursesWithLockStatus = courses.map(course => {
+    const coursesWithLockStatus = visibleCourses.map(course => {
       const courseObj = isAdmin
         ? course.toJSON()
         : serializeCourseForUser(course);
       courseObj.isLocked = isAdmin
         ? false
-        : isCourseLockedForUser(course, allCourses, completedCourseIds);
+        : isCourseLockedForUser(
+            course,
+            allCourses,
+            completedCourseIds,
+            visiblePathLimit,
+          );
       return courseObj;
     });
 
@@ -234,8 +351,19 @@ exports.getCourse = async (req, res) => {
       const allCourses = await getActiveCoursesInOrder();
       const user = await User.findById(req.user._id);
       const completedCourseIds = (user.completedCourses || []).map(id => id.toString());
+      const visiblePathLimit = getVisiblePathLimitForUser(
+        allCourses,
+        completedCourseIds,
+      );
 
-      if (isCourseLockedForUser(course, allCourses, completedCourseIds)) {
+      if (
+        isCourseLockedForUser(
+          course,
+          allCourses,
+          completedCourseIds,
+          visiblePathLimit,
+        )
+      ) {
         return res.status(403).json({
           success: false,
           error: {
@@ -399,6 +527,8 @@ exports.createCourse = async (req, res) => {
     });
   } catch (error) {
     console.log("Error creating course", error);
+    if (sendDuplicateCourseOrderError(res, error)) return;
+
     // Handle video crop validation errors
     if (error.status === 400) {
       return res.status(400).json({
@@ -599,6 +729,8 @@ exports.updateCourse = async (req, res) => {
       data: course,
     });
   } catch (error) {
+    if (sendDuplicateCourseOrderError(res, error)) return;
+
     // Handle video crop validation errors
     if (error.status === 400) {
       return res.status(400).json({
@@ -666,8 +798,19 @@ exports.completeCourse = async (req, res) => {
     if (!req.user.isAdmin) {
       const allCourses = await getActiveCoursesInOrder();
       const completedCourseIds = (user.completedCourses || []).map(id => id.toString());
+      const visiblePathLimit = getVisiblePathLimitForUser(
+        allCourses,
+        completedCourseIds,
+      );
 
-      if (isCourseLockedForUser(course, allCourses, completedCourseIds)) {
+      if (
+        isCourseLockedForUser(
+          course,
+          allCourses,
+          completedCourseIds,
+          visiblePathLimit,
+        )
+      ) {
         return res.status(403).json({
           success: false,
           error: {
@@ -773,4 +916,11 @@ exports.deleteCourse = async (req, res) => {
       },
     });
   }
+};
+
+exports._test = {
+  createCompletedCourseIdSet,
+  getVisiblePathLimitForUser,
+  isCourseLockedForUser,
+  isCoursePathVisibleForUser,
 };

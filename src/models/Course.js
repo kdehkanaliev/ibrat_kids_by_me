@@ -176,12 +176,13 @@ courseSchema.index({ difficulty: 1 });
 courseSchema.index({ isActive: 1 });
 courseSchema.index({ path: 1 });
 courseSchema.index(
-  { order: 1 },
+  { path: 1, order: 1 },
   {
-    name: 'active_course_order_unique',
+    name: 'active_course_path_order_unique',
     unique: true,
     partialFilterExpression: {
       isActive: true,
+      path: { $type: 'number' },
       order: { $type: 'number' },
     },
   },

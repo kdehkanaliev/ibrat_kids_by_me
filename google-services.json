@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "110326356685",
+    "project_id": "koko-f79cd",
+    "storage_bucket": "koko-f79cd.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:110326356685:android:ea4e4c19ec5ac57dcd6784",
+        "android_client_info": {
+          "package_name": "com.ibrat.koko"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCgO6du1BW469ShsxGqshxgofFXv_Ra_RA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

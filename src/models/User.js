@@ -24,10 +24,47 @@ const userSchema = new mongoose.Schema(
     password: {
       type: String,
       required: function() {
-        return !this.guest;
+        return !this.guest && this.provider === 'email';
       },
       minlength: [6, 'Password must be at least 6 characters'],
       select: false,
+    },
+    provider: {
+      type: String,
+      enum: [
+        'email',
+        'google',
+        'apple',
+        'google.com',
+        'apple.com',
+        'password',
+        'firebase',
+      ],
+      default: 'email',
+    },
+    providerId: {
+      type: String,
+      index: true,
+    },
+    firebaseUid: {
+      type: String,
+      index: true,
+    },
+    googleProviderId: {
+      type: String,
+      index: true,
+    },
+    appleProviderId: {
+      type: String,
+      index: true,
+    },
+    avatar: {
+      type: String,
+      trim: true,
+    },
+    emailVerified: {
+      type: Boolean,
+      default: false,
     },
     age: {
       type: Number,
@@ -67,13 +104,16 @@ const userSchema = new mongoose.Schema(
 
 userSchema.pre('save', async function (next) {
   if (!this.isModified('password') || !this.password) {
-    next();
+    return next();
   }
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
 });
 
 userSchema.methods.comparePassword = async function (enteredPassword) {
+  if (!this.password) {
+    return false;
+  }
   return await bcrypt.compare(enteredPassword, this.password);
 };
 
@@ -81,6 +121,13 @@ userSchema.methods.generateToken = function () {
   return jwt.sign(
     { id: this._id, isAdmin: this.isAdmin, guest: this.guest },
     process.env.JWT_SECRET
+  );
+};
+
+userSchema.methods.generateRefreshToken = function () {
+  return jwt.sign(
+    { id: this._id },
+    process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET
   );
 };
 

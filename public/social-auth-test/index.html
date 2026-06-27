@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Social Auth Test</title>
+    <link rel="stylesheet" href="/social-auth-test/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="panel">
+        <div class="heading">
+          <div>
+            <p class="eyebrow">Temporary tester</p>
+            <h1>Social Auth</h1>
+          </div>
+          <span class="status" id="status">Ready</span>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Provider">
+          <button class="tab active" id="googleTab" type="button">Google</button>
+          <button class="tab" id="appleTab" type="button">Apple</button>
+        </div>
+
+        <form id="authForm" class="form">
+          <div class="row">
+            <label for="baseUrlInput">API base URL</label>
+            <div class="inline-row">
+              <input
+                id="baseUrlInput"
+                name="baseUrl"
+                autocomplete="off"
+                placeholder="http://localhost:3000"
+              />
+              <button class="ghost compact" id="configButton" type="button">
+                Load
+              </button>
+            </div>
+          </div>
+
+          <div class="sdk-panel">
+            <div>
+              <p class="block-title">Provider login</p>
+              <p class="block-note" id="configText">Config not loaded</p>
+            </div>
+            <div class="provider-buttons">
+              <div class="google-button" id="googleButton"></div>
+              <button class="apple-button" id="appleButton" type="button">
+                Sign in with Apple
+              </button>
+            </div>
+          </div>
+
+          <label for="tokenInput" id="tokenLabel">Google idToken</label>
+          <textarea
+            id="tokenInput"
+            name="token"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Paste token here"
+            required
+          ></textarea>
+
+          <div class="row apple-name-row hidden" id="appleNameRow">
+            <label for="nameInput">Apple name</label>
+            <input
+              id="nameInput"
+              name="name"
+              autocomplete="off"
+              placeholder="Optional first-login name"
+            />
+          </div>
+
+          <button class="submit" id="submitButton" type="submit">
+            Send to <span id="endpointText">/auth/google</span>
+          </button>
+        </form>
+      </section>
+
+      <section class="result-panel">
+        <div class="result-heading">
+          <h2>Response</h2>
+          <button class="ghost" id="clearButton" type="button">Clear</button>
+        </div>
+        <pre id="result">{}</pre>
+      </section>
+    </main>
+
+    <script src="/social-auth-test/app.js"></script>
+  </body>
+</html>

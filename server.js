@@ -40,12 +40,45 @@ connectRedis().catch((err) => {
 
 app.use(
   helmet({
+    crossOriginOpenerPolicy: {
+      policy: "same-origin-allow-popups",
+    },
     contentSecurityPolicy: {
       directives: {
+        "script-src": [
+          "'self'",
+          "https://accounts.google.com",
+          "https://apis.google.com",
+          "https://appleid.cdn-apple.com",
+          "https://www.gstatic.com",
+        ],
+        "frame-src": [
+          "'self'",
+          "https://accounts.google.com",
+          "https://apis.google.com",
+          "https://appleid.apple.com",
+          "https://www.google.com",
+          "https://*.firebaseapp.com",
+        ],
+        "connect-src": [
+          "'self'",
+          "https://accounts.google.com",
+          "https://apis.google.com",
+          "https://appleid.apple.com",
+          "https://*.googleapis.com",
+          "https://identitytoolkit.googleapis.com",
+          "https://securetoken.googleapis.com",
+          "https://firebaseinstallations.googleapis.com",
+          "https://www.googleapis.com",
+          "https://www.gstatic.com",
+          "https://*.firebaseapp.com",
+        ],
         "img-src": [
           "'self'",
           "data:",
           "blob:",
+          "https://*.googleusercontent.com",
+          "https://www.gstatic.com",
           "https://ibrat-kids-new.s3.eu-north-1.amazonaws.com",
         ],
         "media-src": ["'self'", "data:", "blob:"],
@@ -62,6 +95,7 @@ const swaggerUi = require("swagger-ui-express");
 const swaggerJsdoc = require("swagger-jsdoc");
 
 const { Socket } = require("./src/services/socket.service");
+const authRoutes = require("./src/routes/authRoutes");
 const swaggerOpts = {
   definition: {
     openapi: "3.0.0",
@@ -424,6 +458,7 @@ require("./src/sockets/chat.socket")(io);
 require("./src/sockets/audioTest.socket")(io);
 require("./src/sockets/audioChoice.socket")(io);
 
+app.use("/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/games", gameRoutes);
 app.use("/api/progress", progressRoutes);
@@ -454,6 +489,14 @@ app.use(
 app.use(
   "/pronunciation-test",
   express.static(path.join(__dirname, "public/pronunciation-test")),
+);
+app.use(
+  "/social-auth-test",
+  express.static(path.join(__dirname, "public/social-auth-test")),
+);
+app.use(
+  "/firebase-auth-test",
+  express.static(path.join(__dirname, "public/firebase-auth-test")),
 );
 
 const gameService = require("./src/services/game.service");

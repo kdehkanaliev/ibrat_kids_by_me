@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Firebase Auth Test</title>
+    <link rel="stylesheet" href="/firebase-auth-test/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="panel">
+        <div class="heading">
+          <div>
+            <p class="eyebrow">Temporary tester</p>
+            <h1>Firebase Auth</h1>
+          </div>
+          <span class="status" id="status">Ready</span>
+        </div>
+
+        <form id="authForm" class="form">
+          <div class="row">
+            <label for="baseUrlInput">API base URL</label>
+            <div class="inline-row">
+              <input
+                id="baseUrlInput"
+                name="baseUrl"
+                autocomplete="off"
+                placeholder="http://localhost:3000"
+              />
+              <button class="ghost compact" id="configButton" type="button">
+                Load
+              </button>
+            </div>
+          </div>
+
+          <div class="sdk-panel">
+            <div>
+              <p class="block-title">Firebase login</p>
+              <p class="block-note" id="configText">Config not loaded</p>
+            </div>
+            <div class="provider-buttons">
+              <button class="google-button" id="googleButton" type="button">
+                Sign in with Google
+              </button>
+              <button class="apple-button" id="appleButton" type="button">
+                Sign in with Apple
+              </button>
+            </div>
+          </div>
+
+          <label for="tokenInput">Firebase idToken</label>
+          <textarea
+            id="tokenInput"
+            name="token"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Paste Firebase idToken here"
+            required
+          ></textarea>
+
+          <button class="submit" id="submitButton" type="submit">
+            Send to /auth/firebase
+          </button>
+        </form>
+      </section>
+
+      <section class="result-panel">
+        <div class="result-heading">
+          <h2>Response</h2>
+          <button class="ghost" id="clearButton" type="button">Clear</button>
+        </div>
+        <pre id="result">{}</pre>
+      </section>
+    </main>
+
+    <script type="module" src="/firebase-auth-test/app.js"></script>
+  </body>
+</html>

@@ -18,6 +18,7 @@ WORD_EXISTS_DICTIONARY = (
     ROOT / "node_modules" / "word-exists" / "dictionary.json"
 )
 OUTPUT = ROOT / "src" / "data" / "chain-word-words.json"
+SAFETY_BLOCKLIST = ROOT / "src" / "data" / "chain-word-safety-blocklist.json"
 LETTERS = "abcdefghijklmnopqrstuvwxyz"
 MAX_WORDS_PER_LETTER = 120
 MIN_ZIPF_FREQUENCY = 4.0
@@ -52,7 +53,12 @@ ALLOWED_SHORT_WORDS = {
 
 # Proper names, abbreviations, brands, adult topics, violence, and other words
 # that are not useful in a children's vocabulary game.
-BLOCKED_WORDS = set(
+def load_safety_blocklist():
+    with SAFETY_BLOCKLIST.open(encoding="utf-8") as file:
+        return set(json.load(file))
+
+
+BLOCKED_WORDS = load_safety_blocklist() | set(
     """
     abortion abuse abusive accused acid adult adults alcohol alcoholic america
     american americans ass attack attacked attacker attacks barack beer bet betting

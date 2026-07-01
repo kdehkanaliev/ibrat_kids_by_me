@@ -1,17 +1,8 @@
 // src/utils/validator.js
 const wordExists = require("word-exists");
+const chainWordSafetyBlocklist = require("../data/chain-word-safety-blocklist.json");
 
-const DISALLOWED_WORDS = new Set([
-  "sex",
-  "porn",
-  "nazi",
-  "isis",
-  "fuck",
-  "shit",
-  "bitch",
-  "cunt",
-  "asshole",
-]);
+const DISALLOWED_WORDS = new Set(chainWordSafetyBlocklist);
 
 function normalizeWord(value) {
   if (typeof value !== "string") {
@@ -48,7 +39,13 @@ function isValidEnglishWord(word) {
 }
 
 function isSafeWord(word) {
-  return !DISALLOWED_WORDS.has(word);
+  if (typeof word !== "string") {
+    return false;
+  }
+
+  const normalizedWord = word.toLowerCase().replace(/[^a-z]/g, "");
+
+  return normalizedWord !== "" && !DISALLOWED_WORDS.has(normalizedWord);
 }
 
 function isReasonableLength(word) {

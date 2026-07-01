@@ -94,6 +94,23 @@ test("validates English words with the local dictionary", () => {
   assert.equal(validator.isValidEnglishWord(null), false);
 });
 
+test("blocks child-inappropriate chain word entries locally", () => {
+  assert.equal(validator.isValidPlayerWord("apple"), true);
+  assert.equal(validator.isSafeWord("cocaine"), false);
+  assert.equal(validator.isSafeWord("murder"), false);
+  assert.equal(validator.isSafeWord("rape"), false);
+  assert.equal(validator.isSafeWord("gun"), false);
+  assert.equal(validator.isSafeWord("vodka"), false);
+  assert.equal(validator.isValidPlayerWord("cocaine"), false);
+  assert.equal(validator.isPlayableAiWord("murder", "m", []), false);
+
+  for (const words of Object.values(chainWordWords)) {
+    for (const word of words) {
+      assert.equal(validator.isSafeWord(word), true, word);
+    }
+  }
+});
+
 test("generates valid unused words locally for every letter", () => {
   for (const letter of "abcdefghijklmnopqrstuvwxyz") {
     const generatedWord = wordGeneratorService.generateWord(
@@ -154,6 +171,38 @@ test("rejects unknown words without requesting an AI response", async () => {
     }),
     (error) =>
       error.statusCode === 400 && error.message === "Use only English words",
+  );
+  assert.equal(generatedWord, false);
+});
+
+test("rejects unsafe words without requesting an AI response", async () => {
+  const redis = new FakeRedis();
+  let generatedWord = false;
+  const gameService = createGameService(redis, {
+    generateWord: async () => {
+      generatedWord = true;
+      return "earth";
+    },
+  });
+  const sessionId = "unsafe-word-session";
+  const sessionKey = gameService.createSessionKey(
+    "user",
+    "user-unsafe",
+    sessionId,
+  );
+
+  await gameService.resetGame({ sessionId, sessionKey });
+
+  await assert.rejects(
+    gameService.playRound({
+      sessionId,
+      sessionKey,
+      word: "cocaine",
+    }),
+    (error) =>
+      error.statusCode === 400 &&
+      error.message ===
+        "Word must contain only English letters and be safe to use",
   );
   assert.equal(generatedWord, false);
 });

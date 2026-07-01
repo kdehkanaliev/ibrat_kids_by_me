@@ -673,9 +673,10 @@ exports.updateCourse = async (req, res) => {
       // Handle course_videos with optional cropping per video
       if (req.files.course_videos && req.files.course_videos.length > 0) {
         const courseVideosData = JSON.parse(req.body.course_videos_data || '[]');
+        const uploadedCourseVideoFiles = req.files.course_videos;
+        let nextFileIndex = 0;
 
-        const videoPromises = req.files.course_videos.map(async (file, index) => {
-          const videoData = courseVideosData[index] || {};
+        const buildUploadedCourseVideo = async (file, videoData = {}) => {
           const cropOptions = {
             start_second: parseFloat(videoData.start_second) || null,
             end_second: parseFloat(videoData.end_second) || null,
@@ -695,7 +696,41 @@ exports.updateCourse = async (req, res) => {
             tests: videoData.tests || [],
             words: videoData.words || [],
           };
+        };
+
+        const videoPromises = courseVideosData.map((videoData = {}) => {
+          if (videoData.video_url) {
+            return Promise.resolve({
+              title: videoData.title,
+              description: videoData.description || '',
+              video_url: videoData.video_url,
+              tests: videoData.tests || [],
+              words: videoData.words || [],
+            });
+          }
+
+          const file = uploadedCourseVideoFiles[nextFileIndex];
+          nextFileIndex += 1;
+
+          if (!file) {
+            return Promise.resolve({
+              title: videoData.title,
+              description: videoData.description || '',
+              video_url: videoData.video_url,
+              tests: videoData.tests || [],
+              words: videoData.words || [],
+            });
+          }
+
+          return buildUploadedCourseVideo(file, videoData);
         });
+
+        while (nextFileIndex < uploadedCourseVideoFiles.length) {
+          const videoData = courseVideosData[nextFileIndex] || {};
+          const file = uploadedCourseVideoFiles[nextFileIndex];
+          nextFileIndex += 1;
+          videoPromises.push(buildUploadedCourseVideo(file, videoData));
+        }
 
         updateData.course_videos = await Promise.all(videoPromises);
       }

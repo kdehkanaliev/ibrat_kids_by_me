@@ -5,6 +5,7 @@ const {
   getGamesByType,
   updateChainWordCoverImage,
   updateAudioChoiceCoverImage,
+  updateCarGameCoverImage,
   createGameType,
   updateGameType,
   deleteGameType,
@@ -49,6 +50,9 @@ router.put('/chain_word/cover-image', protect, adminOnly, uploadCoverImage, upda
 router.get('/audio_choice', protect, getGameType);
 router.get('/audio_choice/games', protect, getGamesByType);
 router.put('/audio_choice/cover-image', protect, adminOnly, uploadCoverImage, updateAudioChoiceCoverImage);
+router.get('/car_game', protect, getGameType);
+router.get('/car_game/games', protect, getGamesByType);
+router.put('/car_game/cover-image', protect, adminOnly, uploadCoverImage, updateCarGameCoverImage);
 
 /**
  * @swagger

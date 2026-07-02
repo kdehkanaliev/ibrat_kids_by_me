@@ -54,7 +54,28 @@ const audioChoiceRocketGame = {
   isDynamic: true,
 };
 
-const dynamicGames = [chainWordGame, audioChoiceRocketGame];
+const carGame = {
+  id: 'car_game',
+  name: 'Car Game',
+  type: 'car_game',
+  level: 1,
+  difficulty: 'easy',
+  content: {
+    title: 'Car Game',
+    mode: 'car_word_game',
+    wordsEndpoint: '/api/carGame',
+    requiresAuth: true,
+    wordCategories: ['greetings', 'foods'],
+  },
+  correctAnswer: {
+    type: 'dynamic',
+  },
+  points: 10,
+  isActive: true,
+  isDynamic: true,
+};
+
+const dynamicGames = [chainWordGame, audioChoiceRocketGame, carGame];
 
 const getDynamicGame = (id) =>
   dynamicGames.find((game) => game.id === id || game.type === id);
@@ -540,4 +561,5 @@ exports.deleteGame = async (req, res) => {
 exports.addDisplayItems = addDisplayItems;
 exports.chainWordGame = chainWordGame;
 exports.audioChoiceRocketGame = audioChoiceRocketGame;
+exports.carGame = carGame;
 exports.getDynamicGame = getDynamicGame;

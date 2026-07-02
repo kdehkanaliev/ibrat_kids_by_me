@@ -11,8 +11,7 @@ const {
 } = require('../middleware/upload');
 const {
   addDisplayItems,
-  chainWordGame,
-  audioChoiceRocketGame,
+  getDynamicGame,
 } = require('./gameController');
 
 const chainWordGameType = {
@@ -35,7 +34,17 @@ const audioChoiceGameType = {
   isDynamic: true,
 };
 
-const dynamicGameTypes = [chainWordGameType, audioChoiceGameType];
+const carGameType = {
+  id: 'car_game',
+  name: 'Car Game',
+  identifier: 'car_game',
+  coverImage: '',
+  description: 'Car game using greetings and food words',
+  isActive: true,
+  isDynamic: true,
+};
+
+const dynamicGameTypes = [chainWordGameType, audioChoiceGameType, carGameType];
 const dynamicGameTypeIdentifiers = dynamicGameTypes.map(
   (gameType) => gameType.identifier,
 );
@@ -283,10 +292,7 @@ exports.getGamesByType = async (req, res) => {
     const dynamicGameType = await getDynamicGameType(req.params.id);
 
     if (dynamicGameType) {
-      const dynamicGame =
-        dynamicGameType.identifier === 'chain_word'
-          ? chainWordGame
-          : audioChoiceRocketGame;
+      const dynamicGame = getDynamicGame(dynamicGameType.identifier);
 
       return res.status(200).json({
         success: true,
@@ -413,6 +419,30 @@ exports.updateAudioChoiceCoverImage = async (req, res) => {
       error: {
         code: 'SERVER_ERROR',
         message: 'Error updating Audio Choice cover image',
+        details: error.message,
+      },
+    });
+  }
+};
+
+// @desc    Update Car Game cover image
+// @route   PUT /api/game-types/car_game/cover-image
+// @access  Private/Admin
+exports.updateCarGameCoverImage = async (req, res) => {
+  try {
+    return await replaceCoverImage({
+      req,
+      res,
+      baseGameType: carGameType,
+      folder: 'game-types/car-game',
+      label: 'Car Game',
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error updating Car Game cover image',
         details: error.message,
       },
     });

@@ -132,6 +132,7 @@ const gameValidation = {
         'rolling_select',
         'chain_word',
         'audio_choice',
+        'car_game',
       ])
       .withMessage('Invalid game type'),
     body('level')
@@ -189,6 +190,7 @@ const gameValidation = {
         'rolling_select',
         'chain_word',
         'audio_choice',
+        'car_game',
       ])
       .withMessage('Invalid game type'),
     body('level')
@@ -237,6 +239,7 @@ const gameValidation = {
         'rolling_select',
         'chain_word',
         'audio_choice',
+        'car_game',
       ])
       .withMessage('Invalid game type'),
     query('difficulty')
@@ -304,6 +307,7 @@ const progressValidation = {
         'rolling_select',
         'chain_word',
         'audio_choice',
+        'car_game',
       ])
       .withMessage('Invalid game type'),
     validate,

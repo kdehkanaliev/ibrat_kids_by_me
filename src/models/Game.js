@@ -459,6 +459,12 @@ function validateGameContent(type, content, correctAnswer) {
       }
       break;
 
+    case 'car_game':
+      if (!content.wordsEndpoint || typeof content.wordsEndpoint !== 'string') {
+        throw new Error('Car game must have wordsEndpoint string');
+      }
+      break;
+
     default:
       throw new Error(`Unknown game type: ${type}`);
   }

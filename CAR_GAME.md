@@ -16,6 +16,33 @@ Authorization: Bearer <token>
 
 If the token is missing or invalid, the backend returns `401 Unauthorized`.
 
+## Game Type Identifier
+
+Car Game is registered as a dynamic game with this identifier:
+
+```txt
+car_game
+```
+
+It is returned together with the other games and game types:
+
+```http
+GET /api/game-types
+GET /api/game-types/car_game
+GET /api/game-types/car_game/games
+GET /api/games?type=car_game
+GET /api/games/car_game
+GET /api/games/random?type=car_game
+```
+
+To attach this game to a course, add the dynamic game id to the course `games` array:
+
+```json
+{
+  "games": ["car_game"]
+}
+```
+
 ## What This Endpoint Does
 
 The endpoint collects the words needed for the Car Game from courses in the database.
@@ -110,4 +137,11 @@ Controller:
 
 ```txt
 src/controllers/cargame.controller.js
+```
+
+Dynamic game metadata:
+
+```txt
+src/controllers/gameController.js
+src/controllers/gameTypeController.js
 ```

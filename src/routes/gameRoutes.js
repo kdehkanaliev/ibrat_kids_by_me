@@ -12,6 +12,10 @@ const { gameValidation, paramValidation } = require('../middleware/validators');
 const { requireStar, withStarInfo } = require('../middleware/starMiddleware');
 
 const router = express.Router();
+const getStaticGame = (id) => (req, res, next) => {
+  req.params.id = id;
+  return getGame(req, res, next);
+};
 
 /**
  * @swagger
@@ -66,8 +70,9 @@ const router = express.Router();
  *         description: Server error
  */
 router.get('/random', protect, requireStar, gameValidation.query, withStarInfo(getRandomGame));
-router.get('/chain_word', protect, requireStar, withStarInfo(getGame));
-router.get('/audio_choice', protect, requireStar, withStarInfo(getGame));
+router.get('/chain_word', protect, requireStar, withStarInfo(getStaticGame('chain_word')));
+router.get('/audio_choice', protect, requireStar, withStarInfo(getStaticGame('audio_choice')));
+router.get('/car_game', protect, requireStar, withStarInfo(getStaticGame('car_game')));
 /**
  * @swagger
  * /api/games:

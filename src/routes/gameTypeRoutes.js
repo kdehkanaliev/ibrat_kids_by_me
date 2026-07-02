@@ -6,6 +6,7 @@ const {
   updateChainWordCoverImage,
   updateAudioChoiceCoverImage,
   updateCarGameCoverImage,
+  updateCarGameAudio,
   createGameType,
   updateGameType,
   deleteGameType,
@@ -13,7 +14,7 @@ const {
 const { protect, adminOnly } = require('../middleware/auth');
 const { gameTypeValidation, paramValidation } = require('../middleware/validators');
 const { requireStar, withStarInfo } = require('../middleware/starMiddleware');
-const { uploadCoverImage } = require('../middleware/upload');
+const { uploadCoverImage, uploadAudio } = require('../middleware/upload');
 
 const router = express.Router();
 
@@ -53,6 +54,7 @@ router.put('/audio_choice/cover-image', protect, adminOnly, uploadCoverImage, up
 router.get('/car_game', protect, getGameType);
 router.get('/car_game/games', protect, getGamesByType);
 router.put('/car_game/cover-image', protect, adminOnly, uploadCoverImage, updateCarGameCoverImage);
+router.put('/car_game/audio', protect, adminOnly, uploadAudio, updateCarGameAudio);
 
 /**
  * @swagger

@@ -33,6 +33,7 @@ GET /api/game-types/car_game/games
 GET /api/games?type=car_game
 GET /api/games/car_game
 GET /api/games/random?type=car_game
+PUT /api/game-types/car_game/audio
 ```
 
 To attach this game to a course, add the dynamic game id to the course `games` array:
@@ -100,6 +101,25 @@ Successful response:
 ```
 
 The `words` array does not contain duplicate values. The backend uses a `Set` to remove repeated words.
+
+## Car Sound Audio
+
+Admins can upload the car sound from the Car Game game type edit screen.
+
+The backend stores the uploaded audio URL on the `car_game` game type:
+
+```json
+{
+  "identifier": "car_game",
+  "audio": "https://..."
+}
+```
+
+The upload endpoint expects multipart form data with an `audio` file field:
+
+```http
+PUT /api/game-types/car_game/audio
+```
 
 ## Frontend Example
 

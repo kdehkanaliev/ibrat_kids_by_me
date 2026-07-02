@@ -19,6 +19,10 @@ const gameTypeSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Cover image is required'],
     },
+    audio: {
+      type: String,
+      default: '',
+    },
     description: {
       type: String,
       default: '',

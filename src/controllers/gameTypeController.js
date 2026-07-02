@@ -127,6 +127,7 @@ const getDynamicGameType = async (id) => {
       ? storedGameType._id.toString()
       : baseGameType.id,
     coverImage: storedGameType?.coverImage || baseGameType.coverImage,
+    audio: storedGameType?.audio || baseGameType.audio || '',
     description: storedGameType?.description || baseGameType.description,
     isActive:
       typeof storedGameType?.isActive === 'boolean'
@@ -189,6 +190,70 @@ const replaceCoverImage = async ({
       upsert: true,
       new: true,
       runValidators: true,
+      setDefaultsOnInsert: true,
+    },
+  );
+
+  const updatedGameType = await getDynamicGameType(baseGameType.identifier);
+
+  return res.status(200).json({
+    success: true,
+    data: updatedGameType,
+  });
+};
+
+const replaceAudio = async ({
+  req,
+  res,
+  baseGameType,
+  folder,
+  label,
+}) => {
+  if (!req.file) {
+    const currentGameType = await getDynamicGameType(baseGameType.identifier);
+
+    return res.status(200).json({
+      success: true,
+      data: currentGameType,
+    });
+  }
+
+  const previousGameType = await getDynamicGameType(baseGameType.identifier);
+  const previousAudio = previousGameType?.audio || '';
+  const nextAudio = await uploadBufferToS3(
+    req.file.buffer,
+    folder,
+    req.file.mimetype,
+    req.file.originalname || 'audio',
+  );
+
+  if (previousAudio && previousAudio !== nextAudio) {
+    try {
+      await deleteS3ObjectByUrl(previousAudio);
+    } catch (deleteError) {
+      console.warn(
+        `Could not delete previous ${label} audio:`,
+        deleteError.message,
+      );
+    }
+  }
+
+  await GameType.findOneAndUpdate(
+    { identifier: baseGameType.identifier },
+    {
+      $set: {
+        name: baseGameType.name,
+        identifier: baseGameType.identifier,
+        coverImage: previousGameType?.coverImage || baseGameType.coverImage,
+        audio: nextAudio,
+        description: baseGameType.description,
+        isActive: baseGameType.isActive,
+      },
+    },
+    {
+      upsert: true,
+      new: true,
+      runValidators: false,
       setDefaultsOnInsert: true,
     },
   );
@@ -293,13 +358,25 @@ exports.getGamesByType = async (req, res) => {
 
     if (dynamicGameType) {
       const dynamicGame = getDynamicGame(dynamicGameType.identifier);
+      const gameData = dynamicGame
+        ? {
+            ...dynamicGame,
+            content:
+              dynamicGameType.identifier === 'car_game'
+                ? {
+                    ...dynamicGame.content,
+                    carAudio: dynamicGameType.audio || '',
+                  }
+                : dynamicGame.content,
+          }
+        : null;
 
       return res.status(200).json({
         success: true,
         gameType: dynamicGameType.name,
         identifier: dynamicGameType.identifier,
-        count: 1,
-        data: [dynamicGame],
+        count: gameData ? 1 : 0,
+        data: gameData ? [gameData] : [],
       });
     }
 
@@ -443,6 +520,30 @@ exports.updateCarGameCoverImage = async (req, res) => {
       error: {
         code: 'SERVER_ERROR',
         message: 'Error updating Car Game cover image',
+        details: error.message,
+      },
+    });
+  }
+};
+
+// @desc    Update Car Game audio
+// @route   PUT /api/game-types/car_game/audio
+// @access  Private/Admin
+exports.updateCarGameAudio = async (req, res) => {
+  try {
+    return await replaceAudio({
+      req,
+      res,
+      baseGameType: carGameType,
+      folder: 'game-types/car-game/audio',
+      label: 'Car Game',
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error updating Car Game audio',
         details: error.message,
       },
     });

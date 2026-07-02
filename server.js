@@ -28,6 +28,7 @@ const colorRoutes = require("./src/routes/colorRoutes");
 const coloringBookRoutes = require("./src/routes/coloringBookRoutes");
 const gameTypeRoutes = require("./src/routes/gameTypeRoutes");
 const sceneRoutes = require("./src/routes/sceneRoutes");
+const carRouter = require("./src/routes/cargame.route");
 
 const app = express();
 
@@ -459,6 +460,7 @@ require("./src/sockets/audioTest.socket")(io);
 require("./src/sockets/audioChoice.socket")(io);
 
 app.use("/auth", authRoutes);
+app.use("/api", carRouter);
 app.use("/api/users", userRoutes);
 app.use("/api/games", gameRoutes);
 app.use("/api/progress", progressRoutes);
@@ -600,11 +602,7 @@ io.on("connection", (socket) => {
     const sessionId = data?.sessionId || socket.id;
     const result = await gameService.resetGame({
       sessionId: sessionId,
-      sessionKey: gameService.createSessionKey(
-        "socket",
-        sessionId,
-        sessionId,
-      ),
+      sessionKey: gameService.createSessionKey("socket", sessionId, sessionId),
     });
 
     socket.emit("reset", {

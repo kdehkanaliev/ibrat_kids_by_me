@@ -3,11 +3,25 @@ require("dotenv").config();
 const mongoose = require("mongoose");
 const Course = require("../src/models/Course");
 const { uploadBufferToS3 } = require("../src/middleware/upload");
-const { generateTTSAudioBuffer } = require("../src/utils/tts");
+const {
+  generateTTSAudioBuffer,
+  getTTSLogSummary,
+} = require("../src/utils/tts");
 
 const AUDIO_FOLDER = "audio-choice/words/audio";
 const MAX_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 1_000;
+
+function hasFlag(name) {
+  return process.argv.slice(2).includes(name);
+}
+
+function isTruthyEnv(value) {
+  return ["1", "true", "yes"].includes(String(value || "").toLowerCase());
+}
+
+const FORCE_REGENERATE =
+  hasFlag("--force") || isTruthyEnv(process.env.AUDIO_CHOICE_FORCE_REGENERATE);
 
 function normalizeText(value) {
   return String(value || "")
@@ -186,26 +200,26 @@ async function main() {
   let failed = 0;
 
   console.log(`Found ${entries.length} unique playable words`);
+  console.log(`TTS config: ${JSON.stringify(getTTSLogSummary())}`);
+  console.log(`Force regenerate: ${FORCE_REGENERATE ? "yes" : "no"}`);
 
   for (let index = 0; index < entries.length; index += 1) {
     const [normalized, references] = entries[index];
     const text = references[0].text;
     let audio = knownAudioByWord.get(normalized);
+    let status = "generated";
 
     try {
-      if (audio) {
+      if (audio && !FORCE_REGENERATE) {
         reused += 1;
+        status = "reused";
       } else {
         audio = await generateAndUploadAudio(text, normalized);
         generated += 1;
       }
 
       await persistAudio(references, audio);
-      console.log(
-        `[${index + 1}/${entries.length}] ${text}: ${
-          knownAudioByWord.has(normalized) ? "reused" : "generated"
-        }`,
-      );
+      console.log(`[${index + 1}/${entries.length}] ${text}: ${status}`);
     } catch (error) {
       failed += 1;
       console.error(

@@ -21,8 +21,23 @@ AWS_SECRET_ACCESS_KEY=your_aws_secret_access_key
 AWS_REGION=us-east-1
 AWS_S3_BUCKET=your_s3_bucket_name
 
-# OpenAI API for Text-to-Speech (Word Builder game)
+# Text-to-Speech for generated word audio
+TTS_PROVIDER=elevenlabs
+ELEVENLABS_API_KEY=your_elevenlabs_api_key
+ELEVENLABS_VOICE_ID=XrExE9yKIg1WjnnlVkGX
+ELEVENLABS_MODEL_ID=eleven_multilingual_v2
+ELEVENLABS_OUTPUT_FORMAT=mp3_44100_128
+ELEVENLABS_STABILITY=0.45
+ELEVENLABS_SIMILARITY_BOOST=0.85
+ELEVENLABS_STYLE=0.2
+ELEVENLABS_USE_SPEAKER_BOOST=true
+
+# OpenAI API for pronunciation evaluation and optional TTS fallback
 OPENAI_API_KEY=your_openai_api_key
+OPENAI_TTS_MODEL=gpt-4o-mini-tts
+OPENAI_TTS_VOICE=nova
+OPENAI_TTS_SPEED=0.95
+OPENAI_TTS_INSTRUCTIONS=Pronounce only the given word, with no extra words or sounds.
 ```
 
 **Required for Star System (Rate Limiting):**
@@ -38,9 +53,15 @@ OPENAI_API_KEY=your_openai_api_key
 - `AWS_REGION`: AWS region where your S3 bucket is located
 - `AWS_S3_BUCKET`: Name of your S3 bucket for storing course media
 
-**Required for OpenAI-powered audio features:**
+**Required for generated audio features:**
 
-- `OPENAI_API_KEY`: Your OpenAI API key for pronunciation evaluation and generated word audio
+- `OPENAI_API_KEY`: Your OpenAI API key for pronunciation evaluation and OpenAI TTS fallback
+- `TTS_PROVIDER`: Generated audio provider, either `elevenlabs` or `openai` (default: `elevenlabs` when `ELEVENLABS_API_KEY` exists, otherwise `openai`)
+- `ELEVENLABS_API_KEY`: ElevenLabs API key for the selected Rocket voice
+- `ELEVENLABS_VOICE_ID`: ElevenLabs voice ID for generated word audio (default: `XrExE9yKIg1WjnnlVkGX`, Matilda)
+- `ELEVENLABS_MODEL_ID`: ElevenLabs model for generated word audio (default: `eleven_multilingual_v2`)
+- `ELEVENLABS_OUTPUT_FORMAT`: ElevenLabs output format (default: `mp3_44100_128`)
+- `OPENAI_TTS_MODEL`, `OPENAI_TTS_VOICE`, `OPENAI_TTS_SPEED`, `OPENAI_TTS_INSTRUCTIONS`: OpenAI TTS fallback settings
 
 Chain Word validates and generates words locally using `word-exists` and
 `src/data/chain-word-words.json`; it does not require OpenAI.

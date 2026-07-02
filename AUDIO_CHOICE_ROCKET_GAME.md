@@ -22,7 +22,7 @@ O'yin logikasi: backend audio orqali bitta target word beradi, frontend esa 3 ta
 ## Word Source
 
 Backend so'zlarni shu joydan yig'adi:
-
+.
 ```txt
 Course.course_videos[].words
 ```
@@ -71,7 +71,23 @@ Audio fayllar oldindan generatsiya qilinib S3'ga yuklanadi:
 npm run audio-choice:generate-audios
 ```
 
-O'yin ishlayotgan paytda OpenAI chaqirilmaydi. Audio fieldi yoki rasmi yo'q
+Mavjud audio URL'lar bo'lsa, yuqoridagi command ularni qayta ishlatadi. Hamma
+Rocket audiolarini bir xil yangi ovozda qayta chiqarish uchun:
+
+```bash
+npm run audio-choice:regenerate-audios
+```
+
+Rocket audiolar uchun tanlangan ElevenLabs voice:
+
+```txt
+TTS_PROVIDER=elevenlabs
+ELEVENLABS_VOICE_ID=XrExE9yKIg1WjnnlVkGX
+ELEVENLABS_MODEL_ID=eleven_multilingual_v2
+ELEVENLABS_OUTPUT_FORMAT=mp3_44100_128
+```
+
+O'yin ishlayotgan paytda TTS API chaqirilmaydi. Audio fieldi yoki rasmi yo'q
 word Rocket roundlariga kiritilmaydi.
 
 Flutter response formati o'zgarmagan. Frontend `round.audio` qiymatini audio

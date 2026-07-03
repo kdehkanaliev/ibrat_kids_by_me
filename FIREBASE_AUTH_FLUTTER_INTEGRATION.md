@@ -165,6 +165,9 @@ Future<String> signInWithGoogleAndGetFirebaseIdToken() async {
 
 ## Apple Sign-In Flow
 
+Before implementing Apple sign-in in Flutter, complete the Apple Developer and
+Firebase setup in `APPLE_SIGN_IN_FIREBASE_SETUP.md`.
+
 1. Sign in with Apple through Firebase Auth.
 2. Request the email scope.
 3. Get the Firebase ID token from the Firebase user.

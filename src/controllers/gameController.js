@@ -102,6 +102,68 @@ const shuffleArray = (arr = []) => {
   return array;
 };
 
+const shuffleColorMatchContent = (game) => {
+  const colors = game.content?.colors;
+  const objects = game.content?.objects;
+
+  if (!Array.isArray(colors) || !Array.isArray(objects)) return;
+
+  const matches = game.correctAnswer?.matches;
+
+  if (Array.isArray(matches) && matches.length) {
+    const colorsById = new Map(colors.map((color) => [String(color.id), color]));
+    const objectsById = new Map(objects.map((object) => [String(object.id), object]));
+    const usedColorIds = new Set();
+    const usedObjectIds = new Set();
+    const pairs = [];
+
+    matches.forEach((match) => {
+      if (!Array.isArray(match) || match.length < 2) return;
+
+      const [colorId, objectId] = match;
+      const color = colorsById.get(String(colorId));
+      const object = objectsById.get(String(objectId));
+
+      if (color && object) {
+        usedColorIds.add(String(colorId));
+        usedObjectIds.add(String(objectId));
+        pairs.push({ color, object });
+      }
+    });
+
+    if (pairs.length) {
+      const shuffledPairs = shuffleArray(pairs);
+
+      game.content.colors = [
+        ...shuffledPairs.map((pair) => pair.color),
+        ...colors.filter((color) => !usedColorIds.has(String(color.id))),
+      ];
+      game.content.objects = [
+        ...shuffledPairs.map((pair) => pair.object),
+        ...objects.filter((object) => !usedObjectIds.has(String(object.id))),
+      ];
+      return;
+    }
+  }
+
+  const pairCount = Math.min(colors.length, objects.length);
+  const shuffledPairs = shuffleArray(
+    colors.slice(0, pairCount).map((color, index) => ({
+      color,
+      object: objects[index],
+    })),
+  );
+
+  game.content.colors = [
+    ...shuffledPairs.map((pair) => pair.color),
+    ...colors.slice(pairCount),
+  ];
+  game.content.objects = [
+    ...shuffledPairs.map((pair) => pair.object),
+    ...objects.slice(pairCount),
+  ];
+};
+
 const shuffleGameContent = (game) => {
   if (!game.random) return;
 
@@ -144,12 +206,7 @@ const shuffleGameContent = (game) => {
       break;
 
     case 'color_match':
-      if (game.content?.colors && Array.isArray(game.content.colors)) {
-        game.content.colors = shuffleArray(game.content.colors);
-      }
-      if (game.content?.objects && Array.isArray(game.content.objects)) {
-        game.content.objects = shuffleArray(game.content.objects);
-      }
+      shuffleColorMatchContent(game);
       break;
 
     case 'image_select':
@@ -287,7 +344,9 @@ exports.getGame = async (req, res) => {
       });
     }
 
-    processGameForResponse(game);
+    if (!req.user?.isAdmin) {
+      processGameForResponse(game);
+    }
 
     res.status(200).json({
       success: true,

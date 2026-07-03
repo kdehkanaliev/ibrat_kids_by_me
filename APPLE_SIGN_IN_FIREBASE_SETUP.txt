@@ -1,0 +1,66 @@
+Apple Sign-In Firebase Setup
+
+Google ishlayapti, Apple ishlamayapti degani:
+Apple Developer sozlamasini Firebase'ga ulash kerak.
+
+1. Qayerdan nima olinadi
+
+Apple Developer:
+https://developer.apple.com/account/
+
+Kerakli qiymatlar:
+- Team ID: Account membership ichidan olinadi
+- Bundle ID: Certificates, Identifiers & Profiles -> Identifiers -> App ID
+- Services ID: Identifiers -> + -> Services IDs
+- Key ID: Certificates, Identifiers & Profiles -> Keys
+- .p8 private key: Keys yaratganda download qilinadi
+
+Firebase:
+https://console.firebase.google.com/project/koko-f79cd/authentication/providers
+
+2. Apple Developer'da qilinadi
+
+- Identifiers ichida app Bundle ID ni oching
+- Sign in with Apple ni enable qiling
+- Services ID yarating
+- Shu Services ID ichida Sign in with Apple ni enable qiling
+- Services ID web configga shuni yozing:
+
+Domain:
+koko-f79cd.firebaseapp.com
+
+Return URL:
+https://koko-f79cd.firebaseapp.com/__/auth/handler
+
+- Keys ichida Sign in with Apple key yarating
+- .p8 faylni download qiling
+- Key ID ni yozib oling
+
+3. Firebase'da qilinadi
+
+Authentication -> Sign-in providers -> Apple
+
+Shularni to'ldiring:
+
+Services ID = Apple'dagi Services ID
+Apple Team ID = Apple account Team ID
+Key ID = Apple key Key ID
+Private key = .p8 fayl ichidagi to'liq matn
+
+Authentication -> Settings -> Authorized domains
+
+Shular bor bo'lsin:
+
+koko-f79cd.firebaseapp.com
+enthusiastic-vibrancy-production-5bac.up.railway.app
+
+4. Test
+
+Open:
+https://enthusiastic-vibrancy-production-5bac.up.railway.app/firebase-auth-test/
+
+Click:
+Load -> Sign in with Apple
+
+Success:
+backend accessToken va refreshToken qaytaradi.

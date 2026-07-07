@@ -111,6 +111,15 @@ async function setAudioChoiceSession(sessionId, session) {
   }
 }
 
+function persistAudioChoiceSessionInBackground(sessionId, session) {
+  setAudioChoiceSession(sessionId, session).catch((error) => {
+    console.warn(
+      `[Audio Choice] Failed to persist session ${sessionId}:`,
+      error.message,
+    );
+  });
+}
+
 function sendAudioChoiceSessionNotFound(res, sessionId) {
   return res.status(404).json({
     success: false,
@@ -250,6 +259,34 @@ function serializeAudioChoiceOptions(options) {
     text: word.text,
     image: word.image || "",
   }));
+}
+
+function preloadAudioChoiceAudios(words = []) {
+  const seenAudioUrls = new Set();
+
+  words.forEach((word) => {
+    const audioUrl = getAudioChoiceWordAudio(word);
+
+    if (!audioUrl || seenAudioUrls.has(audioUrl)) {
+      return;
+    }
+
+    seenAudioUrls.add(audioUrl);
+    getAudioDataUrl(audioUrl).catch((error) => {
+      console.warn(
+        `[Audio Choice] Failed to preload audio ${audioUrl}:`,
+        error.message,
+      );
+    });
+  });
+}
+
+function preloadUpcomingAudioChoiceAudios(session) {
+  if (!session || !Array.isArray(session.roundTargets)) {
+    return;
+  }
+
+  preloadAudioChoiceAudios(session.roundTargets.slice(session.roundIndex + 1));
 }
 
 function buildAudioChoiceGameOver(session, status, reason) {
@@ -611,7 +648,8 @@ async function startAudioChoiceGame(req, res, next) {
     };
 
     const result = await buildAudioChoiceRound(session);
-    await setAudioChoiceSession(sessionId, session);
+    preloadUpcomingAudioChoiceAudios(session);
+    persistAudioChoiceSessionInBackground(sessionId, session);
 
     return res.status(200).json({
       success: true,
@@ -683,7 +721,7 @@ async function selectAudioChoiceWord(req, res, next) {
         "wrong_answer",
       );
 
-      await setAudioChoiceSession(sessionId, session);
+      persistAudioChoiceSessionInBackground(sessionId, session);
 
       return res.status(200).json({
         success: true,
@@ -704,7 +742,8 @@ async function selectAudioChoiceWord(req, res, next) {
 
     session.roundIndex += 1;
     const nextRound = await buildAudioChoiceRound(session);
-    await setAudioChoiceSession(sessionId, session);
+    preloadUpcomingAudioChoiceAudios(session);
+    persistAudioChoiceSessionInBackground(sessionId, session);
 
     return res.status(200).json({
       success: true,

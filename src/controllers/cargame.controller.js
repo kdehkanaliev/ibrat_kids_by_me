@@ -9,6 +9,20 @@ const targetCourses = [
   "foods",
 ];
 
+const alphabet = "abcdefghijklmnopqrstuvwxyz";
+
+function shuffle(array) {
+  const arr = [...array];
+
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+
+  return arr;
+}
+
 function normalizeText(value) {
   return String(value || "")
     .trim()
@@ -46,13 +60,50 @@ exports.words = async (req, res, next) => {
           const text = getWordText(word);
 
           if (text) {
-            words.add(text);
+            words.add(text.toLowerCase());
           }
         }
       }
     }
 
-    res.json({ words: [...words] });
+    const allWords = [...words];
+
+    const selectedWords = shuffle(allWords).slice(0, 5);
+
+    const target_words = selectedWords.map((word) => {
+      const correctLetters = word.split("");
+
+      const extraLetters = [];
+
+      while (extraLetters.length < 4) {
+        const randomLetter =
+          alphabet[Math.floor(Math.random() * alphabet.length)];
+
+        extraLetters.push(randomLetter);
+      }
+
+      const mixed = [];
+
+      const extras = shuffle(extraLetters);
+
+      for (const letter of correctLetters) {
+        if (extras.length > 0) mixed.push(extras.pop());
+
+        mixed.push(letter);
+      }
+
+      while (extras.length > 0) {
+        mixed.push(extras.pop());
+      }
+
+      return {
+        word,
+
+        letters: mixed,
+      };
+    });
+
+    res.json({ words: [...words], target_words });
   } catch (error) {
     next(error);
   }

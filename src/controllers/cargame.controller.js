@@ -1,12 +1,18 @@
 const Course = require("../models/Course");
 
 const targetCourses = [
-  "greeting",
-  "greetings",
-  "greetting",
-  "greettings",
   "food",
   "foods",
+  "fruit",
+  "fruits",
+  "vegetables",
+  "vegetable",
+  "toys",
+  "toy",
+  "animal",
+  "animals",
+  "clothe",
+  "clothes",
 ];
 
 const alphabet = "abcdefghijklmnopqrstuvwxyz";

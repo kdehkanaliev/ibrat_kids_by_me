@@ -1,5 +1,6 @@
 const Game = require('../models/Game');
 const GameType = require('../models/GameType');
+const DailyOpen = require('../models/DailyOpen');
 const { processBase64Images } = require('../middleware/upload');
 const { processWordBuilderContent } = require('../utils/wordBuilderHelper');
 
@@ -329,6 +330,7 @@ exports.getGame = async (req, res) => {
     const dynamicGame = getDynamicGame(req.params.id);
 
     if (dynamicGame) {
+      incrementGameTypeOpens(dynamicGame.type);
       return res.status(200).json({
         success: true,
         data: dynamicGame,
@@ -343,6 +345,8 @@ exports.getGame = async (req, res) => {
         error: { code: 'NOT_FOUND', message: 'Game not found' },
       });
     }
+
+    incrementGameTypeOpens(game.type);
 
     if (!req.user?.isAdmin) {
       processGameForResponse(game);
@@ -369,6 +373,7 @@ exports.getRandomGame = async (req, res) => {
     const dynamicGame = getDynamicGame(type);
 
     if (dynamicGame) {
+      incrementGameTypeOpens(dynamicGame.type);
       return res.status(200).json({
         success: true,
         data: dynamicGame,
@@ -391,6 +396,8 @@ exports.getRandomGame = async (req, res) => {
     }
 
     const game = games[0];
+
+    incrementGameTypeOpens(game.type);
 
     processGameForResponse(game);
 
@@ -616,6 +623,21 @@ exports.deleteGame = async (req, res) => {
     });
   }
 };
+
+function incrementGameTypeOpens(identifier) {
+  if (!identifier) return;
+  GameType.findOneAndUpdate(
+    { identifier },
+    { $inc: { opens: 1 } },
+  ).catch(() => {});
+
+  const today = new Date().toISOString().slice(0, 10);
+  DailyOpen.findOneAndUpdate(
+    { identifier, date: today },
+    { $inc: { count: 1 } },
+    { upsert: true },
+  ).catch(() => {});
+}
 
 exports.addDisplayItems = addDisplayItems;
 exports.chainWordGame = chainWordGame;

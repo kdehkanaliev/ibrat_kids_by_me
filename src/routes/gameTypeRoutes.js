@@ -10,6 +10,8 @@ const {
   createGameType,
   updateGameType,
   deleteGameType,
+  getGameTypeStatistics,
+  getGameTypeDailyStatistics,
 } = require('../controllers/gameTypeController');
 const { protect, adminOnly } = require('../middleware/auth');
 const { gameTypeValidation, paramValidation } = require('../middleware/validators');
@@ -55,6 +57,10 @@ router.get('/car_game', protect, getGameType);
 router.get('/car_game/games', protect, getGamesByType);
 router.put('/car_game/cover-image', protect, adminOnly, uploadCoverImage, updateCarGameCoverImage);
 router.put('/car_game/audio', protect, adminOnly, uploadAudio, updateCarGameAudio);
+
+// Statistics endpoint - must be before /:id to avoid route conflict
+router.get('/statistics', protect, adminOnly, getGameTypeStatistics);
+router.get('/statistics/daily', protect, adminOnly, getGameTypeDailyStatistics);
 
 /**
  * @swagger

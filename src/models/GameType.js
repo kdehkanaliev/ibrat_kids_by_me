@@ -27,6 +27,10 @@ const gameTypeSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    opens: {
+      type: Number,
+      default: 0,
+    },
     isActive: {
       type: Boolean,
       default: true,

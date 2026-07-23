@@ -3,6 +3,7 @@ const path = require('path');
 const GameType = require('../models/GameType');
 const Game = require('../models/Game');
 const Scene = require('../models/Scene');
+const DailyOpen = require('../models/DailyOpen');
 const {
   isBase64Image,
   uploadBase64ToS3,
@@ -673,6 +674,76 @@ exports.updateGameType = async (req, res) => {
       error: {
         code: 'SERVER_ERROR',
         message: 'Error updating game type',
+        details: error.message,
+      },
+    });
+  }
+};
+
+// @desc    Get game type statistics (sorted by opens)
+// @route   GET /api/game-types/statistics
+// @access  Private/Admin
+exports.getGameTypeStatistics = async (req, res) => {
+  try {
+    const gameTypes = await GameType.find({})
+      .select('name identifier opens')
+      .sort({ opens: -1 })
+      .lean();
+
+    res.status(200).json({
+      success: true,
+      data: gameTypes.map((gt) => ({
+        id: gt._id.toString(),
+        name: gt.name,
+        identifier: gt.identifier,
+        opens: gt.opens || 0,
+      })),
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error fetching game type statistics',
+        details: error.message,
+      },
+    });
+  }
+};
+
+// @desc    Get game type daily statistics
+// @route   GET /api/game-types/statistics/daily
+// @access  Private/Admin
+exports.getGameTypeDailyStatistics = async (req, res) => {
+  try {
+    const { from, to, identifier } = req.query;
+
+    const query = {};
+    if (identifier) query.identifier = identifier;
+    if (from || to) {
+      query.date = {};
+      if (from) query.date.$gte = from;
+      if (to) query.date.$lte = to;
+    }
+
+    const dailyOpens = await DailyOpen.find(query)
+      .sort({ date: -1, identifier: 1 })
+      .lean();
+
+    res.status(200).json({
+      success: true,
+      data: dailyOpens.map((entry) => ({
+        identifier: entry.identifier,
+        date: entry.date,
+        count: entry.count,
+      })),
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error fetching daily statistics',
         details: error.message,
       },
     });

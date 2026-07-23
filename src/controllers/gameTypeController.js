@@ -372,6 +372,20 @@ exports.getGamesByType = async (req, res) => {
           }
         : null;
 
+      if (gameData) {
+        GameType.findOneAndUpdate(
+          { identifier: dynamicGameType.identifier },
+          { $inc: { opens: 1 } },
+        ).catch(() => {});
+
+        const today = new Date().toISOString().slice(0, 10);
+        DailyOpen.findOneAndUpdate(
+          { identifier: dynamicGameType.identifier, date: today },
+          { $inc: { count: 1 } },
+          { upsert: true },
+        ).catch(() => {});
+      }
+
       return res.status(200).json({
         success: true,
         gameType: dynamicGameType.name,

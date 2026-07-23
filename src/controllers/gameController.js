@@ -267,6 +267,8 @@ exports.getGames = async (req, res) => {
         });
       }
 
+      dynamicGamesForFilters.forEach((g) => incrementGameTypeOpens(g.type));
+
       return res.status(200).json({
         success: true,
         count: dynamicGamesForFilters.length,
@@ -626,9 +628,23 @@ exports.deleteGame = async (req, res) => {
 
 function incrementGameTypeOpens(identifier) {
   if (!identifier) return;
+
+  const game = dynamicGames.find((g) => g.type === identifier || g.id === identifier);
+
   GameType.findOneAndUpdate(
     { identifier },
-    { $inc: { opens: 1 } },
+    {
+      $inc: { opens: 1 },
+      ...(game
+        ? {
+            $setOnInsert: {
+              name: game.name,
+              coverImage: '',
+              description: game.name,
+            },
+          }
+        : {}),
+    },
     { upsert: true },
   ).catch(() => {});
 

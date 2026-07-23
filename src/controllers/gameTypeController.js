@@ -375,7 +375,14 @@ exports.getGamesByType = async (req, res) => {
       if (gameData) {
         GameType.findOneAndUpdate(
           { identifier: dynamicGameType.identifier },
-          { $inc: { opens: 1 } },
+          {
+            $inc: { opens: 1 },
+            $setOnInsert: {
+              name: dynamicGameType.name,
+              coverImage: dynamicGameType.coverImage || '',
+              description: dynamicGameType.description || '',
+            },
+          },
           { upsert: true },
         ).catch(() => {});
 

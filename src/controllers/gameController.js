@@ -629,23 +629,9 @@ exports.deleteGame = async (req, res) => {
 function incrementGameTypeOpens(identifier) {
   if (!identifier) return;
 
-  const game = dynamicGames.find((g) => g.type === identifier || g.id === identifier);
-
   GameType.findOneAndUpdate(
     { identifier },
-    {
-      $inc: { opens: 1 },
-      ...(game
-        ? {
-            $setOnInsert: {
-              name: game.name,
-              coverImage: '',
-              description: game.name,
-            },
-          }
-        : {}),
-    },
-    { upsert: true },
+    { $inc: { opens: 1 } },
   ).catch(() => {});
 
   const today = new Date().toISOString().slice(0, 10);

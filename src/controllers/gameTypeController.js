@@ -375,15 +375,7 @@ exports.getGamesByType = async (req, res) => {
       if (gameData) {
         GameType.findOneAndUpdate(
           { identifier: dynamicGameType.identifier },
-          {
-            $inc: { opens: 1 },
-            $setOnInsert: {
-              name: dynamicGameType.name,
-              coverImage: dynamicGameType.coverImage || '',
-              description: dynamicGameType.description || '',
-            },
-          },
-          { upsert: true },
+          { $inc: { opens: 1 } },
         ).catch(() => {});
 
         const today = new Date().toISOString().slice(0, 10);
@@ -447,6 +439,18 @@ exports.getGamesByType = async (req, res) => {
     const games = await Game.find(query).sort({ level: 1, name: 1 }).lean();
 
     games.forEach(addDisplayItems);
+
+    GameType.findOneAndUpdate(
+      { _id: gameType._id },
+      { $inc: { opens: 1 } },
+    ).catch(() => {});
+
+    const today = new Date().toISOString().slice(0, 10);
+    DailyOpen.findOneAndUpdate(
+      { identifier: gameType.identifier, date: today },
+      { $inc: { count: 1 } },
+      { upsert: true },
+    ).catch(() => {});
 
     res.status(200).json({
       success: true,
@@ -712,14 +716,30 @@ exports.getGameTypeStatistics = async (req, res) => {
       .sort({ opens: -1 })
       .lean();
 
-    res.status(200).json({
-      success: true,
-      data: gameTypes.map((gt) => ({
+    const dbIdentifiers = new Set(gameTypes.map((gt) => gt.identifier));
+
+    const dynamicStats = dynamicGameTypes
+      .filter((dgt) => !dbIdentifiers.has(dgt.identifier))
+      .map((dgt) => ({
+        id: dgt.id,
+        name: dgt.name,
+        identifier: dgt.identifier,
+        opens: 0,
+      }));
+
+    const allStats = [
+      ...gameTypes.map((gt) => ({
         id: gt._id.toString(),
         name: gt.name,
         identifier: gt.identifier,
         opens: gt.opens || 0,
       })),
+      ...dynamicStats,
+    ].sort((a, b) => b.opens - a.opens);
+
+    res.status(200).json({
+      success: true,
+      data: allStats,
     });
   } catch (error) {
     res.status(500).json({

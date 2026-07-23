@@ -629,6 +629,7 @@ function incrementGameTypeOpens(identifier) {
   GameType.findOneAndUpdate(
     { identifier },
     { $inc: { opens: 1 } },
+    { upsert: true },
   ).catch(() => {});
 
   const today = new Date().toISOString().slice(0, 10);

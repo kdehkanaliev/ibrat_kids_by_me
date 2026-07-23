@@ -376,6 +376,7 @@ exports.getGamesByType = async (req, res) => {
         GameType.findOneAndUpdate(
           { identifier: dynamicGameType.identifier },
           { $inc: { opens: 1 } },
+          { upsert: true },
         ).catch(() => {});
 
         const today = new Date().toISOString().slice(0, 10);

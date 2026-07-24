@@ -267,7 +267,10 @@ exports.getGames = async (req, res) => {
         });
       }
 
-      dynamicGamesForFilters.forEach((g) => incrementGameTypeOpens(g.type));
+      dynamicGamesForFilters.forEach((g) => {
+        console.log(`[STATS] getGames dynamic: ${g.type} from ${req.originalUrl}`);
+        incrementGameTypeOpens(g.type);
+      });
 
       return res.status(200).json({
         success: true,
@@ -332,6 +335,7 @@ exports.getGame = async (req, res) => {
     const dynamicGame = getDynamicGame(req.params.id);
 
     if (dynamicGame) {
+      console.log(`[STATS] getGame dynamic: ${dynamicGame.type} from ${req.originalUrl}`);
       incrementGameTypeOpens(dynamicGame.type);
       return res.status(200).json({
         success: true,
@@ -349,6 +353,7 @@ exports.getGame = async (req, res) => {
     }
 
     incrementGameTypeOpens(game.type);
+    console.log(`[STATS] getGame regular: ${game.type} from ${req.originalUrl}`);
 
     if (!req.user?.isAdmin) {
       processGameForResponse(game);
@@ -375,6 +380,7 @@ exports.getRandomGame = async (req, res) => {
     const dynamicGame = getDynamicGame(type);
 
     if (dynamicGame) {
+      console.log(`[STATS] getRandomGame dynamic: ${dynamicGame.type} from ${req.originalUrl}`);
       incrementGameTypeOpens(dynamicGame.type);
       return res.status(200).json({
         success: true,

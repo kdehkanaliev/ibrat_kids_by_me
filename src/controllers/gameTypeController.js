@@ -306,6 +306,19 @@ exports.getGameType = async (req, res) => {
     const dynamicGameType = await getDynamicGameType(req.params.id);
 
     if (dynamicGameType) {
+      console.log(`[STATS] getGameType dynamic: ${dynamicGameType.identifier} from ${req.originalUrl}`);
+      GameType.findOneAndUpdate(
+        { identifier: dynamicGameType.identifier },
+        { $inc: { opens: 1 } },
+      ).catch(() => {});
+
+      const today = new Date().toISOString().slice(0, 10);
+      DailyOpen.findOneAndUpdate(
+        { identifier: dynamicGameType.identifier, date: today },
+        { $inc: { count: 1 } },
+        { upsert: true },
+      ).catch(() => {});
+
       return res.status(200).json({
         success: true,
         data: dynamicGameType,
@@ -323,6 +336,19 @@ exports.getGameType = async (req, res) => {
         },
       });
     }
+
+    console.log(`[STATS] getGameType regular: ${gameType.identifier} from ${req.originalUrl}`);
+    GameType.findOneAndUpdate(
+      { _id: gameType._id },
+      { $inc: { opens: 1 } },
+    ).catch(() => {});
+
+    const today = new Date().toISOString().slice(0, 10);
+    DailyOpen.findOneAndUpdate(
+      { identifier: gameType.identifier, date: today },
+      { $inc: { count: 1 } },
+      { upsert: true },
+    ).catch(() => {});
 
     res.status(200).json({
       success: true,
@@ -373,6 +399,7 @@ exports.getGamesByType = async (req, res) => {
         : null;
 
       if (gameData) {
+        console.log(`[STATS] getGamesByType dynamic: ${dynamicGameType.identifier} from ${req.originalUrl}`);
         GameType.findOneAndUpdate(
           { identifier: dynamicGameType.identifier },
           { $inc: { opens: 1 } },
@@ -440,6 +467,7 @@ exports.getGamesByType = async (req, res) => {
 
     games.forEach(addDisplayItems);
 
+    console.log(`[STATS] getGamesByType regular: ${gameType.identifier} from ${req.originalUrl}`);
     GameType.findOneAndUpdate(
       { _id: gameType._id },
       { $inc: { opens: 1 } },

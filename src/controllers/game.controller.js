@@ -1,5 +1,7 @@
 // src/controllers/game.controller.js
 const Course = require("../models/Course");
+const GameType = require("../models/GameType");
+const DailyOpen = require("../models/DailyOpen");
 const gameService = require("../services/game.service");
 const { getAudioDataUrl } = require("../services/audio-data-url.service");
 const {
@@ -570,9 +572,16 @@ async function uploadAudioChoiceWordAudio(req, res, next) {
   return updateAudioChoiceWordAsset(req, res, next, "audio");
 }
 
+const chainWordCountedSessions = new Set();
+
 async function playRound(req, res, next) {
   try {
     const sessionId = getSessionId(req);
+    const sessionKey = `${req.user._id}:${sessionId}`;
+    if (!chainWordCountedSessions.has(sessionKey)) {
+      chainWordCountedSessions.add(sessionKey);
+      incrementGameTypeOpens('chain_word');
+    }
     const result = await gameService.playRound({
       ...req.body,
       sessionId: sessionId,
@@ -594,6 +603,7 @@ async function playRound(req, res, next) {
 
 async function resetGame(req, res, next) {
   try {
+    incrementGameTypeOpens('chain_word');
     const sessionId = getSessionId(req);
     const result = await gameService.resetGame({
       sessionId: sessionId,
@@ -615,6 +625,7 @@ async function resetGame(req, res, next) {
 
 async function startAudioChoiceGame(req, res, next) {
   try {
+    incrementGameTypeOpens('audio_choice');
     const sessionId = getSessionId(req);
     const allWords = (await getAllAudioChoiceWords()).filter(
       isReadyAudioChoiceWord,
@@ -825,6 +836,22 @@ async function stopAudioChoiceGame(req, res, next) {
   } catch (error) {
     return next(error);
   }
+}
+
+function incrementGameTypeOpens(identifier) {
+  if (!identifier) return;
+  console.log(`[STATS] incrementGameTypeOpens: ${identifier}`);
+  GameType.findOneAndUpdate(
+    { identifier },
+    { $inc: { opens: 1 } },
+  ).catch(() => {});
+
+  const today = new Date().toISOString().slice(0, 10);
+  DailyOpen.findOneAndUpdate(
+    { identifier, date: today },
+    { $inc: { count: 1 } },
+    { upsert: true },
+  ).catch(() => {});
 }
 
 module.exports = {

@@ -786,7 +786,10 @@ exports.getGameTypeStatistics = async (req, res) => {
 // @access  Private/Admin
 exports.getGameTypeDailyStatistics = async (req, res) => {
   try {
-    const { from, to, identifier } = req.query;
+    let { from, to, identifier } = req.query;
+
+    from = from && from.trim() ? from.trim() : undefined;
+    to = to && to.trim() ? to.trim() : undefined;
 
     const query = {};
     if (identifier) query.identifier = identifier;

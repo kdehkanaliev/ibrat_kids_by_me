@@ -374,7 +374,7 @@ exports.getGame = async (req, res) => {
     console.log(`[STATS] getGame regular: ${game.type} from ${req.originalUrl}`);
 
     if (!req.user?.isAdmin) {
-      processGameForResponse(game);
+      await processGameForResponse(game);
     }
 
     res.status(200).json({
@@ -425,7 +425,7 @@ exports.getRandomGame = async (req, res) => {
 
     incrementGameTypeOpens(game.type);
 
-    processGameForResponse(game);
+    await processGameForResponse(game);
 
     res.status(200).json({
       success: true,

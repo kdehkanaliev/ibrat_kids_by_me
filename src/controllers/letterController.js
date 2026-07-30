@@ -93,7 +93,6 @@ exports.createLetter = async (req, res) => {
     // Process letter_sound if it's base64 audio
     if (letterData.letter_sound && isBase64Audio(letterData.letter_sound)) {
       letterData.letter_sound = await uploadBase64AudioToS3(letterData.letter_sound, 'letters');
-      clearLetterSoundCache();
     }
 
     // Process letter_video if it's base64 video with optional cropping
@@ -117,6 +116,11 @@ exports.createLetter = async (req, res) => {
     letterData = await processBase64Images(letterData, 'letters');
 
     let letter = await Letter.create(letterData);
+
+    if (letterData.letter_sound) {
+      clearLetterSoundCache();
+    }
+
     letter = await letter.populate('games');
 
     res.status(201).json({
@@ -190,7 +194,6 @@ exports.updateLetter = async (req, res) => {
     // Process letter_sound if it's base64 audio
     if (updateData.letter_sound && isBase64Audio(updateData.letter_sound)) {
       updateData.letter_sound = await uploadBase64AudioToS3(updateData.letter_sound, 'letters');
-      clearLetterSoundCache();
     }
 
     // Process letter_video if it's base64 video with optional cropping
@@ -286,6 +289,8 @@ exports.deleteLetter = async (req, res) => {
 
     letter.isActive = false;
     await letter.save();
+
+    clearLetterSoundCache();
 
     res.status(200).json({
       success: true,

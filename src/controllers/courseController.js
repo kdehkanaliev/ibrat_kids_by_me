@@ -9,6 +9,7 @@ const {
 } = require('../middleware/upload');
 const {
   addDisplayItems,
+  patchWordBuilderAudio,
   getDynamicGame,
 } = require('./gameController');
 
@@ -111,10 +112,13 @@ const hydrateCourseGames = async (course) => {
   const regularGamesById = new Map();
   const dynamicGameTypesByIdentifier = new Map();
 
-  regularGames.forEach((game) => {
+  for (const game of regularGames) {
     addDisplayItems(game);
+    if (game.type === 'word_builder') {
+      await patchWordBuilderAudio(game);
+    }
     regularGamesById.set(game._id.toString(), game);
-  });
+  }
 
   dynamicGameTypes.forEach((gameType) => {
     dynamicGameTypesByIdentifier.set(gameType.identifier, gameType);

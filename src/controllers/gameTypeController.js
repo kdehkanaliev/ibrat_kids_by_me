@@ -12,6 +12,7 @@ const {
 } = require('../middleware/upload');
 const {
   addDisplayItems,
+  patchWordBuilderAudio,
   getDynamicGame,
 } = require('./gameController');
 const { trackGameOpen } = require('../services/statsService');
@@ -436,7 +437,12 @@ exports.getGamesByType = async (req, res) => {
 
     const games = await Game.find(query).sort({ level: 1, name: 1 }).lean();
 
-    games.forEach(addDisplayItems);
+    for (const game of games) {
+      addDisplayItems(game);
+      if (game.type === 'word_builder') {
+        await patchWordBuilderAudio(game);
+      }
+    }
 
     console.log(`[STATS] getGamesByType regular: ${gameType.identifier} from ${req.originalUrl}`);
     trackGameOpen(gameType.identifier, gameType.name);

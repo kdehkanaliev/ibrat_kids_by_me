@@ -131,4 +131,5 @@ async function processWordBuilderContent(content) {
 module.exports = {
   processWordBuilderWord,
   processWordBuilderContent,
+  getLetterSoundMap,
 };

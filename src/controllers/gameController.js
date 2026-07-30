@@ -1,7 +1,7 @@
 const Game = require('../models/Game');
 const GameType = require('../models/GameType');
 const { processBase64Images } = require('../middleware/upload');
-const { processWordBuilderContent } = require('../utils/wordBuilderHelper');
+const { processWordBuilderContent, getLetterSoundMap } = require('../utils/wordBuilderHelper');
 const { trackGameOpen } = require('../services/statsService');
 
 const chainWordGame = {
@@ -245,9 +245,25 @@ const addDisplayItems = (game) => {
   }
 };
 
-const processGameForResponse = (game) => {
+async function patchWordBuilderAudio(game) {
+  if (game.type !== 'word_builder' || !game.content?.words) return;
+  const soundMap = await getLetterSoundMap();
+  for (const word of game.content.words) {
+    if (!word.letters) continue;
+    for (const letter of word.letters) {
+      if (letter.letter) {
+        letter.letter_audio = soundMap[letter.letter.toUpperCase()] || null;
+      }
+    }
+  }
+}
+
+const processGameForResponse = async (game) => {
   shuffleGameContent(game);
   addDisplayItems(game);
+  if (game.type === 'word_builder') {
+    await patchWordBuilderAudio(game);
+  }
 };
 
 // @desc    Get all games with filters
@@ -291,7 +307,9 @@ exports.getGames = async (req, res) => {
 
     const games = await Game.find(query).sort({ createdAt: -1 }).lean();
 
-    games.forEach(addDisplayItems);
+    for (const game of games) {
+      await processGameForResponse(game);
+    }
 
     if (dynamicGamesForFilters.length) {
       games.push(...dynamicGamesForFilters);
@@ -637,6 +655,7 @@ function incrementGameTypeOpens(identifier) {
 }
 
 exports.addDisplayItems = addDisplayItems;
+exports.patchWordBuilderAudio = patchWordBuilderAudio;
 exports.chainWordGame = chainWordGame;
 exports.audioChoiceRocketGame = audioChoiceRocketGame;
 exports.carGame = carGame;

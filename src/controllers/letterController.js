@@ -7,6 +7,7 @@ const {
   uploadBase64VideoToS3,
   uploadBase64VideoToS3WithCrop,
 } = require('../middleware/upload');
+const { clearLetterSoundCache } = require('../utils/wordBuilderHelper');
 
 // @desc    Get all letters
 // @route   GET /api/letters
@@ -92,6 +93,7 @@ exports.createLetter = async (req, res) => {
     // Process letter_sound if it's base64 audio
     if (letterData.letter_sound && isBase64Audio(letterData.letter_sound)) {
       letterData.letter_sound = await uploadBase64AudioToS3(letterData.letter_sound, 'letters');
+      clearLetterSoundCache();
     }
 
     // Process letter_video if it's base64 video with optional cropping
@@ -188,6 +190,7 @@ exports.updateLetter = async (req, res) => {
     // Process letter_sound if it's base64 audio
     if (updateData.letter_sound && isBase64Audio(updateData.letter_sound)) {
       updateData.letter_sound = await uploadBase64AudioToS3(updateData.letter_sound, 'letters');
+      clearLetterSoundCache();
     }
 
     // Process letter_video if it's base64 video with optional cropping

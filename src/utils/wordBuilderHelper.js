@@ -128,8 +128,14 @@ async function processWordBuilderContent(content) {
   };
 }
 
+function clearLetterSoundCache() {
+  letterSoundCache = null;
+  lastFetch = 0;
+}
+
 module.exports = {
   processWordBuilderWord,
   processWordBuilderContent,
   getLetterSoundMap,
+  clearLetterSoundCache,
 };

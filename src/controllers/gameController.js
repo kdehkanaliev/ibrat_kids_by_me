@@ -1,8 +1,8 @@
 const Game = require('../models/Game');
 const GameType = require('../models/GameType');
-const DailyOpen = require('../models/DailyOpen');
 const { processBase64Images } = require('../middleware/upload');
 const { processWordBuilderContent } = require('../utils/wordBuilderHelper');
+const { trackGameOpen } = require('../services/statsService');
 
 const chainWordGame = {
   id: 'chain_word',
@@ -633,19 +633,7 @@ exports.deleteGame = async (req, res) => {
 };
 
 function incrementGameTypeOpens(identifier) {
-  if (!identifier) return;
-
-  GameType.findOneAndUpdate(
-    { identifier },
-    { $inc: { opens: 1 } },
-  ).catch(() => {});
-
-  const today = new Date().toISOString().slice(0, 10);
-  DailyOpen.findOneAndUpdate(
-    { identifier, date: today },
-    { $inc: { count: 1 } },
-    { upsert: true },
-  ).catch(() => {});
+  trackGameOpen(identifier);
 }
 
 exports.addDisplayItems = addDisplayItems;

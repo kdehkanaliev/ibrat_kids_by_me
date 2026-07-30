@@ -14,6 +14,7 @@ const {
   addDisplayItems,
   getDynamicGame,
 } = require('./gameController');
+const { trackGameOpen } = require('../services/statsService');
 
 const chainWordGameType = {
   id: 'chain_word',
@@ -307,17 +308,7 @@ exports.getGameType = async (req, res) => {
 
     if (dynamicGameType) {
       console.log(`[STATS] getGameType dynamic: ${dynamicGameType.identifier} from ${req.originalUrl}`);
-      GameType.findOneAndUpdate(
-        { identifier: dynamicGameType.identifier },
-        { $inc: { opens: 1 } },
-      ).catch(() => {});
-
-      const today = new Date().toISOString().slice(0, 10);
-      DailyOpen.findOneAndUpdate(
-        { identifier: dynamicGameType.identifier, date: today },
-        { $inc: { count: 1 } },
-        { upsert: true },
-      ).catch(() => {});
+      trackGameOpen(dynamicGameType.identifier, dynamicGameType.name);
 
       return res.status(200).json({
         success: true,
@@ -338,17 +329,7 @@ exports.getGameType = async (req, res) => {
     }
 
     console.log(`[STATS] getGameType regular: ${gameType.identifier} from ${req.originalUrl}`);
-    GameType.findOneAndUpdate(
-      { _id: gameType._id },
-      { $inc: { opens: 1 } },
-    ).catch(() => {});
-
-    const today = new Date().toISOString().slice(0, 10);
-    DailyOpen.findOneAndUpdate(
-      { identifier: gameType.identifier, date: today },
-      { $inc: { count: 1 } },
-      { upsert: true },
-    ).catch(() => {});
+    trackGameOpen(gameType.identifier, gameType.name);
 
     res.status(200).json({
       success: true,
@@ -400,17 +381,7 @@ exports.getGamesByType = async (req, res) => {
 
       if (gameData) {
         console.log(`[STATS] getGamesByType dynamic: ${dynamicGameType.identifier} from ${req.originalUrl}`);
-        GameType.findOneAndUpdate(
-          { identifier: dynamicGameType.identifier },
-          { $inc: { opens: 1 } },
-        ).catch(() => {});
-
-        const today = new Date().toISOString().slice(0, 10);
-        DailyOpen.findOneAndUpdate(
-          { identifier: dynamicGameType.identifier, date: today },
-          { $inc: { count: 1 } },
-          { upsert: true },
-        ).catch(() => {});
+        trackGameOpen(dynamicGameType.identifier, dynamicGameType.name);
       }
 
       return res.status(200).json({
@@ -468,17 +439,7 @@ exports.getGamesByType = async (req, res) => {
     games.forEach(addDisplayItems);
 
     console.log(`[STATS] getGamesByType regular: ${gameType.identifier} from ${req.originalUrl}`);
-    GameType.findOneAndUpdate(
-      { _id: gameType._id },
-      { $inc: { opens: 1 } },
-    ).catch(() => {});
-
-    const today = new Date().toISOString().slice(0, 10);
-    DailyOpen.findOneAndUpdate(
-      { identifier: gameType.identifier, date: today },
-      { $inc: { count: 1 } },
-      { upsert: true },
-    ).catch(() => {});
+    trackGameOpen(gameType.identifier, gameType.name);
 
     res.status(200).json({
       success: true,

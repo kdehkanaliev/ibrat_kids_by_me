@@ -1,8 +1,7 @@
 // src/controllers/game.controller.js
 const Course = require("../models/Course");
-const GameType = require("../models/GameType");
-const DailyOpen = require("../models/DailyOpen");
 const gameService = require("../services/game.service");
+const { trackGameOpen } = require("../services/statsService");
 const { getAudioDataUrl } = require("../services/audio-data-url.service");
 const {
   buildRoundOptions,
@@ -841,17 +840,7 @@ async function stopAudioChoiceGame(req, res, next) {
 function incrementGameTypeOpens(identifier) {
   if (!identifier) return;
   console.log(`[STATS] incrementGameTypeOpens: ${identifier}`);
-  GameType.findOneAndUpdate(
-    { identifier },
-    { $inc: { opens: 1 } },
-  ).catch(() => {});
-
-  const today = new Date().toISOString().slice(0, 10);
-  DailyOpen.findOneAndUpdate(
-    { identifier, date: today },
-    { $inc: { count: 1 } },
-    { upsert: true },
-  ).catch(() => {});
+  trackGameOpen(identifier);
 }
 
 module.exports = {

@@ -471,6 +471,7 @@ app.use("/api/tasks", taskRoutes);
 app.use("/api/colors", colorRoutes);
 app.use("/api/coloring-books", coloringBookRoutes);
 app.use("/api/game-types", gameTypeRoutes);
+app.use("/api/stats", require("./src/routes/statsRoutes"));
 app.use("/api/scenes", sceneRoutes);
 app.use(
   "/chain-test",

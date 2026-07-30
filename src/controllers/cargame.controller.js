@@ -1,6 +1,5 @@
 const Course = require("../models/Course");
-const GameType = require("../models/GameType");
-const DailyOpen = require("../models/DailyOpen");
+const { trackGameOpen } = require("../services/statsService");
 
 const targetCourses = [
   "food",
@@ -58,16 +57,7 @@ function getWordText(word) {
 exports.words = async (req, res, next) => {
   try {
     console.log(`[STATS] carGame words endpoint hit`);
-    GameType.findOneAndUpdate(
-      { identifier: 'car_game' },
-      { $inc: { opens: 1 } },
-    ).catch(() => {});
-    const today = new Date().toISOString().slice(0, 10);
-    DailyOpen.findOneAndUpdate(
-      { identifier: 'car_game', date: today },
-      { $inc: { count: 1 } },
-      { upsert: true },
-    ).catch(() => {});
+    trackGameOpen('car_game', 'Car Game');
 
     const courses = await Course.find({ isActive: true })
       .select("title course_videos.words")

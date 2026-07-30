@@ -1,11 +1,38 @@
-const letterSoundMap = require('./letters_mapping');
+const Letter = require('../models/Letter');
 const { generateTTSAudio } = require('./tts');
 const { uploadBase64AudioToS3 } = require('../middleware/upload');
+
+let letterSoundCache = null;
+let lastFetch = 0;
+const CACHE_TTL = 60000;
+
+async function getLetterSoundMap() {
+  const now = Date.now();
+  if (letterSoundCache && now - lastFetch < CACHE_TTL) {
+    return letterSoundCache;
+  }
+  const map = {};
+  try {
+    const letters = await Letter.find({ isActive: true })
+      .select('letter letter_sound')
+      .lean();
+    for (const l of letters) {
+      if (l.letter_sound) {
+        map[l.letter.toUpperCase()] = l.letter_sound;
+      }
+    }
+  } catch (err) {
+    console.error('[wordBuilder] Failed to fetch letter sounds:', err.message);
+  }
+  letterSoundCache = map;
+  lastFetch = now;
+  return map;
+}
 
 /**
  * Process a word for word_builder game:
  * - Splits word into letters
- * - Maps each letter to its audio from letters_mapping.js
+ * - Maps each letter to its audio from the Letter collection
  * - Generates word audio using TTS and uploads to S3
  *
  * @param {string} word - The word to process
@@ -16,6 +43,7 @@ async function processWordBuilderWord(word) {
     throw new Error('Word must be a non-empty string');
   }
 
+  const letterSoundMap = await getLetterSoundMap();
   const upperWord = word.toUpperCase().trim();
 
   // Split word into letters with audio

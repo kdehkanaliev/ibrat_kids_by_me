@@ -1,4 +1,5 @@
 const Course = require("../models/Course");
+const Letter = require("../models/Letter");
 const { trackGameOpen } = require("../services/statsService");
 
 const targetCourses = [
@@ -59,9 +60,20 @@ exports.words = async (req, res, next) => {
     console.log(`[STATS] carGame words endpoint hit`);
     trackGameOpen('car_game', 'Car Game');
 
-    const courses = await Course.find({ isActive: true })
-      .select("title course_videos.words")
-      .lean();
+    const [courses, letters] = await Promise.all([
+      Course.find({ isActive: true })
+        .select("title course_videos.words")
+        .lean(),
+      Letter.find({ isActive: true }).select("letter letter_sound").lean(),
+    ]);
+
+    const letterAudioMap = {};
+    for (const l of letters) {
+      if (l.letter_sound) {
+        letterAudioMap[l.letter.toLowerCase()] = l.letter_sound;
+      }
+    }
+
     const words = new Set();
 
     for (const course of courses.filter(isTargetCourse)) {
@@ -108,8 +120,10 @@ exports.words = async (req, res, next) => {
 
       return {
         word,
-
-        letters: mixed,
+        letters: mixed.map((ch) => ({
+          letter: ch,
+          audio: letterAudioMap[ch] || null,
+        })),
       };
     });
 

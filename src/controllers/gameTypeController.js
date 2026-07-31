@@ -707,30 +707,54 @@ exports.updateGameType = async (req, res) => {
 exports.getGameTypeStatistics = async (req, res) => {
   try {
     const gameTypes = await GameType.find({})
-      .select('name identifier opens')
-      .sort({ opens: -1 })
+      .select('name identifier')
       .lean();
 
-    const dbIdentifiers = new Set(gameTypes.map((gt) => gt.identifier));
+    const opensAgg = await DailyOpen.aggregate([
+      { $group: { _id: '$identifier', opens: { $sum: '$count' } } },
+    ]);
 
-    const dynamicStats = dynamicGameTypes
-      .filter((dgt) => !dbIdentifiers.has(dgt.identifier))
-      .map((dgt) => ({
-        id: dgt.id,
-        name: dgt.name,
-        identifier: dgt.identifier,
-        opens: 0,
-      }));
+    const opensMap = {};
+    for (const agg of opensAgg) {
+      opensMap[agg._id] = agg.opens;
+    }
 
-    const allStats = [
-      ...gameTypes.map((gt) => ({
+    const knownIdentifiers = new Set();
+
+    const regularStats = gameTypes.map((gt) => {
+      knownIdentifiers.add(gt.identifier);
+      return {
         id: gt._id.toString(),
         name: gt.name,
         identifier: gt.identifier,
-        opens: gt.opens || 0,
-      })),
-      ...dynamicStats,
-    ].sort((a, b) => b.opens - a.opens);
+        opens: opensMap[gt.identifier] || 0,
+      };
+    });
+
+    const dynamicStats = dynamicGameTypes
+      .filter((dgt) => !knownIdentifiers.has(dgt.identifier))
+      .map((dgt) => {
+        knownIdentifiers.add(dgt.identifier);
+        return {
+          id: dgt.id,
+          name: dgt.name,
+          identifier: dgt.identifier,
+          opens: opensMap[dgt.identifier] || 0,
+        };
+      });
+
+    const externalStats = Object.keys(opensMap)
+      .filter((identifier) => !knownIdentifiers.has(identifier))
+      .map((identifier) => ({
+        id: identifier,
+        name: identifier,
+        identifier,
+        opens: opensMap[identifier],
+      }));
+
+    const allStats = [...regularStats, ...dynamicStats, ...externalStats].sort(
+      (a, b) => b.opens - a.opens,
+    );
 
     res.status(200).json({
       success: true,

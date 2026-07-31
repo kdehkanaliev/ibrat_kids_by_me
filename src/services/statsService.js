@@ -11,18 +11,9 @@ async function trackGameOpen(identifier, name) {
   const today = getTodayDate();
 
   try {
-    await GameType.findOneAndUpdate(
-      { identifier },
-      {
-        $inc: { opens: 1 },
-        $setOnInsert: {
-          name: name || identifier,
-          coverImage: '',
-          identifier,
-          isActive: true,
-        },
-      },
-      { upsert: true },
+    await GameType.updateOne(
+      { identifier, isActive: true },
+      { $inc: { opens: 1 } },
     );
   } catch (err) {
     console.error(`[STATS] Failed to update GameType for ${identifier}:`, err.message);

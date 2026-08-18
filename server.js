@@ -28,6 +28,7 @@ const colorRoutes = require("./src/routes/colorRoutes");
 const coloringBookRoutes = require("./src/routes/coloringBookRoutes");
 const gameTypeRoutes = require("./src/routes/gameTypeRoutes");
 const sceneRoutes = require("./src/routes/sceneRoutes");
+const clickRoutes = require("./src/routes/clickRoutes");
 const carRouter = require("./src/routes/cargame.route");
 
 const app = express();
@@ -461,6 +462,7 @@ require("./src/sockets/audioChoice.socket")(io);
 
 app.use("/auth", authRoutes);
 app.use("/api", carRouter);
+app.use("/api", require("./src/routes/rocketgame.route"));
 app.use("/api/users", userRoutes);
 app.use("/api/games", gameRoutes);
 app.use("/api/progress", progressRoutes);
@@ -473,6 +475,7 @@ app.use("/api/coloring-books", coloringBookRoutes);
 app.use("/api/game-types", gameTypeRoutes);
 app.use("/api/stats", require("./src/routes/statsRoutes"));
 app.use("/api/scenes", sceneRoutes);
+app.use("/api/payments", clickRoutes);
 app.use(
   "/chain-test",
   express.static(path.join(__dirname, "public/chain-test")),

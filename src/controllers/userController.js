@@ -45,6 +45,8 @@ exports.createUser = async (req, res) => {
           isAdmin: user.isAdmin,
           avatar: null,
           completedCourses: user.completedCourses,
+          isPremium: user.isPremium,
+          premiumExpiresAt: user.premiumExpiresAt,
           createdAt: user.createdAt,
         },
         token,
@@ -117,6 +119,9 @@ exports.loginUser = async (req, res) => {
 
     const token = user.generateToken();
 
+    // Check if premium has expired (compute in response, do not write on read)
+    const premiumExpired = user.isPremium && user.premiumExpiresAt && user.premiumExpiresAt < new Date();
+
     res.status(200).json({
       success: true,
       data: {
@@ -134,6 +139,8 @@ exports.loginUser = async (req, res) => {
             imageUrl: user.avatarId.imageUrl,
           } : null,
           completedCourses: user.completedCourses,
+          isPremium: premiumExpired ? false : user.isPremium,
+          premiumExpiresAt: user.premiumExpiresAt,
         },
         token,
       },
@@ -311,6 +318,8 @@ exports.convertGuest = async (req, res) => {
             imageUrl: user.avatarId.imageUrl,
           } : null,
           completedCourses: user.completedCourses,
+          isPremium: user.isPremium,
+          premiumExpiresAt: user.premiumExpiresAt,
         },
         token,
       },
@@ -372,6 +381,8 @@ exports.getUser = async (req, res) => {
           imageUrl: user.avatarId.imageUrl,
         } : null,
         completedCourses: user.completedCourses,
+        isPremium: user.isPremium,
+        premiumExpiresAt: user.premiumExpiresAt,
         createdAt: user.createdAt,
         updatedAt: user.updatedAt,
       },
@@ -439,6 +450,9 @@ exports.updateUser = async (req, res) => {
           name: user.avatarId.name,
           imageUrl: user.avatarId.imageUrl,
         } : null,
+        completedCourses: user.completedCourses,
+        isPremium: user.isPremium,
+        premiumExpiresAt: user.premiumExpiresAt,
         updatedAt: user.updatedAt,
       },
     });
@@ -489,6 +503,8 @@ exports.getAllUsers = async (req, res) => {
           imageUrl: user.avatarId.imageUrl,
         } : null,
         completedCourses: user.completedCourses,
+        isPremium: user.isPremium,
+        premiumExpiresAt: user.premiumExpiresAt,
         createdAt: user.createdAt,
         updatedAt: user.updatedAt,
       })),
@@ -545,6 +561,11 @@ exports.getMe = async (req, res) => {
     if (starInfo) {
       responseData.stars = starInfo;
     }
+
+    // Check if premium has expired (compute in response, do not write on read)
+    const premiumExpired = user.isPremium && user.premiumExpiresAt && user.premiumExpiresAt < new Date();
+    responseData.isPremium = premiumExpired ? false : user.isPremium;
+    responseData.premiumExpiresAt = user.premiumExpiresAt;
 
     res.status(200).json({
       success: true,
@@ -633,6 +654,8 @@ exports.patchUserAvatar = async (req, res) => {
           name: user.avatarId.name,
           imageUrl: user.avatarId.imageUrl,
         } : null,
+        isPremium: user.isPremium,
+        premiumExpiresAt: user.premiumExpiresAt,
         updatedAt: user.updatedAt,
       },
     });

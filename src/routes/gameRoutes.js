@@ -6,6 +6,7 @@ const {
   createGame,
   updateGame,
   deleteGame,
+  togglePremium,
 } = require('../controllers/gameController');
 const { protect, adminOnly } = require('../middleware/auth');
 const { gameValidation, paramValidation } = require('../middleware/validators');
@@ -221,6 +222,7 @@ router.post('/', protect, adminOnly, gameValidation.create, createGame);
  *         description: Server error
  */
 router.put('/:id', protect, adminOnly, paramValidation.mongoId, gameValidation.update, updateGame);
+router.patch('/:id/premium', protect, adminOnly, paramValidation.mongoId, togglePremium);
 /**
  * @swagger
  * /api/games/{id}:

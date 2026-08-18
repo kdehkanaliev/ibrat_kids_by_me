@@ -654,6 +654,65 @@ function incrementGameTypeOpens(identifier) {
   trackGameOpen(identifier);
 }
 
+// @desc    Toggle premium status of a game
+// @route   PATCH /api/games/:id/premium
+// @access  Private/Admin
+exports.togglePremium = async (req, res) => {
+  try {
+    const { isPremium } = req.body;
+
+    if (typeof isPremium !== 'boolean') {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'isPremium must be a boolean',
+        },
+      });
+    }
+
+    const game = await Game.findByIdAndUpdate(
+      req.params.id,
+      { isPremium },
+      { new: true, runValidators: true }
+    );
+
+    if (!game) {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Game not found',
+        },
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: game,
+    });
+  } catch (error) {
+    if (error.kind === 'ObjectId') {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'Game not found',
+        },
+      });
+    }
+
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error toggling premium status',
+        details: error.message,
+      },
+    });
+  }
+};
+
 exports.addDisplayItems = addDisplayItems;
 exports.patchWordBuilderAudio = patchWordBuilderAudio;
 exports.chainWordGame = chainWordGame;

@@ -837,6 +837,72 @@ async function stopAudioChoiceGame(req, res, next) {
   }
 }
 
+async function getAudioChoiceRocketData(req, res, next) {
+  try {
+    incrementGameTypeOpens('audio_choice');
+
+    const allWords = (await getAllAudioChoiceWords()).filter(
+      isReadyAudioChoiceWord,
+    );
+
+    if (allWords.length < AUDIO_CHOICE_OPTION_COUNT) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'NO_WORDS_WITH_IMAGES',
+          message:
+            'At least three playable words with images and audio are required',
+        },
+      });
+    }
+
+    const roundTargets = selectRoundTargets(
+      allWords,
+      AUDIO_CHOICE_ROUND_COUNT,
+    );
+    const rounds = [];
+    let previousCorrectIndex = null;
+
+    for (let index = 0; index < roundTargets.length; index += 1) {
+      const target = roundTargets[index];
+      const roundOptions = buildRoundOptions(
+        allWords,
+        target,
+        AUDIO_CHOICE_OPTION_COUNT,
+        previousCorrectIndex,
+      );
+      const audio = await getAudioDataUrl(target.audio);
+
+      rounds.push({
+        roundIndex: index,
+        roundNumber: index + 1,
+        totalRounds: AUDIO_CHOICE_ROUND_COUNT,
+        secondsLimit: AUDIO_CHOICE_ROUND_TIMEOUT_MS / 1000,
+        audio,
+        correctAnswerId: target.id,
+        correctAnswerText: target.text,
+        correctAnswerImage: target.image || "",
+        options: serializeAudioChoiceOptions(roundOptions.options),
+      });
+
+      previousCorrectIndex = roundOptions.correctIndex;
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        totalRounds: AUDIO_CHOICE_ROUND_COUNT,
+        optionsPerRound: AUDIO_CHOICE_OPTION_COUNT,
+        secondsLimit: AUDIO_CHOICE_ROUND_TIMEOUT_MS / 1000,
+        words: allWords.map((word) => word.text),
+        rounds,
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 function incrementGameTypeOpens(identifier) {
   if (!identifier) return;
   console.log(`[STATS] incrementGameTypeOpens: ${identifier}`);
@@ -850,6 +916,7 @@ module.exports = {
   selectAudioChoiceWord: selectAudioChoiceWord,
   getAudioChoiceState: getAudioChoiceState,
   stopAudioChoiceGame: stopAudioChoiceGame,
+  getAudioChoiceRocketData: getAudioChoiceRocketData,
   uploadAudioChoiceWordImage: uploadAudioChoiceWordImage,
   uploadAudioChoiceWordAudio: uploadAudioChoiceWordAudio,
 };

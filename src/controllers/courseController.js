@@ -226,41 +226,7 @@ const isCoursePathVisibleForUser = (course, visiblePathLimit) => {
   );
 };
 
-/**
- * Paths unlock in order: path 2 is hidden until every active course in path 1
- * is completed. Within visible paths, courses keep the existing pair-based
- * lock rule ordered by the path/order display sequence.
- */
-const isCourseLockedForUser = (
-  course,
-  allCourses,
-  completedCourseIds,
-  visiblePathLimit = getVisiblePathLimitForUser(allCourses, completedCourseIds),
-) => {
-  if (!isCoursePathVisibleForUser(course, visiblePathLimit)) {
-    return true;
-  }
-
-  const completedCourseIdSet = createCompletedCourseIdSet(completedCourseIds);
-  const courseIndex = allCourses.findIndex(
-    (item) => item._id.toString() === course._id.toString(),
-  );
-
-  if (courseIndex === -1) {
-    return true;
-  }
-
-  const groupIndex = Math.floor(courseIndex / 2);
-
-  if (groupIndex === 0) return false;
-
-  const prevGroupStart = (groupIndex - 1) * 2;
-  for (let i = prevGroupStart; i < prevGroupStart + 2; i++) {
-    if (!completedCourseIdSet.has(getItemId(allCourses[i]))) {
-      return true;
-    }
-  }
-
+const isCourseLockedForUser = () => {
   return false;
 };
 

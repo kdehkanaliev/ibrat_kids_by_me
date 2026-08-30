@@ -712,6 +712,16 @@ const coloringBookValidation = {
       .withMessage('Thumbnail must be a string'),
     validate,
   ],
+
+  reorder: [
+    body('ids')
+      .isArray({ min: 1 })
+      .withMessage('ids must be a non-empty array'),
+    body('ids.*')
+      .isMongoId()
+      .withMessage('Each id must be a valid Mongo ID'),
+    validate,
+  ],
 };
 
 const gameTypeValidation = {

@@ -31,6 +31,10 @@ const coloringBookSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    order: {
+      type: Number,
+      default: 0,
+    },
   },
   {
     timestamps: true,
@@ -50,5 +54,6 @@ const coloringBookSchema = new mongoose.Schema(
 
 coloringBookSchema.index({ theme: 1 });
 coloringBookSchema.index({ isActive: 1 });
+coloringBookSchema.index({ order: 1 });
 
 module.exports = mongoose.model('ColoringBook', coloringBookSchema);

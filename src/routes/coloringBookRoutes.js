@@ -5,6 +5,7 @@ const {
   createColoringBook,
   updateColoringBook,
   deleteColoringBook,
+  reorderColoringBooks,
 } = require('../controllers/coloringBookController');
 const { protect, adminOnly } = require('../middleware/auth');
 const { coloringBookValidation, paramValidation } = require('../middleware/validators');
@@ -45,6 +46,44 @@ const router = express.Router();
  *         description: Server error
  */
 router.get('/', protect, getColoringBooks);
+
+// PUT endpoint - admin only (reorder)
+/**
+ * @swagger
+ * /api/coloring-books/reorder:
+ *   put:
+ *     summary: Reorder coloring books (admin only)
+ *     tags: [Coloring Books]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [ids]
+ *             properties:
+ *               ids:
+ *                 type: array
+ *                 items: { type: string, pattern: "^[0-9a-fA-F]{24}$" }
+ *                 description: Ordered array of coloring book IDs
+ *     responses:
+ *       200:
+ *         description: Coloring books reordered
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean }
+ *                 message: { type: string }
+ *       400:
+ *         description: Invalid ids
+ *       500:
+ *         description: Server error
+ */
+router.put('/reorder', protect, adminOnly, coloringBookValidation.reorder, reorderColoringBooks);
 
 /**
  * @swagger

@@ -18,7 +18,7 @@ exports.getColoringBooks = async (req, res) => {
       query.theme = theme;
     }
 
-    const coloringBooks = await ColoringBook.find(query).sort({ name: 1 });
+    const coloringBooks = await ColoringBook.find(query).sort({ order: 1, name: 1 });
 
     res.status(200).json({
       success: true,
@@ -260,6 +260,58 @@ exports.deleteColoringBook = async (req, res) => {
       error: {
         code: 'SERVER_ERROR',
         message: 'Error deleting coloring book',
+        details: error.message,
+      },
+    });
+  }
+};
+
+// @desc    Reorder coloring books
+// @route   PUT /api/coloring-books/reorder
+// @access  Private/Admin
+exports.reorderColoringBooks = async (req, res) => {
+  try {
+    const { ids } = req.body;
+
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'ids must be a non-empty array of coloring book IDs',
+        },
+      });
+    }
+
+    const session = await ColoringBook.startSession();
+    session.startTransaction();
+
+    try {
+      for (let i = 0; i < ids.length; i++) {
+        await ColoringBook.findByIdAndUpdate(
+          ids[i],
+          { order: i + 1 },
+          { session }
+        );
+      }
+      await session.commitTransaction();
+      session.endSession();
+    } catch (error) {
+      await session.abortTransaction();
+      session.endSession();
+      throw error;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Coloring books reordered successfully',
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: {
+        code: 'SERVER_ERROR',
+        message: 'Error reordering coloring books',
         details: error.message,
       },
     });

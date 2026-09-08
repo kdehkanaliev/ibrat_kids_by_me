@@ -1,6 +1,7 @@
 const { getRedisClient } = require("../config/redis");
 
-const STARS_PER_DAY = 5;
+// Effectively unlimited stars per day so users never run out
+const STARS_PER_DAY = 999999999;
 const RESET_HOURS = 24;
 
 const isRedisUnavailableError = (error) => {

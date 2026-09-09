@@ -18,6 +18,7 @@ const {
 } = require("./src/middleware/upload");
 
 const userRoutes = require("./src/routes/userRoutes");
+const revenuecatRoutes = require("./src/routes/revenuecatRoutes");
 const gameRoutes = require("./src/routes/gameRoutes");
 const progressRoutes = require("./src/routes/progressRoutes");
 const letterRoutes = require("./src/routes/letterRoutes");
@@ -464,6 +465,7 @@ app.use("/auth", authRoutes);
 app.use("/api", carRouter);
 app.use("/api", require("./src/routes/rocketgame.route"));
 app.use("/api/users", userRoutes);
+app.use("/api/v1/webhooks", revenuecatRoutes);
 app.use("/api/games", gameRoutes);
 app.use("/api/progress", progressRoutes);
 app.use("/api/letters", letterRoutes);

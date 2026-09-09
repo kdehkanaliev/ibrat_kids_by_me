@@ -103,6 +103,23 @@ const userSchema = new mongoose.Schema(
     premiumExpiresAt: {
       type: Date,
     },
+    subscriptionProductId: {
+      type: String,
+      default: null,
+    },
+    subscriptionExpiresAt: {
+      type: Date,
+      default: null,
+    },
+    subscriptionStatus: {
+      type: String,
+      enum: ['ACTIVE', 'EXPIRED', 'CANCELED', null],
+      default: null,
+    },
+    cancelAtPeriodEnd: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: true,

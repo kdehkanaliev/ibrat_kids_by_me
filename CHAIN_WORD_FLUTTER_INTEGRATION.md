@@ -30,7 +30,7 @@ The game metadata contains:
 
 ## Reset
 
-Call reset when the game screen opens or the user presses Play/Restart..
+Call reset when the game screen opens or the user presses Play/Restart.
 
 ```json
 POST /game/reset

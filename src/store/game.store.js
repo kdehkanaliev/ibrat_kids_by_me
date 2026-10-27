@@ -61,6 +61,7 @@ async function loadSession(sessionId) {
     if (rawSession) {
       const session = createSessionState(JSON.parse(rawSession));
       sessions.set(key, session);
+      console.log("[CHAIN_WORD_STORE] loaded from redis for key:", key, "usedWords:", session.usedWords.size);
       return session;
     }
   } catch (error) {
@@ -69,6 +70,7 @@ async function loadSession(sessionId) {
     }
   }
 
+  console.log("[CHAIN_WORD_STORE] no redis session for key:", key);
   return getSession(key);
 }
 
@@ -83,6 +85,7 @@ async function saveSession(sessionId) {
       SESSION_TTL_SECONDS,
       serializeSession(session),
     );
+    console.log("[CHAIN_WORD_STORE] saved to redis for key:", key, "usedWords:", session.usedWords.size);
     return true;
   } catch (error) {
     if (process.env.NODE_ENV === "development") {

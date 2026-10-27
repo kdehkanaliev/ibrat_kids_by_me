@@ -56,7 +56,40 @@ async function loadSession(sessionId) {
 
   try {
     const redis = getRedisClient();
-    const rawSession = await redis.get(getRedisKey("session", key));
+    const primaryKey = getRedisKey("session", key);
+    let rawSession = await redis.get(primaryKey);
+
+    if (!rawSession) {
+      let candidate = null;
+
+      if (typeof key === "string") {
+        try {
+          const parsed = JSON.parse(key);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            candidate = parsed[parsed.length - 1];
+          }
+        } catch (_error) {
+          // not json
+        }
+
+        if (!candidate && key.includes(":")) {
+          const parts = key.split(":");
+          candidate = parts[parts.length - 1];
+        }
+      }
+
+      if (candidate && candidate !== key) {
+        rawSession = await redis.get(getRedisKey("session", candidate));
+
+        if (rawSession) {
+          try {
+            await redis.setEx(primaryKey, SESSION_TTL_SECONDS, rawSession);
+          } catch (_error) {
+            // ignore migration errors
+          }
+        }
+      }
+    }
 
     if (rawSession) {
       const session = createSessionState(JSON.parse(rawSession));

@@ -22,8 +22,8 @@ const audioChoiceSessions = new Map();
 
 function getSessionId(req) {
   return (
-    req.headers["x-session-id"] ||
     req.body.sessionId ||
+    req.headers["x-session-id"] ||
     (req.user && req.user._id && req.user._id.toString())
   );
 }

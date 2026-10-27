@@ -20,14 +20,20 @@ function createSessionKey(ownerType, ownerId, sessionId) {
 }
 
 function getSessionKey(payload) {
-  const sessionKey =
-    payload && typeof payload.sessionKey === "string"
-      ? payload.sessionKey
-      : payload && typeof payload.sessionId === "string"
-        ? payload.sessionId
-        : null;
+  if (payload && typeof payload.sessionKey === "string" && payload.sessionKey.trim()) {
+    return payload.sessionKey;
+  }
 
-  return sessionKey || "default";
+  const sessionId =
+    payload && typeof payload.sessionId === "string" && payload.sessionId.trim()
+      ? payload.sessionId.trim()
+      : null;
+
+  if (sessionId) {
+    return sessionId;
+  }
+
+  return "default";
 }
 
 async function enqueueSessionTask(sessionKey, task) {

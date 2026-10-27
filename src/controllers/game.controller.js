@@ -576,6 +576,7 @@ const chainWordCountedSessions = new Set();
 async function playRound(req, res, next) {
   try {
     const sessionId = getSessionId(req);
+    console.log("[CHAIN_WORD] headers:", req.headers["x-session-id"], "body.sessionId:", req.body && req.body.sessionId, "final:", sessionId, "userId:", req.user && req.user._id);
     const sessionKey = `${req.user._id}:${sessionId}`;
     if (!chainWordCountedSessions.has(sessionKey)) {
       chainWordCountedSessions.add(sessionKey);
@@ -590,6 +591,7 @@ async function playRound(req, res, next) {
         sessionId,
       ),
     });
+    console.log("[CHAIN_WORD] usedWords:", result && result.usedWords);
 
     return res.status(200).json({
       success: true,
